@@ -27,6 +27,13 @@ local function usingGamepad(): boolean
 	return string.find(UserInputService:GetLastInputType().Name, "Gamepad") ~= nil
 end
 
+-- Ferme la fenêtre ouverte, s'il y en a une.
+function Panel.closeAll()
+	if current then
+		current.close()
+	end
+end
+
 function Panel.new(root: Frame, title: string, bodyHeight: number): Panel
 	-- Voile qui absorbe les clics pour ne pas miner à travers la fenêtre.
 	local veil = Instance.new("TextButton")

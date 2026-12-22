@@ -14,10 +14,11 @@ def wrap(name, path):
 bundle = [
     "local Color3 = { fromRGB = function(r, g, b) return { r, g, b } end }\n",
     wrap("Economy", ROOT + "/ReplicatedStorage/Config/Economy.luau"),
+    wrap("Abyss", ROOT + "/ReplicatedStorage/Config/Abyss.luau"),
     "local require = function(m) return m end\n",
-    "local game = { GetService = function() return { Config = { Economy = Economy } } end }\n",
+    "local game = { GetService = function() return { Config = { Economy = Economy, Abyss = Abyss } } end }\n",
 ]
-for name in ["Layout", "SaveData", "Daily", "MiningRules", "EconomyRules"]:
+for name in ["Layout", "SaveData", "Daily", "MiningRules", "EconomyRules", "AbyssRules"]:
     bundle.append(wrap(name, LOGIC + name + ".luau"))
 bundle.append(open(HERE + "/tests.luau", encoding="utf-8").read())
 

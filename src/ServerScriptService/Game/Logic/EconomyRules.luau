@@ -12,6 +12,7 @@ type Profile = {
 	bag: { [string]: number },
 	buildings: number,
 	collector: number,
+	relics: { string },
 }
 
 local Rules = {}
@@ -23,6 +24,11 @@ function Rules.format(amount: number): string
 		text, count = string.gsub(text, "^(%d+)(%d%d%d)", "%1 %2")
 	until count == 0
 	return text
+end
+
+-- Relique lanterne : +10 % sur les ventes et le collecteur.
+local function lantern(profile: Profile): number
+	return if table.find(profile.relics, "lanterne") then 1.1 else 1
 end
 
 function Rules.bagCount(profile: Profile): number
@@ -57,7 +63,7 @@ function Rules.sell(profile: Profile, friends: number): number
 	for _, crystal in Economy.Crystals do
 		base += crystal.value * (profile.bag[crystal.id] or 0)
 	end
-	local gain = base * Economy.multiplier(profile.rebirths, friends)
+	local gain = base * Economy.multiplier(profile.rebirths, friends) * lantern(profile)
 	profile.coins += gain
 	table.clear(profile.bag)
 	return gain
@@ -66,8 +72,9 @@ end
 function Rules.collect(profile: Profile): number
 	local amount = math.floor(profile.collector)
 	profile.collector -= amount
-	profile.coins += amount
-	return amount
+	local gain = math.floor(amount * lantern(profile) + 1e-6)
+	profile.coins += gain
+	return gain
 end
 
 local function missing(profile: Profile, price: number): string

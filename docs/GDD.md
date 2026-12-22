@@ -2,6 +2,8 @@
 
 Statut : **concept approuvé par le Owner, chiffres à valider en jeu** · Date : 2026-12-22 · Auteur : game-designer
 
+> **Mise à jour :** la boucle centrale est maintenant le Gouffre (`docs/GOUFFRE.md`). Ce document décrit la base : île, mine, améliorations.
+
 ## 1. Pitch
 Sur ton île flottante, tu extrais des cristaux dans une grande mine partagée, tu les vends, et tu construis un îlot de foreuses qui rapporte des Pièces même quand tu es absent. Seul ou entre amis, on se visite et on se stimule.
 

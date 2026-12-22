@@ -1,6 +1,6 @@
 # Île Minière
 
-Jeu Roblox pour 1 à 6 joueurs : mine des cristaux, vends-les et construis ton île.
+Jeu Roblox pour 1 à 6 joueurs : descends dans le Gouffre, bats des monstres, choisis tes pouvoirs et remonte avant de tout perdre. Entre deux expéditions, mine des cristaux et construis ton île.
 
 ![Île Minière](assets/miniature.png)
 
@@ -17,7 +17,7 @@ La sauvegarde ne fonctionne qu'une fois le jeu publié sur Roblox.
 | `outils/blender/` | Scripts qui génèrent les modèles |
 | `tests/` | Tests de la logique du jeu |
 
-Tous les prix et gains se règlent dans `src/ReplicatedStorage/Config/Economy.luau`.
+Les chiffres se règlent dans `src/ReplicatedStorage/Config/` : `Economy.luau` (île, mine) et `Abyss.luau` (Gouffre).
 
 ## Images et modèles
 - `assets/Modeles.rbxm` : modèles Blender déjà importés dans Roblox. Rojo les place dans `ServerStorage.Modeles`.

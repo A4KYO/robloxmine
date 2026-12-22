@@ -65,7 +65,7 @@ test("aller-retour sauvegarde", function()
 	p.coins, p.rebirths, p.pickaxe, p.backpack, p.buildings, p.collector, p.streak, p.lastDay = 12.5, 2, 3, 2, 5, 7.5, 4, 20000
 	p.bag = { quartz = 4, amethyste = 2 }
 	local q = SaveData.sanitize(SaveData.serialize(p))
-	for k, v in p do if k ~= "bag" then eq((q :: any)[k], v, k) end end
+	for k, v in p do if k ~= "bag" and k ~= "relics" then eq((q :: any)[k], v, k) end end
 	eq(q.bag.quartz, 4); eq(q.bag.amethyste, 2)
 end)
 
@@ -205,6 +205,58 @@ test("decor de la mine : ni cristaux ni ponts, sur l'ile", function()
 			end
 		end
 	end
+end)
+
+local R = AbyssRules
+local function seq(seed)
+	local s = seed
+	return function() s = (s * 48271) % 2147483647; return s / 2147483647 end
+end
+test("gouffre : salles", function()
+	local rand, previous = seq(3), ""
+	for floor = 1, 500 do
+		local room = R.room(floor, previous, rand)
+		if floor == 1 then eq(room, "combat") end
+		eq(room == "boss", floor % 5 == 0)
+		if room == "tresor" or room == "eboulement" then assert(room ~= previous, "deux fois " .. room) end
+		previous = room
+	end
+end)
+test("gouffre : monstres", function()
+	local first = R.composition(1, 6, false, seq(1)); eq(#first, 5)
+	for _, kind in first do eq(kind, "blob") end
+	eq(#R.composition(4, 1, false, seq(2)), 8); eq(#R.composition(40, 6, false, seq(2)), 14)
+	local boss = R.composition(5, 1, true, seq(1)); eq(boss[1], "roi"); eq(#boss, 3)
+	eq(R.health("blob", 1, 1), 5); eq(R.health("blob", 1, 2), 8); eq(R.health("blob", 2, 1), 7)
+	eq(R.value(1), 60); eq(R.value(5), 3 * math.floor(60 * 1.42 ^ 4 + 0.5))
+	near(R.killShare(60, 5) * 5 + R.endShare(60), 60)
+end)
+test("gouffre : degats, offres, gains", function()
+	local never, always = function() return 0.999 end, function() return 0 end
+	eq((R.hit(1, {}, {}, never)), 2); eq((R.hit(1, {}, {}, always)), 5)
+	eq((R.hit(6, { force = 1 }, { "gant" }, never)), 33)
+	local maxed = {}
+	for _, perk in Abyss.Perks do maxed[perk.id] = perk.max end
+	eq(#R.offers(maxed, seq(1)), 0)
+	for seed = 1, 50 do
+		local o = R.offers({ force = 6 }, seq(seed)); eq(#o, 3)
+		assert(o[1] ~= o[2] and o[2] ~= o[3] and o[1] ~= o[3] and not table.find(o, "force"))
+	end
+	eq(R.gain(100, 0, 0, {}), 100); eq(R.gain(100, 1, 0, { "lanterne" }), 165)
+	near(R.fallPot(100, {}), 25); near(R.fallPot(100, { "corde" }), 50)
+	eq(R.relic({}, {}, always), "lanterne")
+	local all = {}
+	for _, relic in Abyss.Relics do table.insert(all, relic.id) end
+	eq(R.relic(all, {}, always), nil)
+end)
+test("gouffre : sauvegarde, renaissance, lanterne", function()
+	local p = SaveData.sanitize({ Record = 7.8, Reliques = { "plume", "faux", "plume", "lanterne", 3 } })
+	eq(p.record, 7); eq(table.concat(p.relics, ","), "lanterne,plume")
+	local again = SaveData.sanitize(SaveData.serialize(p)); eq(again.record, 7); eq(#again.relics, 2)
+	eq(SaveData.sanitize({ Record = -3, Reliques = 5 }).record, 0)
+	p.bag = { quartz = 10 }; near(EconomyRules.sell(p, 0), 33)
+	p.collector = 100; eq(EconomyRules.collect(p), 110)
+	p.coins = 1e9; EconomyRules.rebirth(p); eq(p.record, 7); eq(#p.relics, 2)
 end)
 
 print(`{passed} reussis, {failed} echecs`)

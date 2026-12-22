@@ -164,3 +164,8 @@ Newest entry at the top.
 **Depuis, non revu dans Studio :** nouvelle interface, barre de vie des cristaux, chat en bas, distance des panneaux, éclairage par code. Contrôle qualité sur le code : fait, points moyens corrigés.
 **Icônes :** pièce, sac, pioche et miniature par ForgeGUI ; boutique, renaissance et cadeau dessinées en SVG. Les 6 sont validées par Roblox. Tant qu'un identifiant est vide dans `Config/Images.luau`, le menu correspondant s'affiche sans icône.
 **Reste à tester :** petits écrans, manette, multijoueur, sauvegarde réelle, performance sur mobile.
+
+## Le Gouffre (22/12/2026)
+Nouvelle boucle centrale, décrite dans `docs/GOUFFRE.md`.
+**Vérifié hors Studio :** types sans erreur, 22 tests, simulation de parties complètes (services simulés, 6 graines, 0 erreur), audit qualité corrigé.
+**Non vérifié :** rendu et sensations dans Studio, difficulté réelle, mobile, manette, multijoueur, streaming à l'arrivée en salle.

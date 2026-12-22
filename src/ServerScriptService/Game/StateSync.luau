@@ -33,6 +33,8 @@ function StateSync.state(session: Sessions.Session): Types.PlayerState
 		rebirthCost = Economy.rebirthCost(profile.rebirths),
 		dailyStreak = day,
 		dailyAvailable = available,
+		depthRecord = profile.record,
+		relics = table.clone(profile.relics),
 		saveEnabled = session.saveEnabled,
 	}
 end
@@ -58,6 +60,7 @@ function StateSync.leaderstats(session: Sessions.Session)
 	end
 	setStat(folder :: Instance, "Pièces", session.profile.coins)
 	setStat(folder :: Instance, "Renaissances", session.profile.rebirths)
+	setStat(folder :: Instance, "Étage max", session.profile.record)
 end
 
 -- N'envoie que si quelque chose a changé ; appeler au plus 4 fois par seconde.

@@ -14,19 +14,20 @@ local Net = require(ReplicatedStorage.Shared.Net)
 
 local Game = script.Parent.Game
 local Actions = require(Game.Actions)
+local Runs = require(Game.Abyss.Runs)
 local Crystals = require(Game.Crystals)
 local Friends = require(Game.Friends)
 local Islands = require(Game.Islands)
+local Loops = require(Game.Loops)
 local Pads = require(Game.Pads)
 local Persistence = require(Game.Persistence)
 local Sessions = require(Game.Sessions)
 local StateSync = require(Game.StateSync)
 local World = require(Game.World)
-local Rules = require(Game.Logic.EconomyRules)
+local AbyssRules = require(Game.Logic.AbyssRules)
 local Layout = require(Game.Logic.Layout)
 local SaveData = require(Game.Logic.SaveData)
 
-local AUTOSAVE_INTERVAL = 120
 local RESPAWN_DELAY = 1.5
 local FULL_MESSAGE = "Le serveur est complet (6 joueurs maximum). Rejoins un autre serveur !"
 
@@ -38,6 +39,7 @@ for slot = 1, Layout.IslandCount do
 	islands[slot] = Islands.create(worldFolder, slot)
 end
 Crystals.create(worldFolder)
+Runs.setup(worldFolder)
 worldFolder.Parent = Workspace
 
 local owners: { [number]: Player } = {}
@@ -62,7 +64,9 @@ local function onCharacter(session: Sessions.Session, character: Model)
 		if not humanoid or not root then
 			return
 		end
+		humanoid.WalkSpeed = AbyssRules.walkSpeed(session.profile.relics, 0)
 		humanoid.Died:Connect(function()
+			Runs.died(player)
 			task.delay(RESPAWN_DELAY, function()
 				if player.Parent and player.Character == character then
 					player:LoadCharacterAsync()
@@ -140,13 +144,14 @@ local function onPlayerAdded(player: Player)
 	Islands.setBuildings(island, session.profile.buildings, false)
 	StateSync.leaderstats(session)
 	player:SetAttribute("PickaxeTier", session.profile.pickaxe)
+	player:SetAttribute("InAbyss", false)
 	player.RespawnLocation = island.spawn
 	player.CharacterAdded:Connect(function(character)
 		onCharacter(session, character)
 	end)
 	player:LoadCharacterAsync()
 
-	Sessions.notice(session, "info", "Bienvenue sur ton île ! Traverse le pont et mine des cristaux.")
+	Sessions.notice(session, "info", "Le Gouffre t'attend ! Traverse le pont et marche sur le portail violet.")
 	if not session.saveEnabled then
 		Sessions.notice(session, "error", "Sauvegarde indisponible : ta progression ne sera pas conservée.")
 	end
@@ -170,6 +175,7 @@ local function save(session: Sessions.Session, release: boolean)
 end
 
 local function onPlayerRemoving(player: Player)
+	Runs.forget(player) -- avant la sauvegarde : le butin en fait partie
 	Pads.forget(player)
 	Crystals.forget(player.UserId)
 	local session = Sessions.get(player)
@@ -204,6 +210,7 @@ end
 
 game:BindToClose(function()
 	closing = true
+	Runs.closeAll()
 	for player in table.clone(Sessions.all) do
 		task.spawn(onPlayerRemoving, player)
 	end
@@ -213,44 +220,7 @@ game:BindToClose(function()
 	end
 end)
 
--- Contacts : 10 fois par seconde.
-task.spawn(function()
-	while true do
-		task.wait(0.1)
-		Pads.step(sellPad)
-	end
-end)
-
--- Revenu passif et envoi d'état : 4 fois par seconde.
-task.spawn(function()
-	local last = os.clock()
-	while true do
-		task.wait(0.25)
-		local now = os.clock()
-		local elapsed = now - last
-		last = now
-		for _, session in Sessions.all do
-			Rules.accumulate(session.profile, session.friends, elapsed)
-			StateSync.push(session)
-		end
-	end
-end)
-
-task.spawn(function()
-	while true do
-		task.wait(60)
-		Friends.refresh()
-	end
-end)
-
-task.spawn(function()
-	while true do
-		task.wait(AUTOSAVE_INTERVAL)
-		for _, session in table.clone(Sessions.all) do
-			task.spawn(save, session, false)
-		end
-	end
-end)
+Loops.start(sellPad, save)
 
 if RunService:IsStudio() then
 	print("[Île Minière] Monde prêt.")

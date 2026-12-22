@@ -5,8 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Economy = require(ReplicatedStorage.Config.Economy)
-local Build = require(script.Parent.Build)
-local Meshes = require(script.Parent.Meshes)
+local NodeModel = require(script.Parent.NodeModel)
 local Sessions = require(script.Parent.Sessions)
 local Rules = require(script.Parent.Logic.EconomyRules)
 local Layout = require(script.Parent.Logic.Layout)
@@ -22,83 +21,16 @@ type Node = {
 	alive: boolean,
 	damage: { [number]: number },
 	lastHit: number,
+	onShatter: (({ [number]: number }) -> ())?, -- météorite : pas de sac ni de réapparition
 }
 
 local Crystals = {}
 
 local nodes: { [Instance]: Node } = {}
+local nodeFolder: Folder
 
-local function setVisible(node: Node, visible: boolean)
-	for _, shard in node.shards do
-		shard.Transparency = if visible then 0 else 1
-		local light = shard:FindFirstChildOfClass("PointLight")
-		if light then
-			light.Enabled = visible
-		end
-	end
-	node.hitbox.CanCollide = visible
-	node.hitbox.CanQuery = visible
-end
-
-local function buildShards(model: Model, info: Economy.Crystal, position: Vector3, random: Random, shards: { BasePart })
-	local base = Build.part(
-		model,
-		CFrame.new(position + Vector3.new(0, 0.4, 0)) * CFrame.Angles(0, random:NextNumber(0, 6), 0),
-		Vector3.new(4.4, 0.8, 4.4),
-		Color3.fromRGB(95, 85, 105),
-		Enum.Material.Slate
-	)
-	Build.ghost(base)
-
-	local shapes = { { 0, 0, 1.8, 5.2 }, { 1.2, 0.4, 1.1, 3.4 }, { -1.1, -0.6, 1.2, 3 }, { -0.2, 1.2, 0.9, 2.4 } }
-	for i, shape in shapes do
-		local x, z, width, height = shape[1], shape[2], shape[3], shape[4]
-		local tilt = CFrame.Angles(z * 0.25, i * 0.8 + random:NextNumber(), -x * 0.25)
-		local shard = Build.part(
-			model,
-			CFrame.new(position + Vector3.new(x, height / 2 + 0.3, z)) * tilt,
-			Vector3.new(width, height, width),
-			info.color,
-			if i == 1 then Enum.Material.Neon else Enum.Material.Ice
-		)
-		shard.Name = "Eclat"
-		Build.ghost(shard)
-		table.insert(shards, shard)
-	end
-end
-
-local function createNode(parent: Instance, info: Economy.Crystal, position: Vector3, random: Random)
-	local model = Instance.new("Model")
-	model.Name = info.id
-	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
-
-	local hitbox = Build.part(model, CFrame.new(position + Vector3.new(0, 3, 0)), Vector3.new(4.6, 6, 4.6), info.color)
-	hitbox.Name = "Node"
-	hitbox.Transparency = 1
-	hitbox.CastShadow = false
-	model.PrimaryPart = hitbox
-
-	local shards: { BasePart } = {}
-	local meshKey = "crystal_" .. info.id
-	if Meshes.has(meshKey) then
-		local origin = CFrame.new(position) * CFrame.Angles(0, random:NextNumber(0, 6), 0)
-		for _, part in Meshes.place(model, meshKey, origin, { castShadow = false }) do
-			local key = Meshes.key(part)
-			if key ~= "rock" and key ~= "rock_dark" then -- le socle reste visible
-				part.Name = "Eclat"
-				table.insert(shards, part)
-			end
-		end
-	else
-		buildShards(model, info, position, random, shards)
-	end
-	if info.tier >= 4 then
-		local light = Instance.new("PointLight")
-		light.Color = info.color
-		light.Range = 9
-		light.Parent = shards[1]
-	end
-
+local function createNode(parent: Instance, info: Economy.Crystal, position: Vector3, random: Random): BasePart
+	local model, hitbox, shards = NodeModel.build(info, position, random)
 	hitbox:SetAttribute("CrystalId", info.id)
 	hitbox:SetAttribute("Tier", info.tier)
 	hitbox:SetAttribute("MaxHealth", info.health)
@@ -115,6 +47,7 @@ local function createNode(parent: Instance, info: Economy.Crystal, position: Vec
 		damage = {},
 		lastHit = 0,
 	}
+	return hitbox
 end
 
 function Crystals.create(parent: Instance)
@@ -129,6 +62,35 @@ function Crystals.create(parent: Instance)
 		end
 	end
 	folder.Parent = parent
+	nodeFolder = folder
+end
+
+-- Ajoute la météorite ; renvoie la fonction qui la retire.
+function Crystals.addMeteor(position: Vector3, health: number, onShatter: ({ [number]: number }) -> ()): () -> ()
+	local info: Economy.Crystal = {
+		id = "meteorite",
+		name = "Météorite",
+		tier = 1,
+		health = health,
+		value = 0,
+		respawn = 0,
+		count = 1,
+		color = Color3.fromRGB(255, 110, 40),
+	}
+	local hitbox = createNode(nodeFolder, info, position, Random.new())
+	hitbox:SetAttribute("Meteor", true)
+	local light = Instance.new("PointLight")
+	light.Color = info.color
+	light.Range = 18
+	light.Parent = hitbox
+	nodes[hitbox].onShatter = onShatter
+	local function remove()
+		nodes[hitbox] = nil
+		if hitbox.Parent then
+			hitbox.Parent:Destroy()
+		end
+	end
+	return remove
 end
 
 local function restore(node: Node)
@@ -154,15 +116,24 @@ local function give(node: Node)
 end
 
 local function shatter(node: Node)
+	local onShatter = node.onShatter
+	if onShatter then
+		nodes[node.hitbox] = nil
+		node.hitbox:SetAttribute("Alive", false)
+		local model = node.hitbox.Parent :: Instance
+		model:Destroy()
+		onShatter(node.damage)
+		return
+	end
 	give(node)
 	node.alive = false
 	node.hitbox:SetAttribute("Alive", false)
-	setVisible(node, false)
+	NodeModel.setVisible(node.hitbox, node.shards, false)
 	local present = math.max(#Players:GetPlayers(), 1)
 	task.delay(node.info.respawn / present, function()
 		node.alive = true
 		restore(node)
-		setVisible(node, true)
+		NodeModel.setVisible(node.hitbox, node.shards, true)
 		node.hitbox:SetAttribute("Alive", true)
 	end)
 end
@@ -193,7 +164,7 @@ function Crystals.hit(player: Player, target: unknown)
 		Sessions.warn(session, `Il te faut : {Economy.Pickaxes[node.info.tier].name} pour miner ce cristal.`)
 		return
 	end
-	if Rules.bagCount(profile) >= Rules.capacity(profile) then
+	if not node.onShatter and Rules.bagCount(profile) >= Rules.capacity(profile) then
 		Sessions.warn(session, "Ton sac est plein ! Va vendre au centre de la mine.")
 		return
 	end
@@ -206,7 +177,7 @@ function Crystals.hit(player: Player, target: unknown)
 	end
 	session.nextHit = nextHit
 
-	if now - node.lastHit > REGEN_AFTER then
+	if not node.onShatter and now - node.lastHit > REGEN_AFTER then
 		restore(node)
 	end
 	node.lastHit = now

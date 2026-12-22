@@ -18,6 +18,8 @@ export type Callbacks = {
 	shop: () -> (),
 	rebirth: () -> (),
 	daily: () -> (),
+	relics: () -> (),
+	abyss: () -> (),
 	multiplierInfo: (text: string) -> (),
 }
 
@@ -75,11 +77,19 @@ function HudView.new(root: Frame, callbacks: Callbacks): HudView
 	local saveNote = Widgets.label(root, {
 		text = "! Sauvegarde désactivée",
 		size = UDim2.fromOffset(148, 20),
-		position = UDim2.fromOffset(8, 110),
+		position = UDim2.fromOffset(8, 164),
 		color = Theme.gold,
 		maxSize = 13,
 	})
 	saveNote.Visible = false
+
+	-- Sous le multiplicateur : l'entrée du Gouffre, bien visible, et les reliques.
+	local abyss = Widgets.button(root, "Gouffre", Theme.red, UDim2.fromOffset(90, 48), UDim2.fromOffset(8, 112), callbacks.abyss)
+	local abyssStroke = abyss.instance:FindFirstChildOfClass("UIStroke")
+	if abyssStroke then
+		abyssStroke.Color = Theme.gold
+	end
+	Widgets.button(root, "Reliques", Theme.purple, UDim2.fromOffset(54, 48), UDim2.fromOffset(102, 112), callbacks.relics)
 
 	-- En haut au centre : menus (à l'écart du classement à droite).
 	local menu = Widgets.frame(root, UDim2.fromOffset(248, 60), UDim2.new(0.5, 0, 0, 4))
@@ -161,7 +171,7 @@ function HudView.new(root: Frame, callbacks: Callbacks): HudView
 			end
 			wasFull = full
 
-			goal.Text = "Objectif : " .. Goal.select(state, items).text
+			goal.Text = "Objectif : " .. Goal.select(state :: any, items).text -- depthRecord est optionnel pour Goal
 		end,
 	}
 end

@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Economy = require(ReplicatedStorage.Config.Economy)
+local Runs = require(script.Parent.Abyss.Runs)
 local Islands = require(script.Parent.Islands)
 local Pickaxe = require(script.Parent.Pickaxe)
 local Sessions = require(script.Parent.Sessions)
@@ -57,6 +58,7 @@ local handlers: { [string]: (Sessions.Session) -> (boolean, string) } = {
 		return ok, message
 	end,
 	ClaimDaily = claimDaily,
+	GoAbyss = Runs.goAbyss,
 }
 
 function Actions.invoke(player: Player, action: unknown): (boolean, string)
@@ -66,6 +68,9 @@ function Actions.invoke(player: Player, action: unknown): (boolean, string)
 	end
 	if type(action) ~= "string" or not handlers[action] then
 		return false, "Action inconnue."
+	end
+	if player:GetAttribute("InAbyss") == true then
+		return false, "Termine d'abord ton expédition."
 	end
 	local now = os.clock()
 	if now < session.nextAction then

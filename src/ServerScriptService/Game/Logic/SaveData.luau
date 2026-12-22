@@ -3,6 +3,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Economy = require(ReplicatedStorage.Config.Economy)
+local Abyss = require(ReplicatedStorage.Config.Abyss)
 
 export type Profile = {
 	coins: number,
@@ -14,6 +15,8 @@ export type Profile = {
 	collector: number,
 	streak: number, -- dernier jour de série réclamé (0..7)
 	lastDay: number, -- jour UTC de la dernière réclamation
+	record: number, -- étage le plus profond d'où il est remonté
+	relics: { string },
 }
 
 local MAX_COINS = 1e15
@@ -43,6 +46,8 @@ function SaveData.default(): Profile
 		collector = 0,
 		streak = 0,
 		lastDay = 0,
+		record = 0,
+		relics = {},
 	}
 end
 
@@ -59,6 +64,19 @@ function SaveData.sanitize(raw: unknown): Profile
 	profile.collector = number(data.Collecteur, 0, 0, MAX_COINS)
 	profile.streak = integer(data.Serie, 0, 0, #Economy.Daily)
 	profile.lastDay = integer(data.DernierJour, 0, 0, 1e7)
+
+	profile.record = integer(data.Record, 0, 0, 10000)
+	if type(data.Reliques) == "table" then
+		local owned: { [unknown]: boolean } = {}
+		for _, id in data.Reliques :: { [unknown]: unknown } do
+			owned[id] = true
+		end
+		for _, relic in Abyss.Relics do
+			if owned[relic.id] then
+				table.insert(profile.relics, relic.id)
+			end
+		end
+	end
 
 	-- Les bâtiments s'achètent dans l'ordre : on garde le plus long début de liste valide.
 	if type(data.Batiments) == "table" then
@@ -103,6 +121,8 @@ function SaveData.serialize(profile: Profile): { [string]: any }
 		DernierJour = profile.lastDay,
 		Contenu = table.clone(profile.bag),
 		Collecteur = profile.collector,
+		Record = profile.record,
+		Reliques = table.clone(profile.relics),
 	}
 end
 

@@ -9,7 +9,9 @@ local UserInputService = game:GetService("UserInputService")
 local Ui = script.Parent:WaitForChild("Ui")
 local Daily = require(Ui.Daily)
 local HudView = require(Ui.HudView)
+local Panel = require(Ui.Panel)
 local Rebirth = require(Ui.Rebirth)
+local Relics = require(Ui.Relics)
 local Screen = require(Ui.Screen)
 local Shop = require(Ui.Shop)
 local Theme = require(Ui.Theme)
@@ -75,6 +77,23 @@ end
 local shop = Shop.new(panelRoot, run)
 local rebirth = Rebirth.new(panelRoot, run)
 local daily = Daily.new(panelRoot, run)
+local relics = Relics.new(panelRoot)
+
+-- Pendant l'expédition, le HUD normal et ses fenêtres disparaissent.
+local player = Players.LocalPlayer
+local function inAbyss(): boolean
+	return player:GetAttribute("InAbyss") == true
+end
+local function applyAbyss()
+	local hidden = inAbyss()
+	if hidden then
+		Panel.closeAll()
+	end
+	(hudRoot.Parent :: ScreenGui).Enabled = not hidden;
+	(panelRoot.Parent :: ScreenGui).Enabled = not hidden
+end
+player:GetAttributeChangedSignal("InAbyss"):Connect(applyAbyss)
+applyAbyss()
 
 local hud: HudView.HudView? = nil
 
@@ -89,6 +108,7 @@ render = function()
 	shop.update(current, busy)
 	rebirth.update(current, busy)
 	daily.update(current, busy)
+	relics.update(current)
 end
 
 local function receive(newState: Types.PlayerState)
@@ -100,13 +120,17 @@ local function receive(newState: Types.PlayerState)
 			shop = shop.open,
 			rebirth = rebirth.open,
 			daily = daily.open,
+			relics = relics.open,
+			abyss = function()
+				run("GoAbyss")
+			end,
 			multiplierInfo = function(text: string)
 				toasts.show("info", text)
 			end,
 		})
 	end
 	render()
-	if first and newState.dailyAvailable then
+	if first and newState.dailyAvailable and not inAbyss() then
 		daily.open()
 	end
 end

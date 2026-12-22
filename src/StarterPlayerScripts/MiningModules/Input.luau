@@ -31,7 +31,8 @@ local function overUi(x: number, y: number): boolean
 		if object.Name == "DynamicThumbstickFrame" or object.Name == "ThumbstickFrame" then
 			return true
 		end
-		if object:FindFirstAncestorOfClass("BillboardGui") then
+		-- Annonces et flashs : visibles mais on frappe à travers.
+		if object:GetAttribute("Traversant") or object:FindFirstAncestorOfClass("BillboardGui") then
 			continue
 		end
 		if object:FindFirstAncestor("TouchGui") then

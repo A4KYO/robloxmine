@@ -15,6 +15,7 @@ export type State = {
 	collector: number,
 	multiplier: number,
 	rebirthCost: number,
+	depthRecord: number?, -- étage le plus profond réussi au Gouffre
 }
 
 export type Item = { name: string, price: number }
@@ -26,7 +27,7 @@ export type Catalog = {
 	crystalValues: { [string]: number },
 }
 
-export type Kind = "full" | "mine" | "sell" | "collect" | "build" | "shop" | "rebirth"
+export type Kind = "full" | "mine" | "sell" | "collect" | "build" | "shop" | "rebirth" | "abyss"
 export type Goal = { kind: Kind, text: string }
 
 local Goal = {}
@@ -61,6 +62,11 @@ function Goal.select(state: State, catalog: Catalog): Goal
 		return make("full", "Sac plein : va vendre au point de vente !")
 	end
 
+	local record = state.depthRecord
+	if record == 0 then
+		return make("abyss", "Entre dans le Gouffre : bouton Gouffre !")
+	end
+
 	local sellable = bagValue(state, catalog)
 
 	-- Guide de départ : miner, vendre, acheter le premier bâtiment.
@@ -80,6 +86,12 @@ function Goal.select(state: State, catalog: Catalog): Goal
 		return make("rebirth", "Tu peux faire une Renaissance !")
 	end
 
+	-- Après le Gouffre, la pioche est aussi l'arme : on la propose d'abord.
+	local pickaxe = catalog.pickaxes[state.pickaxe + 1]
+	if record and pickaxe and state.coins >= pickaxe.price then
+		return make("shop", `Améliore ta pioche : « {pickaxe.name} » !`)
+	end
+
 	local item, isBuilding = nextPurchase(state, catalog)
 	local target: Item = { name = "Renaissance", price = state.rebirthCost }
 	local kind: Kind = "rebirth"
@@ -95,6 +107,9 @@ function Goal.select(state: State, catalog: Catalog): Goal
 		return make("collect", `Récupère tes pièces au collecteur : {target.name} !`)
 	elseif sellable > 0 and state.coins + sellable >= target.price then
 		return make("sell", `Vends tes cristaux : {target.name} !`)
+	end
+	if record then
+		return make("abyss", `Record à battre : étage {record}. Retourne au Gouffre !`)
 	end
 	return make(kind, `Objectif : {target.name} ({Format.compact(state.coins)}/{Format.compact(target.price)})`)
 end

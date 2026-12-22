@@ -47,4 +47,12 @@ return {
 	StateUpdate = get("RemoteEvent", "StateUpdate") :: RemoteEvent,
 	-- Serveur -> client : (kind: Types.NoticeKind, text: string)
 	Notice = get("RemoteEvent", "Notice") :: RemoteEvent,
+	-- Client -> serveur : (direction: Vector3) coup de pioche au Gouffre
+	AbyssSwing = get("RemoteEvent", "AbyssSwing") :: RemoteEvent,
+	-- Client -> serveur : ("Perk", index) | ("Descend") | ("Leave")
+	AbyssChoose = get("RemoteEvent", "AbyssChoose") :: RemoteEvent,
+	-- Serveur -> client : (state: Types.AbyssState?)
+	AbyssState = get("RemoteEvent", "AbyssState") :: RemoteEvent,
+	-- Serveur -> client : (kind: string, data: table), voir docs/GOUFFRE.md
+	AbyssFx = get("RemoteEvent", "AbyssFx") :: RemoteEvent,
 }

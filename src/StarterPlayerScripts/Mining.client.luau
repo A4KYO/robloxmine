@@ -80,6 +80,11 @@ for _, model in Targeting.folder:GetChildren() do
 end
 
 RunService.RenderStepped:Connect(function()
+	-- Au Gouffre, c'est Abyss.client qui lit les entrées.
+	if player:GetAttribute("InAbyss") == true then
+		Effects.target(nil, false)
+		return
+	end
 	local intent = Input.intent()
 	local node: BasePart? = nil
 	if intent then

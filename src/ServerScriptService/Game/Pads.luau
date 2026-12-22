@@ -60,7 +60,7 @@ local function step(session: Sessions.Session, sellPad: BasePart)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if not character or not humanoid or humanoid.Health <= 0 or not root or not root:IsA("BasePart") then
+	if player:GetAttribute("InAbyss") or not character or not humanoid or humanoid.Health <= 0 or not root or not root:IsA("BasePart") then
 		return
 	end
 	if root.Position.Y < Layout.VoidY then
