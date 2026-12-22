@@ -162,5 +162,5 @@ Newest entry at the top.
 ## Mise à jour du 22/12/2026
 **Vérifié dans Studio (F5, ordinateur) :** 165 modèles importés à l'échelle 1:1, serveur sans erreur au démarrage, arrivée, récompense, marche, un minage et une vente (+3 pièces).
 **Depuis, non revu dans Studio :** nouvelle interface, barre de vie des cristaux, chat en bas, distance des panneaux, éclairage par code. Contrôle qualité sur le code : fait, points moyens corrigés.
-**Icônes :** pièce, sac, pioche et miniature par ForgeGUI ; boutique, renaissance et cadeau dessinées en SVG. Tant qu'un identifiant est vide dans `Config/Images.luau`, le menu correspondant s'affiche sans icône.
+**Icônes :** pièce, sac, pioche et miniature par ForgeGUI ; boutique, renaissance et cadeau dessinées en SVG. Les 6 sont validées par Roblox. Tant qu'un identifiant est vide dans `Config/Images.luau`, le menu correspondant s'affiche sans icône.
 **Reste à tester :** petits écrans, manette, multijoueur, sauvegarde réelle, performance sur mobile.
