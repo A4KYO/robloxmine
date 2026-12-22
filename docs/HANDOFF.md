@@ -1,0 +1,156 @@
+# Handoff Log
+
+Specialists add detailed notes here and return a summary of 5 bullets or fewer to the PM.
+Newest entry at the top.
+
+---
+
+## 2026-12-22 · tech-developer · intégration des modèles Blender
+**Comportement :** les MeshParts trouvés n'importe où sous `ServerStorage.Modeles` (nom du manifeste, suffixe `.001` / `_1` / `Mesh` toléré s'il n'est pas ambigu) remplacent les pièces de base, modèle par modèle. Un modèle incomplet garde son rendu actuel ; un seul `warn` liste jusqu'à 5 noms absents.
+
+**Fichiers :** nouveaux `Game/Meshes.luau`, `Game/Decor.luau` ; modifiés `Build` (`animate`, `invisible`), `World`, `Islands`, `Buildings`, `Crystals`, `Pickaxe`, `Logic/Layout` (décor), `MiningModules/Effects` (la secousse ignore les éclats animés). Gameplay, économie, remotes, sauvegarde et `Config/Models.luau` inchangés.
+
+**Choix :**
+- Collisions par pièces invisibles (sols, pont, emprises des bâtiments, piliers de l'arche, troncs). Hitbox des cristaux inchangée. Les rochers et buissons ne bloquent pas.
+- Bâtiments et arche tournés de 180° (façade manifeste +Z). Pioche sans rotation : manche déjà vers -Z, pointes en ±Y.
+- Apparition d'un bâtiment : le tag `Animated` est retiré pendant 0,5 s puis remis.
+- Panneau du propriétaire monté à y=18,5 avec l'arche ; panneau d'achat décalé de 1,5 stud.
+
+**Vérifié hors Studio :** `check.sh` 0 erreur ; `tests/run.py` 18/18 (2 nouveaux : placement du décor) ; `~/work/smoke/s5.luau none|all|missing` avec faux MeshParts : `ERRORS 0` (les erreurs « Instance has been destroyed » qui suivent viennent du harnais).
+
+**Non vérifié (Studio) :** noms et axes réels après le 3D Importer, rendu, collisions au ressenti (surtout chemin de planches, pont, bâtiments), tenue de la pioche, lisibilité du Neon par palier, performance avec 6 îles.
+
+---
+
+## 2026-12-22 · 3d-artist · modèles Blender v1
+**Fait** (Blender 5.3.1 en module `bpy`, pas de Blender MCP, rendus Cycles CPU, aucun outil payant) : 30 modèles, 165 meshes, 43 906 triangles.
+- `assets/ile-miniere-modeles.fbx` (+ `.blend` : une collection par modèle, en grille), `assets/apercus/{batiments,cristaux,scene}.png`.
+- `src/ReplicatedStorage/Config/Models.luau` (généré) : `Models.<modèle>` = liste `{ name, size, offset, color, material, anim? }`.
+- Source reproductible : `~/work/blend/build.py` (`render.py` pour les aperçus, `verify.py` pour le contrôle). Ces scripts sont hors du dépôt.
+
+**Export FBX :** `axis_forward='-Z'`, `axis_up='Y'`, `bake_space_transform=True`, `apply_scale_options='FBX_SCALE_ALL'`, sans os ni animation, sans texture ni bake PBR (couleur + `Enum.Material`). Tous les modèles sont à l'origine dans le FBX : c'est le manifeste qui les place.
+
+**Triangles :** b01 2094, b02 1380, b03 2454, b04 2412, b05 1832, b06 1514, b07 1728, b08 2372, b09 2030, b10 1456, b11 2124, b12 2424, b13 1658, b14 2492 · cristaux quartz 330, améthyste 474, saphir 270, émeraude 470, stellaire 478 · pioche 646 · île 3388, île-mine 4392, pont 1384 · arbre 512, sapin 332, rochers 326/308, buisson 440, fleurs 554, arche 1632 (au-dessus des 600 d'un accessoire, gardée ainsi). Mesh le plus lourd : 1300.
+
+**Vérifié hors Studio :** réimport du FBX dans une scène bpy vide : 165 noms identiques au manifeste, écart taille/position ≤ 0,0005 stud, aucune arête non manifold, aucune face en double, aucun volume inversé, bâtiments dans 12×12. `~/work/check.sh` : 0 erreur.
+
+**À faire à l'intégration :**
+- Façades : avec la conversion demandée (x, z, -y), elles regardent **+Z**. Les bâtiments actuels regardent -Z : ajouter `CFrame.Angles(0, math.pi, 0)` à l'origine.
+- Fixer `MeshPart.Size = part.size` et placer à `origine * CFrame.new(part.offset)`. L'échelle d'import devient alors sans effet. Appliquer `Color` et `Material` depuis le manifeste.
+- `anim` = `"Spin"` / `"Bob"` : attributs `Anim` / `BaseCFrame` + tag `Animated`, comme aujourd'hui. L'étoile du cristal stellaire est aussi en `Bob` (à cacher avec le reste quand le cristal est cassé).
+- Collisions : ne pas utiliser les meshes. Garder des pièces invisibles (sols d'île, disque de la mine, tablier et rambardes du pont, emprise des bâtiments). Cristaux : hitbox actuelle 4,6×6×4,6, meshes sans collision, les nommer `Eclat` pour la secousse.
+- Pont : le poser 0,02 stud sous le niveau du sol (il recouvre l'île-mine de 2 studs).
+- Pioche : origine à la prise en main, manche vers -Z Roblox. La tête à recolorer par palier est la clé `iron`.
+
+**Non vérifié :** import réel par le 3D Importer de Roblox (noms, axes, échelle), rendu des matériaux Neon/Glass/Grass dans Studio, animations en jeu, performance. Les aperçus sont des rendus Cycles : Studio sera moins doux (lumière, ombres). L'allée et les plots de la scène sont des blocs d'aperçu, pas des modèles.
+
+---
+
+## 2026-12-22 · PM + qa-security-tester · QA v1
+**Audit :** serveur, sauvegarde et remotes conformes. Trois signalements écartés après vérification : `require("./Format")` est valide dans Roblox, `RightShoulder` est bien dans `RightUpperArm` (R15), `ScreenPointToRay` attend des coordonnées sans la barre du haut.
+**Corrigé :** chat déplacé en bas à gauche sur ordinateur (il cachait les pièces), message d'achat de bâtiment.
+**Simulé hors Studio (services Roblox imités) :** arrivée, récompense, minage, sac plein, vente, boutique, 14 bâtiments, collecteur, renaissance, chute, réapparition, requêtes invalides. 0 erreur.
+**Reste à tester dans Studio :** rendu réel, sensation de minage, menus sur petit écran, manette, sauvegarde réelle, plusieurs joueurs.
+
+---
+
+## 2026-12-22 · tech-developer · T-002 à T-010 (serveur + minage client)
+**Goal:** Serveur complet et minage client, jouables depuis un place vide (tout est généré par code).
+
+**Files changed:**
+- `src/ServerScriptService/Main.server.luau` – joueurs, apparition, sauvegarde, boucles.
+- `src/ServerScriptService/Game/` – World, Islands, Buildings, Crystals, Pads, Actions, StateSync, Friends, Persistence, Pickaxe, Sessions, Build.
+- `src/ServerScriptService/Game/Logic/` – modules purs : Layout, EconomyRules, SaveData, Daily, MiningRules.
+- `src/StarterPlayerScripts/Mining.client.luau` + `MiningModules/` (Input, Targeting, Effects, Swing, Animations).
+- Contrat partagé inchangé. Tests hors projet : `~/work/tests/run.py`.
+
+**Decisions / assumptions:**
+- Cristal cassé : si personne n'atteint 25 % (ex. 6 joueurs à parts égales), le meilleur contributeur reçoit le cristal. Dégâts remis à zéro après 15 s sans coup.
+- La Renaissance vide aussi le sac et le collecteur. Le multiplicateur s'applique au collecteur au moment de l'accumulation.
+- Verrou de session : 300 s ; si encore pris après ~30 s d'essais, le joueur est renvoyé avec un message. Chargement raté = partie jouable, `saveEnabled=false`, aucune écriture.
+- Attributs serveur -> client : joueur `PickaxeTier` ; nœud `Tier`, `Health`, `MaxHealth`, `Alive` ; dossier `Workspace.IleMiniere.Crystals.Range`.
+- La pioche est faite de pièces soudées (pas un `Tool`). Le swing n'est visible que par le joueur qui mine.
+
+**How to verify / QA focus:**
+- `cd` dans le projet puis `~/work/check.sh` (lancé ailleurs, les `require` ne sont pas résolus) ; `python3 ~/work/tests/run.py` (16 tests).
+- Studio : apparition sur l'île, ponts, 5 zones, prise en main de la pioche (R6 et R15), vente, bouton (un achat par passage), collecteur, chute dans le vide, réinitialisation du personnage.
+- Mobile (émulateur) : glisser la caméra et le joystick ne minent pas ; un toucher ou un maintien sur un cristal mine. Manette : R2.
+- Place publié avec accès API : sauvegarde, reconnexion, arrêt du serveur. Test à 2 joueurs ou plus : partage, bonus amis.
+- Régler dans les réglages du place : serveur à 6 joueurs maximum.
+
+**Open questions / next steps:**
+- Rien n'a été exécuté dans Roblox Studio (pas de MCP) : aspect visuel, physique, DataStore réel et contrôles restent à valider.
+- T-011 (équilibrage en jeu) reste à faire.
+
+---
+
+## 2026-12-22 · ui-ux-designer · interface v1
+**Goal:** toute l'interface client en français, construite par code (HUD, Boutique, Renaissance, Récompense, messages).
+
+**Files changed:**
+- `src/StarterPlayerScripts/Hud.client.luau` – entrée : chargement, `GetState` avec reprises, `StateUpdate`, `Notice`, une seule `Action` à la fois.
+- `src/StarterPlayerScripts/Ui/` – `Format` et `Goal` (purs), `Theme`, `Widgets`, `Screen`, `Panel`, `HudView`, `Shop`, `Rebirth`, `Daily`, `Toasts`.
+
+**Decisions / assumptions:**
+- Disposition : pièces et multiplicateur en haut à gauche, menus en haut au centre, objectif et sac en bas au centre. Échelle 1 à 640×360, jusqu'à 1,6 en 1080p.
+- Objectif : miner, vendre, 1er bâtiment, puis le moins cher entre prochain bâtiment, pioche et sac (ou Renaissance).
+- Panneaux sur les ScreenGui `IleMinierePanneaux` avec voile qui absorbe les clics ; B (manette) ferme. Le code de minage doit ignorer les entrées `gameProcessed`.
+- Les textes renvoyés par `Action` et `Notice` sont affichés tels quels (à écrire en français côté serveur) ; doublons en moins de 1,5 s ignorés.
+
+**How to verify / QA focus:**
+- `~/work/check.sh` (lancé depuis le dossier du projet) : 0 erreur. Tests purs : `~/work/tests-ui/test.luau` (OK).
+- Dans Studio : émulateur 640×360 et 1920×1080 ; chevauchements avec classement, joystick, saut et une éventuelle barre d'outils (si la pioche est un `Tool`, elle recouvrirait la barre du sac) ; manette (bouton Select puis A/B).
+
+**Open questions / next steps:**
+- Rien n'a été vu dans Roblox Studio : rendu, tailles de texte et navigation manette restent à vérifier.
+
+## 2026-12-22 · PM · architecture v1
+**Contrat partagé (ne pas modifier sans le PM) :** `src/ReplicatedStorage/Config/Economy.luau` (chiffres), `Shared/Types.luau` (état), `Shared/Net.luau` (remotes).
+**Décisions :**
+- Remplace les remotes du GDD §8 : vente, achat de bâtiment et collecteur sont détectés côté serveur par contact, sans remote.
+- Le monde (mine, îlots, ponts, cristaux) est construit par le serveur au démarrage, car Rojo ne touche pas Workspace.
+- Quartz à 3 Pièces au lieu de 2. Réapparition des cristaux divisée par le nombre de joueurs présents.
+- Un cristal cassé récompense chaque joueur ayant fait au moins 25 % des dégâts.
+- Vérification : `~/work/check.sh` (types + build Rojo).
+
+---
+
+## 2026-12-22 · game-designer · T-001
+**Goal:** Rédiger la GDD v1 de « Île Minière » (tycoon + simulateur hybride, 1 à 6 joueurs par serveur), avec tableaux d'équilibrage prêts à copier dans un module de config. Validé par le Owner.
+
+**Files changed:**
+- `docs/GDD.md` – GDD complète (pitch, public, boucle, progression, rétention, monétisation = aucune, contenu, notes techniques, équilibrage, feuille de route).
+- `docs/TASK_BOARD.md` – T-001 (design) marqué Done ; T-002 à T-011 ajoutés, tranches verticales dans l'ordre de dépendance.
+- `docs/HANDOFF.md` – cette entrée.
+
+**Decisions / assumptions:**
+- Cristaux : Quartz (pioche 1), Améthyste (2), Saphir (3), Émeraude (4), Cristal stellaire (6). La pioche 5 n'ouvre aucun cristal, elle accélère l'Émeraude.
+- Dégâts × cadence × PV donnent un temps de casse de 3 à 7 s au palier qui débloque le cristal.
+- Offre de la mine = `Nombre` / `Réapparition` (par type) ; c'est ce qui borne le revenu actif en fin de partie.
+- Pioches 1–6 : dégâts 1/2/4/8/16/32, cadence 1,0/0,9/0,8/0,7/0,6/0,5 s, prix 0/120/600/3 000/15 000/60 000.
+- Sacs 1–6 : 10/25/60/150/400/1 000, prix 0/150/800/4 000/20 000/90 000.
+- 14 bâtiments dans l'ordre, alternance foreuse / décor ; revenu passif total 71,5 Pièces/s.
+- Renaissance : coût `50 000 × 2^R`, consommé ; multiplicateur `1 + 0,5 R + bonus social` (social : +10 % par ami présent, max +30 %).
+- Récompense quotidienne 200 → 15 000 sur 7 jours, UTC, série cassée si un jour est manqué.
+- Collecteur : stockage max 10 minutes de production (ma supposition ; ne change pas la simulation, seulement l'AFK).
+- Simulation (solo, glouton, sans amis) : premier achat à 0:46 ; 8 achats en 11 min ; Renaissance possible vers 58 min (solde ≥ 50 000). Script de calcul hors projet, non livré.
+
+**How to verify / QA focus:**
+- T-011 : premier achat < 60 s ; Renaissance 45–75 min en solo ; test 6 joueurs pour l'épuisement de la mine.
+- Vérifier que les chiffres du module de config = GDD §4 (copie exacte, aucune valeur réécrite).
+- Vérifier que le serveur refuse un `MineHit` trop rapide (cadence) et un achat hors ordre des bâtiments.
+
+**Open questions / next steps:**
+- Cadence « un achat toutes les 1 à 3 min » tient pour les 11 premières minutes seulement ; ensuite, environ 4 à 6 min entre achats. À confirmer par le Owner (acceptable ou non).
+- Le bonus social est additif au multiplicateur de Renaissance (pas multiplicatif). Choix fait ici ; à confirmer si besoin.
+- Le Phare (80 000) est hors de l'horizon de simulation (2 h) : confirmer qu'il sert de puits de surplus.
+- Agent de test non identifié dans l'équipe : T-011 est sans agent assigné, à attribuer par le PM.
+
+## YYYY-MM-DD · <agent-name> · <task ID>
+**Goal:**
+**Files changed:**
+- `path` – what changed
+
+**Decisions / assumptions:**
+**How to verify / QA focus:**
+**Open questions / next steps:**
