@@ -21,6 +21,7 @@ export type Member = {
 	phoenix: boolean, -- seconde chance déjà utilisée
 	swings: number,
 	nextSwing: number,
+	safeUntil: number,
 	sent: string,
 }
 

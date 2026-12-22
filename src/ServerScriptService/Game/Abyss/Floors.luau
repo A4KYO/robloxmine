@@ -112,13 +112,13 @@ function Floors.rocks(run: Core.Run, targets: { Vector3 }, now: number)
 	run.nextRock = now + 1.6 - progress
 	local damage = Rules.scaledDamage(ROCK_DAMAGE, run.floor)
 	for _, pos in targets do
-		Core.warn(run, Vector3.new(pos.X, run.center.Y, pos.Z), ROCK_RADIUS, ROCK_WINDUP, damage)
+		Core.warn(run, Vector3.new(pos.X, run.center.Y, pos.Z), ROCK_RADIUS, ROCK_WINDUP, damage, Vector3.new(pos.X, run.center.Y + 27, pos.Z))
 	end
 	for _ = 1, 3 + math.floor(progress * 9) do
 		local angle = run.rng:NextNumber(0, 2 * math.pi)
 		local distance = math.sqrt(run.rng:NextNumber()) * (Abyss.Radius - 4)
 		local pos = run.center + Vector3.new(math.cos(angle) * distance, 0, math.sin(angle) * distance)
-		Core.warn(run, pos, ROCK_RADIUS, ROCK_WINDUP, damage)
+		Core.warn(run, pos, ROCK_RADIUS, ROCK_WINDUP, damage, pos + Vector3.new(0, 27, 0))
 	end
 end
 

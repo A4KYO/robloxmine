@@ -3,6 +3,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Abyss = require(ReplicatedStorage.Config.Abyss)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Rules = require(script.Parent.Parent.Logic.AbyssRules)
 local Core = require(script.Parent.Core)
@@ -61,6 +62,11 @@ end
 
 -- Renvoie vrai si le joueur tombe. La mort réelle est faite par l'appelant.
 function Party.hurt(run: Core.Run, member: Core.Member, amount: number): boolean
+	local now = Core.now()
+	if now < member.safeUntil then
+		return false
+	end
+	member.safeUntil = now + Abyss.HurtPause
 	local blocked = member.shield > 0
 	if blocked then
 		member.shield -= 1

@@ -121,7 +121,7 @@ function Life.start(group: { Sessions.Session })
 		local member: Core.Member = {
 			player = player, session = session, character = player.Character :: Model,
 			hp = 0, perks = {}, offers = {}, choice = "", pot = 0, found = {},
-			shield = 0, phoenix = false, swings = 0, nextSwing = 0, sent = "",
+			shield = 0, phoenix = false, swings = 0, nextSwing = 0, safeUntil = 0, sent = "",
 		}
 		if Rules.has(session.profile.relics, "carte") then
 			local offers = Rules.offers(member.perks, Core.rand(run))
@@ -144,6 +144,7 @@ function Life.close(run: Core.Run)
 			warn("[Gouffre] fermeture : " .. tostring(message))
 			run.members[member.player] = nil
 			pcall(Party.release, member, Portal.Beside)
+			pcall(Net.AbyssState.FireClient, Net.AbyssState, member.player, nil)
 		end
 	end
 	Life.destroy(run)

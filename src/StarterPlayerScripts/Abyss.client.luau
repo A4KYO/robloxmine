@@ -5,11 +5,13 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 
 local Abyss = require(ReplicatedStorage.Config.Abyss)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
 
+local ChatWindow = require(script.Parent:WaitForChild("ChatWindow"))
 local Ui = script.Parent:WaitForChild("Ui")
 local AbyssAnnounce = require(Ui.AbyssAnnounce)
 local AbyssChoice = require(Ui.AbyssChoice)
@@ -49,6 +51,28 @@ local function glow(biome: number): Color3
 	return Abyss.Biomes[(biome - 1) % #Abyss.Biomes + 1].glow
 end
 
+-- À l'arrivée dans une salle, la caméra regarde le centre, donc les monstres.
+local function faceRoom(center: Vector3)
+	task.spawn(function()
+		for _ = 1, 40 do
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			local camera = Workspace.CurrentCamera
+			-- On attend la téléportation : les joueurs arrivent à 30 studs au sud du centre.
+			local offset = if root and root:IsA("BasePart") then root.Position - center else nil
+			if root and root:IsA("BasePart") and offset and camera and offset.Z > 24 and offset.Magnitude < 40 then
+				local forward = -offset * Vector3.new(1, 0, 1)
+				if forward.Magnitude > 1 then
+					local eye = root.Position - forward.Unit * 16 + Vector3.new(0, 8, 0)
+					camera.CFrame = CFrame.lookAt(eye, root.Position + Vector3.new(0, 1.5, 0))
+				end
+				return
+			end
+			task.wait(0.05)
+		end
+	end)
+end
+
 local function receive(newState: Types.AbyssState?)
 	local previous = state
 	state = newState
@@ -58,7 +82,16 @@ local function receive(newState: Types.AbyssState?)
 		Feel.reset()
 		Attack.reset()
 		Ambiance.restore()
+		if previous then
+			ChatWindow.setEnabled(true)
+		end
 	else
+		if not previous then
+			ChatWindow.setEnabled(false)
+		end
+		if not previous or previous.floor ~= newState.floor or previous.runId ~= newState.runId then
+			faceRoom(newState.center)
+		end
 		if not previous or previous.runId ~= newState.runId then
 			summary.hide()
 			Monsters.setRun(newState.runId, glow(newState.biome))

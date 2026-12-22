@@ -3,9 +3,11 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
 local TextChatService = game:GetService("TextChatService")
 local UserInputService = game:GetService("UserInputService")
 
+local ChatWindow = require(script.Parent:WaitForChild("ChatWindow"))
 local Ui = script.Parent:WaitForChild("Ui")
 local Daily = require(Ui.Daily)
 local HudView = require(Ui.HudView)
@@ -21,13 +23,16 @@ local Types = require(ReplicatedStorage.Shared.Types)
 
 local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 
--- Sur ordinateur, le chat s'ouvre en haut à gauche et cacherait les pièces : il passe en bas.
--- Le réglage peut arriver un peu après le script.
-if not UserInputService.TouchEnabled then
+-- La vie s'affiche dans notre interface, seulement au Gouffre.
+StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
+ChatWindow.fold()
+
+-- Le projet place le chat en bas pour ne pas cacher les pièces ; sur téléphone, le joystick est là.
+if UserInputService.TouchEnabled then
 	task.spawn(function()
 		local config = TextChatService:WaitForChild("ChatWindowConfiguration", 20)
 		if config and config:IsA("ChatWindowConfiguration") then
-			config.VerticalAlignment = Enum.VerticalAlignment.Bottom
+			config.VerticalAlignment = Enum.VerticalAlignment.Top
 		end
 	end)
 end

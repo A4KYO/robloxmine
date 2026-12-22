@@ -27,6 +27,7 @@ type Warning = {
 	start: number,
 	lands: number,
 	owner: string?,
+	arc: boolean,
 }
 
 local warnings: { Warning } = {}
@@ -53,7 +54,11 @@ end
 function Fx.warn(pos: Vector3, radius: number, start: number, lands: number, from: Vector3?, color: Color3?, owner: string?)
 	local ball: BasePart? = nil
 	if from then
-		ball = Models.part(folder, Vector3.one * 1.8, color or Color3.fromRGB(230, 90, 255), "ball", Enum.Material.Neon)
+		-- Venu du plafond : un rocher. Sinon, le tir d'un mage.
+		local rock = (from - pos).Unit.Y > 0.99
+		ball = if rock
+			then Models.part(folder, Vector3.one * 5, Color3.fromRGB(125, 115, 135), "ball", Enum.Material.Slate)
+			else Models.part(folder, Vector3.one * 1.8, color or Color3.fromRGB(230, 90, 255), "ball", Enum.Material.Neon)
 		ball.CFrame = CFrame.new(from)
 	end
 	table.insert(warnings, {
@@ -66,6 +71,7 @@ function Fx.warn(pos: Vector3, radius: number, start: number, lands: number, fro
 		start = start,
 		lands = lands,
 		owner = owner,
+		arc = from ~= nil and (from - pos).Unit.Y <= 0.99,
 	})
 end
 
@@ -96,7 +102,7 @@ function Fx.step()
 		warning.inner.Size = Vector3.new(0.15, diameter, diameter)
 		local ball, from = warning.ball, warning.from
 		if ball and from then
-			local height = 4 * t * (1 - t) * 12
+			local height = if warning.arc then 48 * t * (1 - t) else 0
 			ball.CFrame = CFrame.new(from:Lerp(warning.pos, t) + Vector3.new(0, height, 0))
 		end
 		if now >= warning.lands then

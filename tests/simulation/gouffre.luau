@@ -381,6 +381,7 @@ if a:GetAttribute("InAbyss") then
 	table.insert(r.warns, { pos = V3.new(root(a).Position.X, 100, root(a).Position.Z), radius = 20, lands = clock, damage = 999, judged = {} })
 	tick(2)
 	check(a:GetAttribute("InAbyss") and mm.phoenix and hum(a).Health >= 50, "phénix")
+	tick(6) -- répit après un coup
 	table.insert(r.warns, { pos = V3.new(root(a).Position.X, 100, root(a).Position.Z), radius = 20, lands = clock, damage = 999, judged = {} })
 	tick(2)
 	check(a:GetAttribute("InAbyss") == false, "phénix une seule fois")

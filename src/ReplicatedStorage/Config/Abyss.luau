@@ -27,6 +27,8 @@ Abyss.Radius = 46 -- rayon d'une salle
 Abyss.PlayerHealth = 100
 Abyss.HealPerFloor = 35
 Abyss.KeepOnDeath = 0.25
+Abyss.HurtPause = 0.4 -- répit après un coup reçu
+Abyss.AttackersPerPlayer = 2 -- monstres qui attaquent en même temps, +1 tous les 4 étages
 
 Abyss.Swing = { cooldown = 0.42, range = 11, angle = 75 } -- demi-angle du coup, en degrés
 Abyss.Damage = { 2, 3, 5, 8, 13, 21 } -- selon la pioche

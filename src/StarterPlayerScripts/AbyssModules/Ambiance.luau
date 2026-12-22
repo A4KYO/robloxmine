@@ -11,11 +11,11 @@ local player = Players.LocalPlayer
 
 local Ambiance = {}
 
-local PROPERTIES = { "Ambient", "OutdoorAmbient", "Brightness", "ClockTime", "FogColor", "FogStart", "FogEnd" }
+local PROPERTIES = { "Ambient", "OutdoorAmbient", "Brightness", "ClockTime", "FogColor", "FogStart", "FogEnd", "ExposureCompensation" }
 
 local saved: { [string]: any }? = nil
-local atmospheres: { Instance } = {}
-local light: PointLight? = nil
+local setAside: { Instance } = {}
+local light: Attachment? = nil -- porte la lumière, au-dessus de la tête pour ne pas éblouir
 
 function Ambiance.apply(biomeIndex: number)
 	local biome = Abyss.Biomes[(biomeIndex - 1) % #Abyss.Biomes + 1]
@@ -26,10 +26,10 @@ function Ambiance.apply(biomeIndex: number)
 			values[name] = target[name]
 		end
 		saved = values
-		-- Une atmosphère remplacerait le brouillard : on la met de côté.
+		-- L'atmosphère remplacerait le brouillard et le halo éblouirait : on les met de côté.
 		for _, child in Lighting:GetChildren() do
-			if child:IsA("Atmosphere") then
-				table.insert(atmospheres, child)
+			if child:IsA("Atmosphere") or child:IsA("BloomEffect") then
+				table.insert(setAside, child)
 				child.Parent = nil
 			end
 		end
@@ -38,6 +38,7 @@ function Ambiance.apply(biomeIndex: number)
 	Lighting.OutdoorAmbient = biome.rock
 	Lighting.Brightness = 1
 	Lighting.ClockTime = 0
+	Lighting.ExposureCompensation = -0.3
 	Lighting.FogColor = biome.rock:Lerp(Color3.new(0, 0, 0), 0.55)
 	Lighting.FogStart = 45
 	Lighting.FogEnd = 190
@@ -53,12 +54,15 @@ function Ambiance.step()
 		if light then
 			light:Destroy()
 		end
-		local created = Instance.new("PointLight")
-		created.Range = 30
-		created.Brightness = 1.2
-		created.Color = Color3.fromRGB(255, 236, 200)
-		created.Parent = root
-		light = created
+		local holder = Instance.new("Attachment")
+		holder.Position = Vector3.new(0, 10, 0)
+		local lamp = Instance.new("PointLight")
+		lamp.Range = 34
+		lamp.Brightness = 0.2
+		lamp.Color = Color3.fromRGB(255, 236, 200)
+		lamp.Parent = holder
+		holder.Parent = root
+		light = holder
 	end
 end
 
@@ -72,10 +76,10 @@ function Ambiance.restore()
 	for name, value in values do
 		target[name] = value
 	end
-	for _, atmosphere in atmospheres do
-		atmosphere.Parent = Lighting
+	for _, effect in setAside do
+		effect.Parent = Lighting
 	end
-	table.clear(atmospheres)
+	table.clear(setAside)
 	if light then
 		light:Destroy()
 		light = nil

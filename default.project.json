@@ -17,6 +17,18 @@
       "Modeles": {
         "$path": "assets/Modeles.rbxm"
       }
+    },
+    "TextChatService": {
+      "ChatWindowConfiguration": {
+        "$className": "ChatWindowConfiguration",
+        "$properties": {
+          "VerticalAlignment": "Bottom",
+          "HeightScale": 0.5
+        }
+      },
+      "$properties": {
+        "ChatVersion": "TextChatService"
+      }
     }
   }
 }

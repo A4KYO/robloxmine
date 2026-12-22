@@ -162,6 +162,20 @@ local function attack(run: Core.Run, monster: Core.Monster, target: Vector3, tar
 	end
 end
 
+-- Peu d'attaques en même temps : le joueur a toujours une ouverture.
+local function mayAttack(run: Core.Run, monster: Core.Monster, players: number): boolean
+	if monster.kind == "roi" then
+		return true
+	end
+	local busy = 0
+	for _, other in run.monsters do
+		if other.state == "windup" and other.kind ~= "roi" then
+			busy += 1
+		end
+	end
+	return busy < Abyss.AttackersPerPlayer * players + run.floor // 4
+end
+
 local function think(run: Core.Run, monster: Core.Monster, targets: { Vector3 }, dt: number, now: number, party: number)
 	local def = Abyss.Monsters[monster.kind]
 	local enraged = monster.health < monster.maxHealth / 2
@@ -196,7 +210,7 @@ local function think(run: Core.Run, monster: Core.Monster, targets: { Vector3 },
 	local speed = def.speed * (if enraged then 1.3 else 1) * dt
 	local flee = monster.kind == "mage" and distance < 12
 	local reach = if monster.kind == "roi" then 30 else def.reach
-	if not flee and distance <= reach and now >= run.graceUntil then
+	if not flee and distance <= reach and now >= run.graceUntil and mayAttack(run, monster, #targets) then
 		attack(run, monster, target, targets, now)
 	elseif distance > 0.1 and (flee or distance > Monsters.size(monster.kind) / 2 + 2) then
 		monster.pos += toward.Unit * (if flee then -speed else math.min(speed, distance))
