@@ -54,7 +54,38 @@ function Widgets.frame(parent: Instance, size: UDim2, position: UDim2?, color: C
 	return frame
 end
 
-local function fitText(target: TextLabel | TextButton, maxSize: number)
+-- Dégradé vertical ; avec lip, le bas est plus sombre (effet de relief).
+function Widgets.gradient(parent: GuiObject, lip: boolean?)
+	local function grey(time: number, value: number): ColorSequenceKeypoint
+		return ColorSequenceKeypoint.new(time, Color3.fromRGB(value, value, value))
+	end
+	local gradient = Instance.new("UIGradient")
+	gradient.Rotation = 90
+	gradient.Color = ColorSequence.new(
+		if lip
+			then { grey(0, 255), grey(0.8, 220), grey(0.82, 155), grey(1, 155) }
+			else { grey(0, 255), grey(1, 190) }
+	)
+	gradient.Parent = parent
+end
+
+-- Icône image ; nil si l'id est vide, pour que la mise en page reste sans trou.
+function Widgets.icon(parent: Instance, id: string?, size: UDim2, position: UDim2): ImageLabel?
+	if id == nil or id == "" then
+		return nil
+	end
+	local image = Instance.new("ImageLabel")
+	image.BackgroundTransparency = 1
+	image.Size = size
+	image.Position = position
+	image.Image = id
+	image.ScaleType = Enum.ScaleType.Fit
+	image.ZIndex = 2
+	image.Parent = parent
+	return image
+end
+
+local function fitText(target: TextLabel, maxSize: number)
 	target.TextScaled = true
 	target.TextWrapped = true
 	local constraint = Instance.new("UITextSizeConstraint")
@@ -73,7 +104,13 @@ function Widgets.label(parent: Instance, props: LabelProps): TextLabel
 	label.TextColor3 = props.color or Theme.text
 	label.TextXAlignment = props.alignX or Enum.TextXAlignment.Center
 	label.Text = props.text or ""
-	fitText(label, props.maxSize or 18)
+	local maxSize = props.maxSize or 18
+	fitText(label, maxSize)
+	-- Contour du texte (mode contextuel : n'affecte pas la bordure du fond).
+	local outline = Instance.new("UIStroke")
+	outline.Color = Theme.stroke
+	outline.Thickness = if props.body then 1 elseif maxSize < 18 then 1.5 else 2
+	outline.Parent = label
 	label.Parent = parent
 	return label
 end
@@ -84,7 +121,8 @@ function Widgets.button(
 	color: Color3,
 	size: UDim2,
 	position: UDim2,
-	onActivated: () -> ()
+	onActivated: () -> (),
+	icon: string? -- affichée au-dessus du texte
 ): Button
 	local button = Instance.new("TextButton")
 	button.Size = size
@@ -92,25 +130,23 @@ function Widgets.button(
 	button.BackgroundColor3 = color
 	button.BorderSizePixel = 0
 	button.AutoButtonColor = true
-	button.Font = Theme.font
-	button.TextColor3 = Theme.text
-	button.TextStrokeTransparency = 0.6
-	button.Text = text
-	fitText(button, 17)
-	Widgets.corner(button)
-	Widgets.stroke(button)
+	button.Text = ""
+	Widgets.corner(button, 12)
+	Widgets.stroke(button, Theme.stroke, 3)
+	Widgets.gradient(button, true)
 
-	local padding = Instance.new("UIPadding")
-	padding.PaddingLeft = UDim.new(0, 6)
-	padding.PaddingRight = UDim.new(0, 6)
-	padding.PaddingTop = UDim.new(0, 4)
-	padding.PaddingBottom = UDim.new(0, 4)
-	padding.Parent = button
+	local shine = Widgets.frame(button, UDim2.new(1, -12, 0.28, 0), UDim2.fromOffset(6, 3), Theme.text)
+	shine.BackgroundTransparency = 0.72
 
-	local shine = Instance.new("UIGradient")
-	shine.Rotation = 90
-	shine.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(200, 200, 200))
-	shine.Parent = button
+	-- Le texte est un enfant pour rester au-dessus du reflet.
+	local hasIcon = Widgets.icon(button, icon, UDim2.new(1, -8, 1, -28), UDim2.fromOffset(4, 1)) ~= nil
+	local label = Widgets.label(button, {
+		text = text,
+		size = if hasIcon then UDim2.new(1, -4, 0, 21) else UDim2.new(1, -10, 1, -12),
+		position = if hasIcon then UDim2.new(0, 2, 1, -28) else UDim2.fromOffset(5, 3),
+		maxSize = 18,
+	})
+	label.ZIndex = 3
 
 	local scale = Instance.new("UIScale")
 	scale.Parent = button
@@ -133,10 +169,10 @@ function Widgets.button(
 			enabled = value
 			button.AutoButtonColor = value
 			button.BackgroundColor3 = if value then color else Theme.disabled
-			button.TextColor3 = if value then Theme.text else Theme.muted
+			label.TextColor3 = if value then Theme.text else Theme.muted
 		end,
 		setText = function(value: string)
-			button.Text = value
+			label.Text = value
 		end,
 	}
 end

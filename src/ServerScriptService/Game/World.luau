@@ -23,6 +23,10 @@ local function lighting()
 	end
 	Lighting.ClockTime = 14.2
 	Lighting.Brightness = 2.4
+	Lighting.GlobalShadows = true
+	Lighting.ShadowSoftness = 0.2
+	Lighting.EnvironmentDiffuseScale = 1
+	Lighting.EnvironmentSpecularScale = 1
 	Lighting.Ambient = Color3.fromRGB(120, 110, 140)
 	Lighting.OutdoorAmbient = Color3.fromRGB(150, 150, 170)
 

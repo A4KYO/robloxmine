@@ -18,7 +18,7 @@ local STYLES: { [string]: { color: Color3, prefix: string } } = {
 export type Toasts = { show: (kind: string, text: string) -> () }
 
 function Toasts.new(root: Frame): Toasts
-	local list = Widgets.frame(root, UDim2.fromOffset(272, 170), UDim2.new(0.5, 0, 0, 58))
+	local list = Widgets.frame(root, UDim2.fromOffset(248, 170), UDim2.new(0.5, 0, 0, 70))
 	list.AnchorPoint = Vector2.new(0.5, 0)
 	local layout = Instance.new("UIListLayout")
 	layout.Padding = UDim.new(0, 4)
@@ -51,13 +51,13 @@ function Toasts.new(root: Frame): Toasts
 			local label = Widgets.label(list, {
 				text = style.prefix .. text,
 				size = UDim2.new(1, 0, 0, 44),
-				maxSize = 15,
+				maxSize = 16,
 			})
 			label.LayoutOrder = order
 			label.BackgroundTransparency = 0.05
 			label.BackgroundColor3 = style.color
 			Widgets.corner(label)
-			Widgets.stroke(label)
+			Widgets.stroke(label, Theme.stroke, 3)
 
 			table.insert(visible, label)
 			if #visible > MAX_VISIBLE then

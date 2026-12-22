@@ -17,7 +17,7 @@ highlight.Parent = game:GetService("Workspace")
 
 local bar = Instance.new("BillboardGui")
 bar.Name = "VieCristal"
-bar.Size = UDim2.fromScale(5, 0.7)
+bar.Size = UDim2.fromOffset(110, 12) -- taille fixe à l'écran, même de tout près
 bar.StudsOffsetWorldSpace = Vector3.new(0, 4.6, 0)
 bar.AlwaysOnTop = true
 bar.ResetOnSpawn = false

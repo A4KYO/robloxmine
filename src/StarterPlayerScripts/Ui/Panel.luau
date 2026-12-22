@@ -41,7 +41,7 @@ function Panel.new(root: Frame, title: string, bodyHeight: number): Panel
 	veil.Visible = false
 	veil.Parent = root
 
-	local window = Widgets.frame(veil, UDim2.new(1, -16, 1, -8), UDim2.fromScale(0.5, 0.5), Theme.panel)
+	local window = Widgets.frame(veil, UDim2.new(1, -16, 1, -8), UDim2.fromScale(0.5, 0.5), Theme.wood)
 	window.AnchorPoint = Vector2.new(0.5, 0.5)
 	window.Active = true
 	window.SelectionGroup = true
@@ -49,24 +49,33 @@ function Panel.new(root: Frame, title: string, bodyHeight: number): Panel
 	window.SelectionBehaviorDown = Enum.SelectionBehavior.Stop
 	window.SelectionBehaviorLeft = Enum.SelectionBehavior.Stop
 	window.SelectionBehaviorRight = Enum.SelectionBehavior.Stop
-	Widgets.stroke(window, Theme.blue, 3)
+	Widgets.stroke(window, Theme.stroke, 3)
+	Widgets.gradient(window)
+
+	-- Intérieur sous l'en-tête, encadré par le bois.
+	local inner = Widgets.frame(window, UDim2.new(1, -12, 1, -56), UDim2.fromOffset(6, 50), Theme.panel)
+	inner.ZIndex = 0
+	Widgets.stroke(inner, Theme.stroke, 2)
+	local header = Widgets.frame(window, UDim2.new(1, -120, 0, 40), UDim2.fromOffset(60, 5), Theme.woodDark)
+	header.ZIndex = 0
+	Widgets.stroke(header, Theme.stroke, 2)
 	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = Vector2.new(560, bodyHeight + 60)
+	limit.MaxSize = Vector2.new(560, bodyHeight + 64)
 	limit.Parent = window
 	local pop = Instance.new("UIScale")
 	pop.Parent = window
 
 	Widgets.label(window, {
 		text = title,
-		size = UDim2.new(1, -112, 0, 36),
-		position = UDim2.fromOffset(56, 8),
+		size = UDim2.new(1, -128, 0, 34),
+		position = UDim2.fromOffset(64, 8),
 		maxSize = 24,
 		color = Theme.gold,
 	})
 
 	local body = Instance.new("ScrollingFrame")
-	body.Position = UDim2.fromOffset(8, 56)
-	body.Size = UDim2.new(1, -16, 1, -60)
+	body.Position = UDim2.fromOffset(10, 54)
+	body.Size = UDim2.new(1, -20, 1, -64)
 	body.BackgroundTransparency = 1
 	body.BorderSizePixel = 0
 	body.CanvasSize = UDim2.fromOffset(0, bodyHeight)
@@ -98,7 +107,7 @@ function Panel.new(root: Frame, title: string, bodyHeight: number): Panel
 	end
 
 	local closeButton =
-		Widgets.button(window, "X", Theme.red, UDim2.fromOffset(44, 44), UDim2.new(1, -50, 0, 6), close)
+		Widgets.button(window, "X", Theme.red, UDim2.fromOffset(44, 44), UDim2.new(1, -50, 0, 3), close)
 
 	panel = {
 		body = body,

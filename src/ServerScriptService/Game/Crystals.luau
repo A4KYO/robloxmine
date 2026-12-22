@@ -82,7 +82,7 @@ local function createNode(parent: Instance, info: Economy.Crystal, position: Vec
 	local meshKey = "crystal_" .. info.id
 	if Meshes.has(meshKey) then
 		local origin = CFrame.new(position) * CFrame.Angles(0, random:NextNumber(0, 6), 0)
-		for _, part in Meshes.place(model, meshKey, origin) do
+		for _, part in Meshes.place(model, meshKey, origin, { castShadow = false }) do
 			local key = Meshes.key(part)
 			if key ~= "rock" and key ~= "rock_dark" then -- le socle reste visible
 				part.Name = "Eclat"

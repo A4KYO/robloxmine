@@ -20,11 +20,14 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 -- Sur ordinateur, le chat s'ouvre en haut à gauche et cacherait les pièces : il passe en bas.
+-- Le réglage peut arriver un peu après le script.
 if not UserInputService.TouchEnabled then
-	local chatWindow = TextChatService:FindFirstChildOfClass("ChatWindowConfiguration")
-	if chatWindow then
-		chatWindow.VerticalAlignment = Enum.VerticalAlignment.Bottom
-	end
+	task.spawn(function()
+		local config = TextChatService:WaitForChild("ChatWindowConfiguration", 20)
+		if config and config:IsA("ChatWindowConfiguration") then
+			config.VerticalAlignment = Enum.VerticalAlignment.Bottom
+		end
+	end)
 end
 
 local hudRoot = Screen.new(playerGui, "IleMiniereHud", 5)
@@ -40,6 +43,7 @@ local loading = Widgets.label(hudRoot, {
 loading.BackgroundTransparency = 0.1
 loading.BackgroundColor3 = Theme.panel
 Widgets.corner(loading)
+Widgets.stroke(loading, Theme.gold, 3)
 
 -- Attend les remotes du serveur : l'écran de chargement est déjà visible.
 local Net = require(ReplicatedStorage.Shared.Net)

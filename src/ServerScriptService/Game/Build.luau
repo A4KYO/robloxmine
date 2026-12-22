@@ -83,7 +83,7 @@ function Build.sign(parent: Instance, position: Vector3, width: number, height: 
 
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromScale(width, height)
-	gui.MaxDistance = 260
+	gui.MaxDistance = 140 -- au-delà, les panneaux se chevauchent
 	gui.LightInfluence = 0
 	gui.Parent = anchor
 

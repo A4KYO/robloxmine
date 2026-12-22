@@ -1,17 +1,20 @@
 --!strict
+-- Palette cartoon : couleurs saturées et contour bleu nuit.
 
 return {
-	panel = Color3.fromRGB(28, 34, 58),
-	card = Color3.fromRGB(45, 54, 88),
-	stroke = Color3.fromRGB(12, 14, 26),
+	panel = Color3.fromRGB(34, 48, 104),
+	card = Color3.fromRGB(56, 76, 150),
+	stroke = Color3.fromRGB(16, 18, 48),
 	text = Color3.fromRGB(255, 255, 255),
-	muted = Color3.fromRGB(198, 208, 235),
-	gold = Color3.fromRGB(255, 214, 90),
-	blue = Color3.fromRGB(38, 108, 214),
-	green = Color3.fromRGB(30, 135, 75),
-	red = Color3.fromRGB(190, 50, 60),
-	purple = Color3.fromRGB(125, 70, 195),
-	disabled = Color3.fromRGB(82, 88, 108),
-	font = Enum.Font.GothamBold,
-	bodyFont = Enum.Font.GothamMedium,
+	muted = Color3.fromRGB(214, 224, 255),
+	gold = Color3.fromRGB(255, 212, 56),
+	blue = Color3.fromRGB(30, 140, 255),
+	green = Color3.fromRGB(40, 184, 80),
+	red = Color3.fromRGB(232, 58, 68),
+	purple = Color3.fromRGB(160, 76, 232),
+	disabled = Color3.fromRGB(104, 112, 140),
+	wood = Color3.fromRGB(184, 112, 52),
+	woodDark = Color3.fromRGB(128, 72, 34),
+	font = Enum.Font.FredokaOne,
+	bodyFont = Enum.Font.GothamBold,
 }

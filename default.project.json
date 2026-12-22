@@ -12,6 +12,11 @@
       "StarterPlayerScripts": {
         "$path": "src/StarterPlayerScripts"
       }
+    },
+    "ServerStorage": {
+      "Modeles": {
+        "$path": "assets/Modeles.rbxm"
+      }
     }
   }
 }
