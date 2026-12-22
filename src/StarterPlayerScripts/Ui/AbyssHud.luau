@@ -2,12 +2,12 @@
 -- Affichage pendant l'expédition : butin, étage, boss, vie et améliorations.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Abyss = require(ReplicatedStorage.Config.Abyss)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Format = require(script.Parent.Format)
+local Motion = require(script.Parent.Motion)
 local Theme = require(script.Parent.Theme)
 local Widgets = require(script.Parent.Widgets)
 
@@ -47,12 +47,11 @@ local function line(parent: Instance, y: number, height: number, color: Color3, 
 	})
 end
 
--- Barre remplie avec texte centré.
-local function bar(frame: Frame, color: Color3): (Frame, TextLabel)
-	local fill = Widgets.frame(frame, UDim2.fromScale(1, 1), nil, color)
-	Widgets.gradient(fill, true)
+-- Barre avec traînée blanche et texte centré.
+local function bar(frame: Frame, color: Color3): (Motion.Bar, TextLabel)
+	local fill = Motion.bar(frame, color)
 	local text = line(frame, 3, frame.Size.Y.Offset - 6, Theme.text, 18)
-	text.ZIndex = 2
+	text.ZIndex = 3
 	return fill, text
 end
 
@@ -60,8 +59,6 @@ function AbyssHud.new(root: Frame): AbyssHud
 	local pot = panel(root, UDim2.fromOffset(128, 48), UDim2.fromOffset(8, 4), Theme.gold)
 	line(pot, 2, 14, Theme.muted, 13).Text = "Butin"
 	local potText = line(pot, 16, 30, Theme.gold, 26)
-	local potScale = Instance.new("UIScale")
-	potScale.Parent = pot
 
 	local top = panel(root, UDim2.fromOffset(250, 48), UDim2.new(0.5, -125, 0, 4), Theme.stroke)
 	local title = line(top, 3, 22, Theme.text, 19)
@@ -72,6 +69,7 @@ function AbyssHud.new(root: Frame): AbyssHud
 
 	local healthFrame = panel(root, UDim2.fromOffset(220, 30), UDim2.new(0.5, -110, 1, -36), Theme.stroke)
 	local healthFill, healthText = bar(healthFrame, Theme.green)
+	local healthStroke = healthFrame:FindFirstChildOfClass("UIStroke") :: UIStroke
 
 	local chips = Widgets.frame(root, UDim2.fromOffset(150, 120), UDim2.fromOffset(8, 58))
 	local grid = Instance.new("UIGridLayout")
@@ -95,20 +93,38 @@ function AbyssHud.new(root: Frame): AbyssHud
 	local current: Types.AbyssState? = nil
 	local lastPot = 0
 	local lastHealth = -1
+	local lastFloor = 0
+	local levels: { [string]: number } = {}
+	local bossShown = false
+	local filling = 0
 
 	return {
 		update = function(state: Types.AbyssState)
 			current = state
-			potText.Text = Format.compact(state.pot)
 			if state.pot > lastPot then
-				potScale.Scale = 1.3
-				TweenService:Create(potScale, TweenInfo.new(0.45, Enum.EasingStyle.Bounce), { Scale = 1 }):Play()
+				-- Le butin défile et rebondit.
+				Motion.count(potText, lastPot, state.pot, 0.6, Format.compact)
+				Motion.pop(pot, 1.35, 0.4)
+			elseif state.pot < lastPot then
+				Motion.count(potText, state.pot, state.pot, 0, Format.compact)
+			elseif potText.Text == "" then
+				potText.Text = Format.compact(state.pot)
 			end
 			lastPot = state.pot
+			if state.floor ~= lastFloor then
+				lastFloor = state.floor
+				Motion.pulse(top, 0.2)
+			end
 			for id, chip in labels do
 				local level = state.perks[id] or 0
 				chip.Visible = level > 0
 				chip.Text = `{SHORT[id] or id} {level}`
+				-- Les pouvoirs montés brillent en or.
+				chip.TextColor3 = if level >= 3 then Theme.gold else Theme.text
+				if level > (levels[id] or 0) then
+					Motion.pop(chip, 1.8, 0.4)
+				end
+				levels[id] = level
 			end
 		end,
 		step = function(health: number, maxHealth: number, boss: number?, bossName: string)
@@ -135,23 +151,34 @@ function AbyssHud.new(root: Frame): AbyssHud
 			end
 
 			local ratio = math.clamp(health / math.max(1, maxHealth), 0, 1)
-			healthFill.Visible = ratio > 0
-			healthFill.Size = UDim2.fromScale(ratio, 1)
-			healthFill.BackgroundColor3 = if ratio > 0.35 then Theme.green else Theme.red
+			healthFill.set(ratio)
+			healthFill.color(if ratio > 0.35 then Theme.green else Theme.red)
+			healthStroke.Color = if ratio > 0 and ratio <= 0.35 and os.clock() % 0.6 < 0.3 then Theme.red else Theme.stroke
 			healthText.Text = `PV {math.ceil(health)} / {math.floor(maxHealth)}`
 			if health < lastHealth - 2 then
 				healthText.TextColor3 = Theme.gold
+				Motion.pulse(healthFrame, 0.12)
 				task.delay(0.25, function()
 					healthText.TextColor3 = Theme.text
 				end)
 			end
 			lastHealth = health
 
-			bossFrame.Visible = boss ~= nil and state.phase == "play"
-			if boss then
-				bossFill.Visible = boss > 0
-				bossFill.Size = UDim2.fromScale(boss, 1)
+			local visible = boss ~= nil and state.phase == "play"
+			bossFrame.Visible = visible
+			if not visible then
+				bossShown = false
+			elseif boss then
 				bossText.Text = bossName
+				if not bossShown then
+					-- La barre du boss se remplit à son entrée.
+					bossShown = true
+					filling = os.clock() + 0.9
+					bossFill.fill(boss, 0.9)
+					Motion.pop(bossFrame, 1.5, 0.4)
+				elseif os.clock() >= filling then
+					bossFill.set(boss)
+				end
 			end
 		end,
 	}

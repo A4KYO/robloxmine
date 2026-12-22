@@ -1,13 +1,14 @@
 --!strict
--- Esquive : courte impulsion (bloquée par les murs), recharge, traînée et bouton.
+-- Esquive : impulsion (bloquée par les murs), roulade, images rémanentes, poussière et jauge ronde.
 
 local Players = game:GetService("Players")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local Motion = require(script.Parent.Parent.Ui.Motion)
 local Screen = require(script.Parent.Parent.Ui.Screen)
 local Theme = require(script.Parent.Parent.Ui.Theme)
 local Widgets = require(script.Parent.Parent.Ui.Widgets)
+local DashFx = require(script.Parent.DashFx)
 local Feel = require(script.Parent.Feel)
 
 local player = Players.LocalPlayer
@@ -29,7 +30,7 @@ local function dash()
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local body = character and character:FindFirstChild("HumanoidRootPart")
-	if not enabled or os.clock() < ready or not humanoid or not body or not body:IsA("BasePart") or humanoid.Health <= 0 then
+	if not enabled or os.clock() < ready or not character or not humanoid or not body or not body:IsA("BasePart") or humanoid.Health <= 0 then
 		return
 	end
 	ready = os.clock() + RECHARGE
@@ -51,42 +52,58 @@ local function dash()
 	push.MaxForce = 1e6
 	push.Parent = body
 
-	local top, bottom = Instance.new("Attachment"), Instance.new("Attachment")
-	top.Position = Vector3.new(0, 1.2, 0)
-	bottom.Position = Vector3.new(0, -1.2, 0)
-	top.Parent, bottom.Parent = body, body
-	local trail = Instance.new("Trail")
-	trail.Attachment0, trail.Attachment1 = top, bottom
-	trail.Lifetime = 0.25
-	trail.Color = ColorSequence.new(Color3.fromRGB(130, 220, 255))
-	trail.Transparency = NumberSequence.new(0.2, 1)
-	trail.LightEmission = 1
-	trail.Parent = body
 	Feel.play("dash")
+	Feel.punch(-1)
+	DashFx.play(character, body, direction)
 
 	task.delay(DURATION, function()
 		push:Destroy()
 		attachment:Destroy()
-		trail.Enabled = false
 		body.AssemblyLinearVelocity *= Vector3.new(0.2, 1, 0.2)
-		task.wait(0.3)
-		trail:Destroy()
-		top:Destroy()
-		bottom:Destroy()
 	end)
 end
 
 -- Au-dessus et à gauche du bouton de saut sur téléphone.
-local button = Widgets.button(root, "", Theme.blue, UDim2.fromOffset(62, 62), UDim2.new(1, -166, 1, -72), dash)
+local button = Widgets.button(root, "", Theme.blue, UDim2.fromOffset(66, 66), UDim2.new(1, -170, 1, -76), dash)
 button.setText("Esquive")
--- La recharge se vide de haut en bas.
-local shade = Widgets.frame(button.instance, UDim2.fromScale(1, 0), nil, Color3.new(0, 0, 0))
-shade.BackgroundTransparency = 0.45
-shade.ZIndex = 4
+local corner = button.instance:FindFirstChildOfClass("UICorner")
+if corner then
+	corner.CornerRadius = UDim.new(1, 0)
+end
+Motion.hover(button.instance)
+
+-- Jauge : deux moitiés découpées, chacune avec un anneau masqué par un dégradé qui tourne.
+local function half(left: boolean): UIGradient
+	local clip = Widgets.frame(button.instance, UDim2.fromScale(0.5, 1), UDim2.fromScale(if left then 0 else 0.5, 0))
+	clip.ClipsDescendants = true
+	clip.ZIndex = 4
+	local ring = Widgets.frame(clip, UDim2.new(2, -10, 1, -10), UDim2.new(if left then 0 else -1, 5, 0, 5))
+	local round = Instance.new("UICorner")
+	round.CornerRadius = UDim.new(1, 0)
+	round.Parent = ring
+	local stroke = Widgets.stroke(ring, Color3.new(1, 1, 1), 5)
+	local gradient = Instance.new("UIGradient")
+	gradient.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.499, 0),
+		NumberSequenceKeypoint.new(0.5, 1),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	gradient.Parent = stroke
+	return gradient
+end
+local rightHalf, leftHalf = half(false), half(true)
+
+local function gauge(progress: number)
+	rightHalf.Rotation = 360 * math.min(progress, 0.5)
+	leftHalf.Rotation = 360 * math.max(progress - 0.5, 0) - 180
+end
+gauge(1)
+
 local hint = Widgets.label(root, {
 	text = "Maj ou " .. UserInputService:GetStringForKeyCode(Enum.KeyCode.Q),
-	size = UDim2.fromOffset(62, 14),
-	position = UDim2.new(1, -166, 1, -88),
+	size = UDim2.fromOffset(66, 14),
+	position = UDim2.new(1, -170, 1, -92),
 	color = Theme.muted,
 	maxSize = 12,
 })
@@ -106,6 +123,9 @@ function Dash.setEnabled(value: boolean)
 	enabled = value
 	holder.Enabled = value
 	hint.Visible = UserInputService.KeyboardEnabled
+	if not value then
+		DashFx.clear()
+	end
 end
 
 local charging = false
@@ -114,15 +134,13 @@ function Dash.step()
 	local left = ready - os.clock()
 	if left > 0 then
 		charging = true
-		shade.Size = UDim2.fromScale(1, left / RECHARGE)
+		gauge(1 - left / RECHARGE)
+		button.instance.BackgroundColor3 = Theme.disabled
 	elseif charging then
 		charging = false
-		shade.Size = UDim2.fromScale(1, 0)
-		local scale = button.instance:FindFirstChildOfClass("UIScale")
-		if scale then
-			scale.Scale = 1.15
-			TweenService:Create(scale, TweenInfo.new(0.2), { Scale = 1 }):Play()
-		end
+		gauge(1)
+		button.instance.BackgroundColor3 = Theme.blue
+		Motion.pulse(button.instance, 0.25)
 	end
 end
 

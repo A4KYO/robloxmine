@@ -122,7 +122,7 @@ local handlers: { [string]: (any) -> () } = {
 		Fx.warn(data.pos, data.radius, data.start, data.lands, data.from, nil, data.owner)
 	end,
 	Hit = function(data)
-		Monsters.flash(tostring(data.id))
+		Monsters.flash(tostring(data.id), data.crit == true)
 		Feel.landed(data.crit == true)
 		local text = tostring(math.floor(data.damage + 0.5))
 		if data.crit then
@@ -141,6 +141,7 @@ local handlers: { [string]: (any) -> () } = {
 		if data.boss then
 			Fx.boom(data.pos, size)
 			Feel.shake(1.5)
+			Feel.punch(2.5)
 		end
 	end,
 	Chain = function(data)
@@ -229,11 +230,14 @@ RunService.RenderStepped:Connect(function(dt: number)
 	Ambiance.step()
 	if current.phase == "play" and player:GetAttribute("InAbyss") == true then
 		Attack.step(current.perks.rapidite or 0)
+	else
+		Attack.release()
 	end
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	local boss, bossName = Monsters.boss()
 	if humanoid then
 		hud.step(humanoid.Health, humanoid.MaxHealth, boss, bossName)
+		Feel.setLowHealth(humanoid.Health / math.max(1, humanoid.MaxHealth))
 	end
 	choice.step()
 end)

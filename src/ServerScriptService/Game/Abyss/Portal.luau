@@ -7,6 +7,7 @@ local Abyss = require(ReplicatedStorage.Config.Abyss)
 local Build = require(script.Parent.Parent.Build)
 local Sessions = require(script.Parent.Parent.Sessions)
 local Layout = require(script.Parent.Parent.Logic.Layout)
+local Props = require(script.Parent.Props)
 
 -- Entre les zones de cristaux, loin des ponts et du plot de vente.
 local POSITION = Vector3.new(0, Layout.GroundY, -44)
@@ -20,6 +21,42 @@ Portal.Beside = CFrame.lookAt(POSITION + Vector3.new(0, 4, 10), POSITION + Vecto
 local disc: BasePart? = nil
 local deadline = 0
 
+-- Les particules et leur rotation s'animent chez chaque client, sans trafic.
+local function swirl(part: BasePart, texture: string, color: Color3, rate: number, life: number, size: { number }, spin: number)
+	local particles = Instance.new("ParticleEmitter")
+	particles.Texture = `rbxasset://textures/particles/{texture}.dds`
+	particles.Color = ColorSequence.new(color)
+	particles.Rate = rate
+	particles.Lifetime = NumberRange.new(life)
+	particles.Speed = NumberRange.new(0)
+	particles.LockedToPart = true
+	particles.LightEmission = 0.8
+	particles.Rotation = NumberRange.new(0, 360)
+	particles.RotSpeed = NumberRange.new(spin)
+	particles.Size = NumberSequence.new(size[1], size[2])
+	particles.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.35, 0.2),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	particles.Parent = part
+end
+
+local function vortex(parent: Instance, color: Color3)
+	local heart = Build.part(parent, CFrame.new(POSITION + Vector3.new(0, 6.5, 0)), Vector3.new(1, 1, 0.4), color)
+	heart.Name = "Tourbillon"
+	heart.Transparency = 1
+	Build.ghost(heart)
+	swirl(heart, "explosion01_implosion_main", color, 2.5, 1.6, { 11, 2 }, 140)
+	swirl(heart, "explosion01_shockwave_main", Color3.fromRGB(120, 170, 255), 1.5, 2, { 10, 4 }, -90)
+	swirl(heart, "sparkles_main", Color3.fromRGB(235, 200, 255), 4, 1.4, { 8, 1 }, 220)
+	local light = Instance.new("PointLight")
+	light.Color = color
+	light.Range = 22
+	light.Brightness = 2
+	light.Parent = heart
+end
+
 function Portal.build(parent: Instance)
 	local violet = Color3.fromRGB(170, 70, 255)
 	local rock = Color3.fromRGB(60, 45, 90)
@@ -32,11 +69,20 @@ function Portal.build(parent: Instance)
 	light.Color = violet
 	light.Range = 18
 	light.Parent = pad
+	local frame: { BasePart } = {}
 	for _, x in { -7, 7 } do
-		Build.part(parent, CFrame.new(POSITION + Vector3.new(x, 6, 0)), Vector3.new(2, 12, 2), rock, Enum.Material.Rock)
+		table.insert(frame, Build.part(parent, CFrame.new(POSITION + Vector3.new(x, 6, 0)), Vector3.new(2, 12, 2), rock, Enum.Material.Rock))
 	end
-	Build.part(parent, CFrame.new(POSITION + Vector3.new(0, 12.5, 0)), Vector3.new(16.5, 1.8, 2.4), rock, Enum.Material.Rock)
-	Build.sign(parent, POSITION + Vector3.new(0, 16, 0), 14, 3.5, "LE GOUFFRE\nMarche sur le disque violet")
+	table.insert(frame, Build.part(parent, CFrame.new(POSITION + Vector3.new(0, 12.5, 0)), Vector3.new(16.5, 1.8, 2.4), rock, Enum.Material.Rock))
+	-- Façade de l'arche tournée vers la mine (+Z).
+	local look: Abyss.Biome = { name = "Portail", rock = rock, floor = rock, glow = violet }
+	if Props.place(parent, "portail_arche", CFrame.new(POSITION) * CFrame.Angles(0, math.pi, 0), look) then
+		for _, part in frame do
+			part.Transparency = 1
+		end
+	end
+	vortex(parent, violet)
+	Build.sign(parent, POSITION + Vector3.new(0, 17, 0), 14, 3.5, "LE GOUFFRE\nMarche sur le disque violet")
 	disc = pad
 end
 

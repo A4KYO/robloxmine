@@ -268,7 +268,7 @@ for floor = 1, 6 do
 		send(a, "AbyssChoose", "Descend"); tick(1)
 	end
 end
-print("pièces de salle max", maxParts); check(maxParts < 120, "trop de pièces")
+print("pièces de salle max", maxParts); check(maxParts < (if RS:FindFirstChild("GouffreModeles") then 300 else 120), "trop de pièces")
 assist = false
 print("soins d'aide au robot", assists)
 check(fxCount(a, "Relic") == 1, "pas de relique au boss")

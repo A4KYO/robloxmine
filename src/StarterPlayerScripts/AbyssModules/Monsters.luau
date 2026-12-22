@@ -6,34 +6,25 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Abyss = require(ReplicatedStorage.Config.Abyss)
+local Fx = require(script.Parent.Fx)
+local Motion = require(script.Parent.MonsterMotion)
 local Models = require(script.Parent.Models)
+local Particles = require(script.Parent.Particles)
+local Poses = require(script.Parent.Poses)
+local Rig = require(script.Parent.Rig)
 
 local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 
-type Monster = {
-	config: Instance,
-	kind: string,
-	size: number,
-	model: Model,
-	pieces: { Models.Piece },
-	position: Vector3,
-	yaw: number,
-	phase: number,
-	scale: number,
-	applied: number, -- échelle déjà appliquée aux tailles
-	tint: Color3?,
-	flashUntil: number,
-	bar: BillboardGui,
-	fill: Frame,
-}
+type Monster = Motion.Monster
 
 local Monsters = {}
 
 local active: { [string]: Monster } = {}
+local dying: { Monster } = {} -- encore visibles, mais plus comptés
 local folderConnections: { RBXScriptConnection } = {}
 local generation = 0
 local glow = Color3.new(1, 1, 1)
-local RED = Color3.fromRGB(255, 60, 50)
+local DUST = Color3.fromRGB(190, 180, 170)
 
 local container = Instance.new("Folder")
 container.Name = "GouffreClient"
@@ -64,33 +55,58 @@ local function add(config: Instance)
 	local size = if stats then stats.size else 3.5
 	local model = Instance.new("Model")
 	model.Name = kind
-	local pieces = Models.build(model, kind, size, glow)
+	local rig = Rig.build(model, kind, size, glow)
 	model.Parent = container
 	local bar, fill = Models.healthBar(size, playerGui)
-	bar.Adornee = pieces[1].part
+	bar.Adornee = rig.root
+	bar.StudsOffsetWorldSpace = Vector3.new(0, rig.top, 0)
 	active[config.Name] = {
 		config = config,
 		kind = kind,
 		size = size,
 		model = model,
-		pieces = pieces,
+		rig = rig,
+		pose = Poses.new(),
+		input = { time = 0, move = 0, stride = 0, turn = 0, windup = -1, strike = 9, hurt = 9, spawn = 0, death = -1, slam = true },
 		position = position,
 		yaw = number(config, "Yaw", 0),
 		phase = math.random() * 6,
-		scale = 0.2, -- apparition en grossissant
-		applied = 1,
-		flashUntil = 0,
+		spawned = os.clock(),
+		hurtAt = -9,
+		strikeAt = -9,
+		steps = 0,
+		tint = 0,
+		fade = 0,
 		bar = bar,
 		fill = fill,
 	}
+	Particles.burst("dust", position, 8, DUST, size / 4)
 end
 
+local function destroy(monster: Monster)
+	monster.model:Destroy()
+	monster.bar:Destroy()
+end
+
+-- Un monstre battu (vie à 0) s'anime avant de disparaître ; sinon il est retiré d'un coup.
 local function remove(name: string)
 	local monster = active[name]
-	if monster then
-		active[name] = nil
-		monster.model:Destroy()
-		monster.bar:Destroy()
+	if not monster then
+		return
+	end
+	active[name] = nil
+	if number(monster.config, "Health", 1) > 0 then
+		destroy(monster)
+		return
+	end
+	monster.diedAt = os.clock()
+	monster.bar:Destroy()
+	table.insert(dying, monster)
+	local center = monster.position + Vector3.new(0, monster.size * 0.4, 0)
+	Particles.burst("smoke", center, 10, nil, monster.size / 4)
+	Fx.coins(center, if monster.kind == "coffre" then 14 elseif monster.kind == "roi" then 24 else 4)
+	if monster.kind == "coffre" then
+		Particles.burst("coin", center, 30)
 	end
 end
 
@@ -100,9 +116,14 @@ function Monsters.clear()
 		connection:Disconnect()
 	end
 	table.clear(folderConnections)
-	for name in table.clone(active) do
-		remove(name)
+	for _, monster in active do
+		destroy(monster)
 	end
+	table.clear(active)
+	for _, monster in dying do
+		destroy(monster)
+	end
+	table.clear(dying)
 end
 
 -- Suit les monstres d'une expédition.
@@ -126,10 +147,12 @@ function Monsters.setRun(runId: string, biomeGlow: Color3)
 	end)
 end
 
-function Monsters.flash(id: string)
+function Monsters.flash(id: string, crit: boolean?)
 	local monster = active[id]
 	if monster then
-		monster.flashUntil = os.clock() + 0.09
+		monster.hurtAt = os.clock()
+		local center = monster.position + Vector3.new(0, monster.size * 0.6, 0)
+		Particles.burst(if crit then "crit" else "spark", center)
 	end
 end
 
@@ -171,62 +194,57 @@ function Monsters.step(dt: number)
 	local alpha = 1 - math.exp(-14 * dt)
 	table.clear(parts)
 	table.clear(frames)
-	for _, monster in active do
+	for name, monster in active do
+		if number(monster.config, "Health", 1) <= 0 then
+			remove(name) -- battu : le serveur garde sa fiche un instant pour jouer la mort
+			continue
+		end
 		local config = monster.config
 		local goal = config:GetAttribute("Pos")
+		local moved = 0
 		if typeof(goal) == "Vector3" then
-			monster.position = if (goal - monster.position).Magnitude > 25 then goal else monster.position:Lerp(goal, alpha)
+			local previous = monster.position
+			if (goal - previous).Magnitude > 25 then
+				monster.position = goal
+			else
+				monster.position = previous:Lerp(goal, alpha)
+				moved = (monster.position - previous).Magnitude
+			end
 		end
 		local yaw = number(config, "Yaw", monster.yaw)
-		monster.yaw += ((yaw - monster.yaw + math.pi) % (2 * math.pi) - math.pi) * alpha
+		local turn = (yaw - monster.yaw + math.pi) % (2 * math.pi) - math.pi
+		monster.yaw += turn * alpha
 
-		local windup = config:GetAttribute("Windup") == true
-		monster.scale += ((if windup then 1.25 else 1) - monster.scale) * (1 - math.exp(-(if windup then 4 else 14) * dt))
-		local t = now + monster.phase
-		local bob, tilt = 0, 0
-		if monster.kind == "blob" then
-			bob = math.abs(math.sin(t * 5)) * 0.25 * monster.size
-		elseif monster.kind == "chauve" or monster.kind == "mage" then
-			bob = math.sin(t * 3) * 0.1 * monster.size + (if monster.kind == "mage" then 0.6 else 0)
-		elseif monster.kind ~= "coffre" then
-			tilt = math.sin(t * 5) * 0.05
-		end
-		local base = CFrame.new(monster.position + Vector3.new(0, bob, 0)) * CFrame.Angles(0, monster.yaw, tilt)
-
-		local tint: Color3? = nil
-		if now < monster.flashUntil then
-			tint = Color3.new(1, 1, 1)
-		elseif windup then
-			tint = RED
-		end
-		local scale = monster.scale
-		local resize = math.abs(scale - monster.applied) > 0.01
-		local recolor = tint ~= monster.tint
-		for _, piece in monster.pieces do
-			local offset = piece.offset.Rotation + piece.offset.Position * scale
-			local wing = piece.wing
-			if wing then
-				local hinge = Vector3.new(wing * 0.3 * monster.size, offset.Y, 0)
-				offset = CFrame.new(hinge) * CFrame.Angles(0, 0, wing * math.sin(t * 16) * 0.7) * CFrame.new(-hinge) * offset
-			end
-			if resize then
-				piece.part.Size = piece.size * scale
-			end
-			if recolor then
-				piece.part.Color = if tint == RED then piece.color:Lerp(RED, 0.6) else tint or piece.color
-			end
-			table.insert(parts, piece.part)
-			table.insert(frames, base * offset)
-		end
-		if resize then
-			monster.applied = scale
-		end
-		monster.tint = tint
+		local input = monster.input
+		local stats = Abyss.Monsters[monster.kind]
+		local speed = moved / math.max(dt, 1 / 240)
+		input.move += (math.clamp(speed / ((if stats then stats.speed else 8) * 0.6), 0, 1) - input.move) * alpha * 0.6
+		input.stride += moved / (monster.size * 0.22)
+		input.turn += (math.clamp(turn * 2, -1, 1) - input.turn) * alpha * 0.5
+		input.time = now + monster.phase
+		input.spawn = now - monster.spawned
+		input.hurt = now - monster.hurtAt
+		Motion.attacks(monster, name, now)
+		input.strike = now - monster.strikeAt
+		Motion.footsteps(monster)
+		Motion.animate(monster, now, parts, frames)
 
 		local health = number(config, "Health", 1)
 		local maximum = math.max(1, number(config, "MaxHealth", 1))
 		monster.bar.Enabled = health < maximum and monster.kind ~= "roi"
 		monster.fill.Size = UDim2.fromScale(math.clamp(health / maximum, 0, 1), 1)
+	end
+	for i = #dying, 1, -1 do
+		local monster = dying[i]
+		local since = now - (monster.diedAt :: number)
+		if since >= Poses.duration(monster.kind) then
+			destroy(monster)
+			table.remove(dying, i)
+		else
+			monster.input.death = since
+			monster.input.windup = -1
+			Motion.animate(monster, now, parts, frames)
+		end
 	end
 	if #parts > 0 then
 		Workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)

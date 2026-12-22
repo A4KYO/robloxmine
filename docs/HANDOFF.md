@@ -169,3 +169,44 @@ Newest entry at the top.
 Nouvelle boucle centrale, décrite dans `docs/GOUFFRE.md`.
 **Vérifié hors Studio :** types sans erreur, 22 tests, simulation de parties complètes (services simulés, 6 graines, 0 erreur), audit qualité corrigé.
 **Non vérifié :** rendu et sensations dans Studio, difficulté réelle, mobile, manette, multijoueur, streaming à l'arrivée en salle.
+
+## ui-ux-designer — 2026-12-23 · animations du joueur et de l'interface
+**Fait :** combo de 3 coups sur tout le corps R15/R6 (`AbyssModules/PlayerPoses`, `MiningModules/Swing`), arcs et traînée (`Slash`), petit pas vers la cible (`Attack`), arrêt à l'impact, zoom, secousse, vignette et combo par paliers (`Feel`, `Vignette`), roulade et images rémanentes (`Dash`, `DashFx`), `Ui/Motion`, et toute l'interface `Ui/Abyss*` (nouveaux `AbyssCards`, `AbyssCinema`).
+**Décisions :** on anime C0 (ou Attachment0), jamais Transform, donc la marche continue ; l'origine est remise à la fin, à la mort et à la sortie. Cadence, protocole et serveur inchangés. « Animations réduites » coupe secousse, zoom, volets, roulade complète et compteurs.
+**À brancher (`Abyss.client.luau`) :** `Feel.punch(2.5)` après `Feel.shake(1.5)` (mort du boss) ; `Feel.setLowHealth(humanoid.Health / math.max(1, humanoid.MaxHealth))` après `hud.step(...)`.
+**Limite :** les autres joueurs ne voient ni le coup ni la roulade (les changements de C0 faits par un client ne se répliquent pas, et aucun message ne dit qui frappe). Il faudrait un relais serveur.
+**Vérifié :** types, build, 22 tests, et un essai jetable du client sous Lune avec services simulés (deux passes, dont animations réduites : 0 erreur, poses et champ de vision restaurés).
+**À vérifier dans Studio :** allure des poses (surtout R6 et les signes d'angle), sens des arcs, position de la traînée sur la pioche, jauge ronde de l'esquive, volets et bandes sur téléphone, manette.
+
+## tech-developer — 2026-12-23 · monstres, effets et décor du Gouffre
+**Fait :** monstres animés par os (`AbyssModules/{Rig,Poses,MonsterMotion}`, repli `Models` avec les mêmes os) : attente, marche, préparation, coup, blessure, apparition, mort visible puis fondu, coffre qui s'ouvre, roi avec écrasement ou rugissement. Particules (`Particles`), cercles et projectiles (`Danger`), impacts, foudre et pièces volantes (`Impacts`, `Fx` garde son API), météorite, ambiance par biome. Côté serveur : `Abyss/{Props,Scenery,Arena,Portal}` (maillages recolorés, sol incrusté, torches, brume, tourbillon du portail).
+**Décisions :** `AbyssModels` et `ReplicatedStorage.GouffreModeles` sont facultatifs ; une pièce absente fait garder les pièces de base. La préparation est calculée depuis le changement de `Windup` et `Monsters[kind].windup`. Un monstre ne joue sa mort que si sa vie est à 0 au retrait. Collisions inchangées : murs, piliers et arche deviennent invisibles sous leur maillage (parois solides derrière le mur et âme de pilier pour la caméra). Aucun appel à `Random` ajouté. Protocole inchangé.
+**À brancher :** `assets/Gouffre.rbxm` n'existe pas encore ; quand il sera là, ajouter dans `default.project.json`, sous `ReplicatedStorage` : `"GouffreModeles": { "$path": "assets/Gouffre.rbxm" }`. Dans `Abyss.client.luau` (facultatif, étincelles de critique) : `Monsters.flash(tostring(data.id), data.crit == true)`.
+**Vérifié :** types et build sans erreur ; 22 tests et `tests/poses.luau` ; simulation serveur (graines 1 à 3, 0 erreur, sans maillages) ; essai jetable sous Lune du client et du décor, avec et sans faux maillages (services simulés). Seuil de pièces de la simulation porté à 300 quand les maillages sont là (environ 245 par salle).
+**À vérifier dans Studio :** allure des poses et signes d'angle, lisibilité des cercles (`CylinderHandleAdornment`), rendu et orientation des maillages (parois, arche, torches), exposition du personnage, caméra près des parois et piliers, performance sur téléphone.
+
+## 3d-artist — 2026-12-23 (Gouffre v6 : monstres et décor)
+**Goal :** modèles cartoon du Gouffre selon `docs/DESIGN_V6.md`.
+
+**Fichiers**
+- `assets/gouffre/build_gouffre.py` (autonome, bpy 5.3), `render.py`, `verify.py`.
+- `assets/gouffre/gouffre-modeles.fbx` et `.blend` (100 maillages).
+- `src/ReplicatedStorage/Config/AbyssModels.luau` (généré).
+- `assets/apercus/gouffre-{monstres,decor,poses}.png`.
+
+**Triangles (pièces)** : blob 6172 (9), chauve 7946 (12), mage 7764 (14), golem 4580 (13), roi 7572 (14), coffre 5984 (6). Décor : paroi_a 7440 (4), paroi_b 7600 (4), pilier 3838 (3), stalactites 3102 (2), champignons 5790 (3), cristaux 1684 (3), rochers 1228 (3), torche 3006 (5), portail 3320 (5). Aucun maillage ≥ 5000 triangles. Aucune texture.
+
+**Export** : Blender en Z haut, façade -Y ; Roblox = (-x, z, y). Demi-tour autour de Z avant l'export FBX (`axis_forward='-Z'`, `axis_up='Y'`, `FBX_SCALE_ALL`, `bake_space_transform`).
+
+**Animation (angles en repère Roblox, autour du pivot)**
+- Couvercle : `CFrame.Angles(+a, 0, 0)` ouvre.
+- Bras et jambes : X positif = vers l'avant.
+- Ailes (axe Z) : `wing_l` négatif = monte, `wing_r` positif = monte.
+- Le Roi a ses épaulières sur `body` : elles ne tournent pas avec les bras.
+
+**Vérifié** (`verify.py`) : FBX réimporté = 100 noms du manifeste, boîtes à 0,0005 stud près, 0 arête non manifold, 0 coque retournée, tests de sens des axes OK ; pivots contrôlés sur la planche de poses.
+
+**Non vérifié / à faire**
+- Import dans Studio et création de `assets/Gouffre.rbxm` (MeshPart nommés comme dans le FBX) ; couleur et matière s'appliquent d'après le manifeste.
+- Barre de vie placée à `size * 1.3` : elle tombera dans le chapeau du mage (haut 7,1 contre 5,9) et la tête de la chauve-souris (5,4 contre 3,9).
+- Gabarits plus larges que `size` : golem 11 studs, roi 21 studs (20 de haut). Le relief des parois sort jusqu'à 5,4 studs côté -Z (cristaux).

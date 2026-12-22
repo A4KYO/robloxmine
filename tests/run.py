@@ -20,6 +20,8 @@ bundle = [
 ]
 for name in ["Layout", "SaveData", "Daily", "MiningRules", "EconomyRules", "AbyssRules"]:
     bundle.append(wrap(name, LOGIC + name + ".luau"))
+bundle.append(wrap("Poses", ROOT + "/StarterPlayerScripts/AbyssModules/Poses.luau"))
+bundle.append(open(HERE + "/poses.luau", encoding="utf-8").read())
 bundle.append(open(HERE + "/tests.luau", encoding="utf-8").read())
 
 with tempfile.TemporaryDirectory() as tmp:

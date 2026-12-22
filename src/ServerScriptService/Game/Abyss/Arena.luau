@@ -1,11 +1,15 @@
 --!strict
 -- Salle fermée d'un étage : sol, parois rocheuses, plafond, piliers et cristaux lumineux.
+-- Les maillages ne remplacent que l'apparence : les collisions restent celles des pièces simples.
+-- Le nombre d'appels à `random` ne dépend pas des maillages présents.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Abyss = require(ReplicatedStorage.Config.Abyss)
 local Build = require(script.Parent.Parent.Build)
 local Core = require(script.Parent.Core)
+local Props = require(script.Parent.Props)
+local Scenery = require(script.Parent.Scenery)
 
 local HEIGHT = 30
 local SEGMENTS = 18
@@ -28,22 +32,39 @@ local function walls(model: Model, center: Vector3, biome: Abyss.Biome, random: 
 		local out = Vector3.new(math.cos(angle), 0, math.sin(angle))
 		local middle = center + out * (radius + 3) + Vector3.new(0, HEIGHT / 2, 0)
 		local frame = CFrame.lookAt(middle, middle + out)
-		Build.part(model, frame, Vector3.new(width, HEIGHT, 6), biome.rock, Enum.Material.Rock)
+		local wall = Build.part(model, frame, Vector3.new(width, HEIGHT, 6), biome.rock, Enum.Material.Rock)
+		local kind = if i % 2 == 0 then "grotte_paroi_a" else "grotte_paroi_b"
+		local foot = center + out * (radius + Props.front(kind))
+		local panel = Props.place(model, kind, CFrame.lookAt(foot, foot - out), biome)
+		if panel then
+			wall.Transparency = 1
+			-- Derrière le mur : ne change pas les déplacements, mais la caméra peut l'effacer.
+			for _, part in panel do
+				part.CanCollide = true
+				part.CanQuery = true
+			end
+		end
 		-- Rocher au pied de la paroi, en relief.
 		local size = random:NextNumber(5, 9)
-		local foot = center + out * (radius + 0.5) + Vector3.new(0, size * 0.2, 0)
+		local at = center + out * (radius + 0.5) + Vector3.new(0, size * 0.2, 0)
 		local turn = CFrame.Angles(random:NextNumber(0, 6), random:NextNumber(0, 6), 0)
-		Build.part(model, CFrame.new(foot) * turn, Vector3.one * size * 0.7, biome.rock, Enum.Material.Slate)
+		local rock = Build.part(model, CFrame.new(at) * turn, Vector3.one * size * 0.7, biome.rock, Enum.Material.Slate)
+		local base = center + out * (radius - 0.5)
+		if i % 3 == 0 and Props.place(model, "grotte_rochers", CFrame.lookAt(base, center), biome) then
+			rock.Transparency = 1
+		end
 	end
 end
 
-local function crystal(model: Model, position: Vector3, biome: Abyss.Biome, random: Random, withLight: boolean)
+local function crystal(model: Model, position: Vector3, center: Vector3, biome: Abyss.Biome, random: Random, withLight: boolean)
+	local meshes = Props.place(model, "grotte_cristaux", CFrame.lookAt(position, Vector3.new(center.X, position.Y, center.Z)), biome)
 	for i = 1, 2 do
 		local height = random:NextNumber(3, 7)
 		local tilt = CFrame.Angles(random:NextNumber(-0.4, 0.4), random:NextNumber(0, 6), random:NextNumber(-0.4, 0.4))
 		local cf = CFrame.new(position + Vector3.new(i * 1.2 - 1.8, height / 2 - 0.3, 0)) * tilt
 		local shard = Build.part(model, cf, Vector3.new(1.3, height, 1.3), biome.glow, Enum.Material.Neon)
 		Build.ghost(shard)
+		shard.Transparency = if meshes then 1 else 0
 		if withLight and i == 1 then
 			light(shard, biome.glow, 40)
 		end
@@ -71,18 +92,24 @@ function Arena.build(parent: Instance, name: string, center: Vector3, biomeIndex
 		local position = center + Vector3.new(math.cos(angle) * 20, 0, math.sin(angle) * 20)
 		local width = random:NextNumber(5, 7)
 		local top = CFrame.new(position + Vector3.new(0, HEIGHT / 2, 0))
-		Build.cylinder(model, top, HEIGHT, width, biome.rock, Enum.Material.Rock)
+		local pillar = Build.cylinder(model, top, HEIGHT, width, biome.rock, Enum.Material.Rock)
+		if Props.place(model, "grotte_pilier", CFrame.new(position), biome, width / 6) then
+			pillar.Transparency = 1
+			-- Âme cachée dans le maillage : la caméra ne passe pas à travers.
+			Build.cylinder(model, top, HEIGHT, width * 0.5, biome.rock, Enum.Material.Rock)
+		end
 		table.insert(pillars, { x = position.X, z = position.Z, r = width / 2 })
 	end
 
 	for i = 1, 6 do
 		local angle = i * math.pi / 3 + 0.3
 		local position = center + Vector3.new(math.cos(angle), 0, math.sin(angle)) * (radius - 4)
-		crystal(model, position, biome, random, i % 2 == 0)
+		crystal(model, position, center, biome, random, i % 2 == 0)
 	end
 	local lamp = Build.ball(model, CFrame.new(center + Vector3.new(0, HEIGHT - 3, 0)), 4, biome.glow, Enum.Material.Neon)
 	Build.ghost(lamp)
 	light(lamp, Color3.new(1, 1, 1), 60)
+	Scenery.build(model, center, biome, HEIGHT)
 
 	model.Parent = parent
 	return model, pillars

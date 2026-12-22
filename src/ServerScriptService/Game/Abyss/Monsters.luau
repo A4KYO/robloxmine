@@ -61,7 +61,12 @@ end
 
 function Monsters.remove(run: Core.Run, monster: Core.Monster)
 	run.monsters[monster.id] = nil
-	monster.config:Destroy()
+	-- Les clients ont le temps de voir la vie à 0 et de jouer la mort.
+	if monster.health <= 0 then
+		task.delay(0.3, monster.config.Destroy, monster.config)
+	else
+		monster.config:Destroy()
+	end
 	-- Un coup de mêlée annoncé disparaît avec son auteur.
 	for index = #run.warns, 1, -1 do
 		if run.warns[index].owner == monster.id then

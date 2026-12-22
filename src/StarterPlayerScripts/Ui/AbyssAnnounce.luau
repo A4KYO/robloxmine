@@ -2,9 +2,12 @@
 -- Grande annonce d'étage et compte à rebours du portail.
 
 local Players = game:GetService("Players")
-local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local Abyss = require(ReplicatedStorage.Config.Abyss)
+local AbyssCinema = require(script.Parent.AbyssCinema)
+local Motion = require(script.Parent.Motion)
 local Theme = require(script.Parent.Theme)
 local Widgets = require(script.Parent.Widgets)
 
@@ -33,8 +36,6 @@ function AbyssAnnounce.new(root: Frame): AbyssAnnounce
 	banner.Visible = false
 	banner:SetAttribute("Traversant", true)
 	local stroke = Widgets.stroke(banner, Theme.gold, 4)
-	local scale = Instance.new("UIScale")
-	scale.Parent = banner
 	local title = Widgets.label(banner, { size = UDim2.new(1, -12, 0, 44), position = UDim2.fromOffset(6, 4), maxSize = 38 })
 	local subtitle = Widgets.label(banner, { size = UDim2.new(1, -12, 0, 26), position = UDim2.fromOffset(6, 50), maxSize = 20 })
 
@@ -52,19 +53,26 @@ function AbyssAnnounce.new(root: Frame): AbyssAnnounce
 	Widgets.corner(countdown)
 	Widgets.stroke(countdown, Theme.purple, 3)
 
+	local cinema = AbyssCinema.new(Players.LocalPlayer:WaitForChild("PlayerGui"))
 	local shown = 0
+	local lastCount = 0
 
 	return {
 		floor = function(floor: number, name: string, goal: string, boss: boolean)
 			shown += 1
 			local mine = shown
-			title.Text = if boss then `BOSS · Étage {floor}` else `Étage {floor}`
-			subtitle.Text = `{name} : {goal}`
+			title.Text = if boss then Abyss.Monsters.roi.name else `Étage {floor}`
+			subtitle.Text = if boss then `BOSS · Étage {floor} : {goal}` else `{name} : {goal}`
 			banner.BackgroundColor3 = if boss then Theme.red else Theme.panel
 			stroke.Color = Theme.gold
 			banner.Visible = true
-			scale.Scale = if boss then 1.8 else 0.6
-			TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+			if boss then
+				cinema.boss()
+			else
+				cinema.floor()
+			end
+			-- Le nom ou le numéro claque depuis très grand.
+			Motion.pop(banner, if boss then 2.6 else 2, if boss then 0.45 else 0.3)
 			task.delay(if boss then 2.4 else 1.6, function()
 				if mine == shown then
 					banner.Visible = false
@@ -80,6 +88,10 @@ function AbyssAnnounce.new(root: Frame): AbyssAnnounce
 				if type(seconds) == "number" and seconds > 0 and onPortal(portal) then
 					local waiting = portal:GetAttribute("Waiting")
 					local players = if type(waiting) == "number" then waiting else 1
+					if math.ceil(seconds) ~= lastCount then
+						lastCount = math.ceil(seconds)
+						Motion.pulse(countdown, 0.15)
+					end
 					countdown.Text = `Départ dans {math.ceil(seconds)} s · {players} joueur{if players > 1 then "s" else ""}`
 					visible = true
 				end
