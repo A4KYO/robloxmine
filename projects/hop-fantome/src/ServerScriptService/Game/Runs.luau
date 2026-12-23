@@ -1,6 +1,7 @@
 --!strict
 -- Cycle d'une série : possession, cœurs, cagnotte, échange, fin et retour à l'autel.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Balance = require(ReplicatedStorage.Config.Balance)
@@ -129,7 +130,7 @@ function Runs.possess(session: Sessions.Session, animal: Herd.Animal, fromSpecie
 	end
 	if variant ~= "normal" then
 		local info = Balance.VariantById[variant]
-		Net.Notice:FireAllClients("rare", `{session.player.DisplayName} possède un animal {info.name} : {species.name} !`)
+		Net.Notice:FireAllClients("rare", `{session.player.DisplayName} possède un animal rare : {species.name} {info.name} !`)
 	end
 	return gain, run.chain
 end
@@ -156,7 +157,7 @@ function Runs.swap(shooter: Sessions.Session, target: Sessions.Session): (number
 	Bodies.teleport(target.player, myFeet)
 	publish(shooter)
 	publish(target)
-	Net.Notice:FireClient(shooter.player, "bien", `Échange avec {target.player.DisplayName} !`)
+	Net.Notice:FireClient(shooter.player, "bien", `Échange avec {target.player.DisplayName} ! Une seule fois par série.`)
 	local animal = Animals.ById[mySpecies]
 	Net.Notice:FireClient(target.player, "alerte", `{shooter.player.DisplayName} a échangé vos corps : te voilà {animal.name} !`)
 	return gain, mine.chain
@@ -184,7 +185,11 @@ function Runs.finish(session: Sessions.Session, reason: Reason)
 	if reason == "sacre" then
 		run.pot = math.floor(run.pot * Balance.Values.CROWN_POT)
 		profile.crowns += 1
-		Net.Notice:FireAllClients("rare", `{session.player.DisplayName} gagne une couronne !`)
+		for _, other in Players:GetPlayers() do
+			if other ~= session.player then -- lui le voit sur sa carte de fin
+				Net.Notice:FireClient(other, "rare", `{session.player.DisplayName} gagne une couronne !`)
+			end
+		end
 	end
 	local record = run.chain > profile.bestChain
 	profile.souls += run.pot

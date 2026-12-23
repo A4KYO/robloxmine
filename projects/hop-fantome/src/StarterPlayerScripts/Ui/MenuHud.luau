@@ -8,11 +8,11 @@ local Widgets = require(script.Parent.Widgets)
 local MenuHud = {}
 
 function MenuHud.new(root: Frame, onUpgrades: () -> (), onAlbum: () -> ())
-	local card = Widgets.frame(root, UDim2.fromOffset(240, 62), UDim2.new(0.5, -120, 0, 4), Theme.panel)
+	local card = Widgets.frame(root, UDim2.fromOffset(330, 34), UDim2.new(0.5, -165, 0, 4), Theme.panel)
 	card.BackgroundTransparency = 0.1
 	Widgets.stroke(card, Theme.violet, 3)
-	local souls = Widgets.label(card, { text = "👻 …", size = UDim2.new(1, -12, 0, 34), position = UDim2.fromOffset(6, 2), maxSize = 30, color = Theme.mint })
-	local record = Widgets.label(card, { size = UDim2.new(1, -12, 0, 20), position = UDim2.fromOffset(6, 38), maxSize = 15, color = Theme.gold })
+	local souls = Widgets.label(card, { text = "👻 …", size = UDim2.new(0.5, -8, 1, -4), position = UDim2.fromOffset(6, 2), maxSize = 20, color = Theme.mint })
+	local record = Widgets.label(card, { size = UDim2.new(0.5, -8, 1, -4), position = UDim2.new(0.5, 2, 0, 2), maxSize = 15, color = Theme.gold })
 
 	local buttons = Widgets.frame(root, UDim2.fromOffset(132, 98), UDim2.new(1, -140, 0, 72))
 	Widgets.button(buttons, "⬆ Améliorations", Theme.violet, UDim2.new(1, 0, 0, 46), UDim2.new(), onUpgrades)

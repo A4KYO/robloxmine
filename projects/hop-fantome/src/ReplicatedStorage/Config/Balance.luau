@@ -9,7 +9,7 @@ export type Variant = { id: Types.VariantId, name: string, chance: number, multi
 local Balance = {
 	-- Tir
 	GHOST_SPEED = 120,
-	GHOST_RANGE = 85,
+	GHOST_RANGE = 95,
 	GHOST_RADIUS = 1.4,
 	LARGE_RADIUS = 5, -- tir "large"
 	EXPLOSIVE_RADIUS = 7, -- tir "explosif"
@@ -23,7 +23,7 @@ local Balance = {
 
 	-- Série
 	BODY_TIME = 12, -- secondes dans le premier corps
-	BODY_TIME_LOSS = 0.4, -- secondes perdues à chaque possession
+	BODY_TIME_LOSS = 0.25, -- secondes perdues à chaque possession
 	BODY_TIME_MIN = 5,
 	DRAGON_TIME = 20,
 	REPEAT_TIME = 0.7, -- temps dans une espèce déjà possédée, à chaque répétition
@@ -55,8 +55,8 @@ local Balance = {
 
 local Variants: { Variant } = {
 	{ id = "normal", name = "", chance = 0, multiplier = 1, scale = 1 },
-	{ id = "dore", name = "doré", chance = 0.04, multiplier = 3, scale = 1 },
-	{ id = "geant", name = "géant", chance = 0.025, multiplier = 4, scale = 1.7 },
+	{ id = "dore", name = "en or", chance = 0.04, multiplier = 3, scale = 1 },
+	{ id = "geant", name = "XXL", chance = 0.025, multiplier = 4, scale = 1.7 },
 	{ id = "cristal", name = "de cristal", chance = 0.008, multiplier = 10, scale = 1.1 },
 }
 
