@@ -29,7 +29,8 @@ local flyFrom = CFrame.identity
 -- Dernières images : si le serveur a déjà téléporté le personnage, on repart d'avant le saut.
 local history: { CFrame } = table.create(8, CFrame.identity)
 local frame = 0
-local faceField = false -- retour à l'autel : regarder la prairie (+Z), pas le manoir
+local FACE_TIME = 0.5
+local faceTime = 0 -- retour à l'autel : regarder la prairie (+Z), pas le manoir
 
 local Camera = {}
 
@@ -73,7 +74,7 @@ end
 
 function Camera.start()
 	player:GetAttributeChangedSignal("Body"):Connect(function()
-		faceField = player:GetAttribute("Body") == ""
+		faceTime = if player:GetAttribute("Body") == "" then FACE_TIME else 0
 		task.defer(retarget)
 	end)
 	player:GetAttributeChangedSignal("Variant"):Connect(function()
@@ -97,9 +98,9 @@ function Camera.update(dt: number)
 			setZoom(math.max(6, zoomTo * 0.5), zoomTo * 1.8)
 		end
 	end
-	if faceField then
-		-- Le script de caméra par défaut repart de cette direction à l'image suivante.
-		faceField = false
+	if faceTime > 0 then
+		-- Tenu un court instant : au tactile, la caméra de Roblox se retourne vers le personnage téléporté.
+		faceTime -= dt
 		flyTime = FLY_TIME
 		local focus = camera.Focus.Position
 		local distance = math.max(6, (camera.CFrame.Position - focus).Magnitude)

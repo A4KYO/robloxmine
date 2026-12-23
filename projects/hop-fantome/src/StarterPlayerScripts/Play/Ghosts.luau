@@ -148,7 +148,11 @@ function Ghosts.fire(point: Vector3)
 	if now < readyAt or now < settledAt or inFlightUntil > now then
 		return
 	end
-	local character = Players.LocalPlayer.Character
+	local player = Players.LocalPlayer
+	if (player:GetAttribute("Body") or "") ~= "" and player:GetAttribute("InRun") == false then
+		return -- série finie : retour à l'autel en cours
+	end
+	local character = player.Character
 	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
 	if not (root and root:IsA("BasePart")) then
 		return

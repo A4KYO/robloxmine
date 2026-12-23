@@ -2,8 +2,10 @@
 -- Visée (souris, doigt, manette, bouton tactile), surbrillance et déclenchement du tir.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Motion = require(ReplicatedStorage.Shared.Motion)
 local Signals = require(script.Parent.Parent:WaitForChild("Shared"):WaitForChild("Signals"))
 local Me = require(script.Parent.Me)
 local Targets = require(script.Parent.Targets)
@@ -11,6 +13,7 @@ local Ghosts = require(script.Parent.Ghosts)
 
 local CONE = math.rad(2.5)
 local CENTRE_CONE = math.rad(14)
+local AUTO_RANGE = 0.75 -- le tir maintenu évite les cibles en limite de portée
 
 local highlight = Instance.new("Highlight")
 highlight.Name = "HopVisee"
@@ -98,6 +101,32 @@ local function shootAt(ray: Ray, cone: number)
 	Ghosts.fire(point or freePoint(ray))
 end
 
+-- Tir automatique sûr : proie assez proche, ni décor ni animal trop fort sur le trajet.
+local function safe(prey: Targets.Target, point: Vector3): boolean
+	local origin = originPoint()
+	if not origin then
+		return false
+	end
+	local kind, range, _, radius = Me.shot()
+	local path = point - origin
+	if path.Magnitude > range * AUTO_RANGE then
+		return false
+	end
+	if kind ~= "perce" then
+		local hit = workspace:Raycast(origin, path, params)
+		if hit and hit.Distance < path.Magnitude - prey.radius - radius then
+			return false
+		end
+	end
+	local free = true
+	Targets.each(Players.LocalPlayer.UserId, function(target)
+		if not target.possessable and Motion.segmentSphere(origin, point, target.center(0), target.radius + radius) then
+			free = false
+		end
+	end)
+	return free
+end
+
 local function mouseRay(): Ray?
 	local camera = workspace.CurrentCamera
 	if not camera then
@@ -179,7 +208,7 @@ function Aim.update()
 		local ray = centreRay()
 		if ray then
 			local prey, point = pick(ray, CENTRE_CONE)
-			if prey and prey.possessable and point then
+			if prey and prey.possessable and point and safe(prey, point) then
 				Ghosts.fire(point)
 			end
 		end

@@ -106,6 +106,7 @@ function refreshRun()
 		albumWindow.close()
 	end
 	local panelOpen = upgradeWindow.isOpen() or albumWindow.isOpen()
+	toasts.setVisible(not panelOpen)
 	local body = player:GetAttribute("Body")
 	local bodyId = if type(body) == "string" then body else ""
 	local species = Animals.ById[bodyId]

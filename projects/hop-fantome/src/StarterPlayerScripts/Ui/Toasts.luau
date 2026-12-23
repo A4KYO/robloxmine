@@ -43,6 +43,10 @@ function Toasts.new(root: Frame)
 			list.Size = UDim2.fromOffset(if inRun then 220 else 290, 84)
 			list.Position = if inRun then UDim2.new(1, -228, 0, 190) else UDim2.new(0.5, -145, 0, 112)
 		end,
+		-- Panneau ouvert : les messages ne passent pas par-dessus.
+		setVisible = function(shown: boolean)
+			list.Visible = shown
+		end,
 		-- Petit écran : un seul message à la fois, pour laisser le centre libre.
 		setCompact = function(compact: boolean)
 			most = if compact then 1 else MAX_VISIBLE
