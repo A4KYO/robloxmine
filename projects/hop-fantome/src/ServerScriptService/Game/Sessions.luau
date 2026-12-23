@@ -32,6 +32,7 @@ export type Session = {
 	returning: boolean, -- série finie, retour à l'autel en attente
 	flying: boolean, -- un tir est en vol
 	lastFiredAt: number,
+	lastCooldown: number, -- recharge du corps qui a tiré en dernier
 }
 
 local sessions: { [Player]: Session } = {}
@@ -48,6 +49,7 @@ function Sessions.create(player: Player): Session
 		returning = false,
 		flying = false,
 		lastFiredAt = 0,
+		lastCooldown = 0,
 	}
 	sessions[player] = session
 	return session

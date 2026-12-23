@@ -4,9 +4,9 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Animals = require(ReplicatedStorage.Config.Animals)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Motion = require(ReplicatedStorage.Shared.Motion)
-local Me = require(script.Parent.Me)
 local HerdView = require(script.Parent.HerdView)
 local Bodies = require(script.Parent.Bodies)
 
@@ -23,8 +23,26 @@ local Targets = {}
 -- Une fiche par animal, réutilisée d'une image à l'autre.
 local cache = setmetatable({}, { __mode = "k" }) :: any
 
-function Targets.each(visit: (Target) -> ())
-	local tier = Me.tier()
+-- Paires déjà échangées dans la série du tireur : son fantôme traverse ces joueurs.
+local swapped: { [number]: { [number]: boolean } } = {}
+
+function Targets.markSwap(shooterId: number, partnerId: number)
+	local list = swapped[shooterId] or {}
+	swapped[shooterId] = list
+	list[partnerId] = true
+end
+
+function Targets.clearSwaps(shooterId: number)
+	swapped[shooterId] = nil
+end
+
+-- Cibles vues par `shooterId` : ni lui-même, ni les joueurs avec qui il a déjà échangé.
+function Targets.each(shooterId: number, visit: (Target) -> ())
+	local shooter = Players:GetPlayerByUserId(shooterId)
+	local body = if shooter then Animals.ById[(shooter:GetAttribute("Body") or "") :: string] else nil
+	local tier = if body then body.tier else 0
+	local already = swapped[shooterId]
+	local canSwap = shooter ~= nil and shooter:GetAttribute("InRun") == true
 	for _, entry in HerdView.entries do
 		local rig = entry.rig
 		if not rig then
@@ -50,7 +68,7 @@ function Targets.each(visit: (Target) -> ())
 	end
 	for player, worn in Bodies.worn do
 		local rig = worn.rig
-		if player ~= Players.LocalPlayer and rig and player:GetAttribute("InRun") then
+		if canSwap and player ~= shooter and not (already and already[player.UserId]) and rig and player:GetAttribute("InRun") then
 			visit({
 				species = rig.species,
 				radius = rig.species.radius * (rig.height / rig.species.height),

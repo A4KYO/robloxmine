@@ -47,6 +47,9 @@ local function save(session: Sessions.Session, release: boolean)
 	session.saving = true
 	local ok = Persistence.save(session.player.UserId, SaveData.serialize(session.profile), release)
 	session.saving = false
+	if not ok and release then
+		warn(`[Hop Fantôme] Sauvegarde de départ échouée pour {session.player.UserId}`)
+	end
 	if not ok and not release and session.player.Parent ~= nil then
 		Net.Notice:FireClient(session.player, "alerte", "La sauvegarde a échoué, nouvel essai bientôt.")
 	end

@@ -76,7 +76,7 @@ local function fire(player: Player, origin: unknown, direction: unknown, firedAt
 		now = workspace:GetServerTimeNow(),
 		rootPosition = root.Position,
 		lastFiredAt = session.lastFiredAt,
-		cooldown = if species then species.cooldown else HUMAN_COOLDOWN,
+		cooldown = session.lastCooldown, -- celle du corps qui a tiré
 	})
 	if not request or (run and request.firedAt > run.endsAt) then
 		refuse(player, origin)
@@ -104,6 +104,7 @@ local function fire(player: Player, origin: unknown, direction: unknown, firedAt
 
 	session.flying = true
 	session.lastFiredAt = request.firedAt
+	session.lastCooldown = if species then species.cooldown else HUMAN_COOLDOWN
 	table.insert(shots, {
 		session = session,
 		run = run,
@@ -193,6 +194,7 @@ local function succeed(shot: Shot, hit: Flight.Hit)
 			return
 		end
 		result.result = "echange"
+		result.partnerId = userId
 		result.species = target.run.species
 		result.variant = target.run.variant
 		result.gain, result.chain = Runs.swap(session, target)

@@ -4,7 +4,7 @@
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 
-local Signals = require(script.Parent.Parent.Shared.Signals)
+local Signals = require(script.Parent.Parent:WaitForChild("Shared"):WaitForChild("Signals"))
 local Me = require(script.Parent.Me)
 local Targets = require(script.Parent.Targets)
 local Ghosts = require(script.Parent.Ghosts)
@@ -53,7 +53,7 @@ local function pick(ray: Ray, cone: number): (Targets.Target?, Vector3?)
 	local direction = ray.Direction.Unit
 	local best: Targets.Target? = nil
 	local bestScore = math.huge
-	Targets.each(function(target)
+	Targets.each(Players.LocalPlayer.UserId, function(target)
 		local center = target.center(0)
 		local offset = center - ray.Origin
 		local along = offset:Dot(direction)

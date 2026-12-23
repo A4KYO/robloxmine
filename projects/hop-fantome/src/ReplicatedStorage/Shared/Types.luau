@@ -58,6 +58,7 @@ export type ShotResult = {
 	variant: VariantId?,
 	gain: number?, -- âmes ajoutées à la cagnotte
 	chain: number?,
+	partnerId: number?, -- échange : UserId de l'autre joueur
 }
 
 export type PlayerState = {

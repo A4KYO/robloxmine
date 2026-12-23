@@ -8,7 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
-local Signals = require(script.Parent:WaitForChild("Shared").Signals)
+local Signals = require(script.Parent:WaitForChild("Shared"):WaitForChild("Signals"))
 
 -- Ce script et le dossier de modules portent le même nom « Ui » : on cherche le dossier.
 local function moduleFolder(): Folder

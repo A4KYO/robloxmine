@@ -15,22 +15,9 @@ local Widgets = require(script.Parent.Widgets)
 
 local Popups = {}
 
-local PARTNER_DISTANCE = 20
-
--- ShotResult ne nomme pas le partenaire : on prend le joueur en série le plus proche de l'impact.
-local function partnerName(position: Vector3): string?
-	local best, bestDistance = nil, PARTNER_DISTANCE
-	for _, other in Players:GetPlayers() do
-		local character = other.Character
-		local root = character and character:FindFirstChild("HumanoidRootPart")
-		if other ~= Players.LocalPlayer and other:GetAttribute("InRun") == true and root and root:IsA("BasePart") then
-			local distance = (root.Position - position).Magnitude
-			if distance < bestDistance then
-				best, bestDistance = other.DisplayName, distance
-			end
-		end
-	end
-	return best
+local function partnerName(userId: number?): string?
+	local partner = if userId then Players:GetPlayerByUserId(userId) else nil
+	return if partner then partner.DisplayName else nil
 end
 
 function Popups.new(root: Frame)
@@ -65,7 +52,7 @@ function Popups.new(root: Frame)
 			elseif result.result == "tropfort" then
 				show("🔒 Trop fort !", Theme.red)
 			elseif result.result == "echange" then
-				local other = partnerName(result.position)
+				local other = partnerName(result.partnerId)
 				show(`🔄 {if other then `Échange avec {other} !` else "Échange de corps !"}\n{gain}`, Theme.gold)
 			else
 				local variant = result.variant or "normal"

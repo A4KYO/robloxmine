@@ -8,7 +8,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Motion = require(ReplicatedStorage.Shared.Motion)
 local Balance = require(ReplicatedStorage.Config.Balance)
-local Signals = require(script.Parent.Parent.Shared.Signals)
+local Signals = require(script.Parent.Parent:WaitForChild("Shared"):WaitForChild("Signals"))
 local Me = require(script.Parent.Me)
 local Targets = require(script.Parent.Targets)
 local Effects = require(script.Parent.Effects)
@@ -76,7 +76,7 @@ end
 local function homing(ghost: Ghost, dt: number)
 	local best: Vector3? = nil
 	local bestAngle = math.rad(Balance.Values.HOMING_ANGLE)
-	Targets.each(function(target)
+	Targets.each(ghost.userId, function(target)
 		if not target.possessable then
 			return
 		end
@@ -104,7 +104,7 @@ local function advance(ghost: Ghost, dt: number)
 	local from = ghost.position
 	local to = from + ghost.direction * distance
 	local fraction = 2
-	Targets.each(function(target)
+	Targets.each(ghost.userId, function(target)
 		local t = Motion.segmentSphere(from, to, target.center(0), target.radius + ghost.radius)
 		if t and t < fraction then
 			fraction = t
@@ -229,7 +229,10 @@ local function onShotEnd(result: Types.ShotResult)
 			end
 		end
 	elseif result.result == "echange" then
-		local other = positionOf(result.userId)
+		if result.partnerId then
+			Targets.markSwap(result.userId, result.partnerId)
+		end
+		local other = positionOf(result.partnerId or result.userId)
 		Effects.swirl(at, Color3.fromRGB(255, 120, 230), 5)
 		if other then
 			Effects.swirl(other, Color3.fromRGB(100, 220, 255), 5)
@@ -262,6 +265,18 @@ end
 function Ghosts.start()
 	task.spawn(function()
 		decor.FilterDescendantsInstances = { workspace:WaitForChild("Carte") }
+	end)
+	local function watch(player: Player)
+		player:GetAttributeChangedSignal("InRun"):Connect(function()
+			Targets.clearSwaps(player.UserId)
+		end)
+	end
+	Players.PlayerAdded:Connect(watch)
+	for _, player in Players:GetPlayers() do
+		watch(player)
+	end
+	Players.PlayerRemoving:Connect(function(player: Player)
+		Targets.clearSwaps(player.UserId)
 	end)
 	Net.Shot.OnClientEvent:Connect(onShot)
 	Net.ShotEnd.OnClientEvent:Connect(onShotEnd)

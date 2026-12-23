@@ -2,6 +2,11 @@
   "name": "hop-fantome",
   "tree": {
     "$className": "DataModel",
+    "Workspace": {
+      "$properties": {
+        "StreamingEnabled": false
+      }
+    },
     "ReplicatedStorage": {
       "$path": "src/ReplicatedStorage"
     },
