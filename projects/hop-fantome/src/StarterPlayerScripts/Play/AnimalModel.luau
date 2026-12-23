@@ -290,14 +290,15 @@ local function fromPieces(rig: Rig, plan: Specs.Plan)
 	end
 end
 
-function AnimalModel.build(speciesId: string, variant: Types.VariantId): Rig?
+-- `factor` : réduction supplémentaire (animaux exposés dans les bases).
+function AnimalModel.build(speciesId: string, variant: Types.VariantId, factor: number?): Rig?
 	local species = Animals.ById[speciesId]
 	local plan = Specs[speciesId]
 	if not species or not plan then
 		return nil
 	end
 	local info = Balance.VariantById[variant]
-	local scale = if info then info.scale else 1
+	local scale = (if info then info.scale else 1) * (factor or 1)
 	local rig = blank(species, variant, species.height * scale, plan.style)
 	if MeshModels.has(speciesId) then
 		fromMeshes(rig, scale)

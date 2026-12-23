@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 require(ReplicatedStorage.Shared.Net) -- crée les remotes avant tout le reste
 
 local Game = script.Parent.Game
+local Bases = require(Game.Bases)
 local Bodies = require(Game.Bodies)
 local Economy = require(Game.Economy)
 local Herd = require(Game.Herd)
@@ -53,6 +54,7 @@ Herd.start(spots, function()
 end)
 Moon.start()
 Economy.start()
+Bases.start()
 Shots.start(map)
 Profiles.start()
 
@@ -61,4 +63,5 @@ RunService.Heartbeat:Connect(function(dt: number)
 	Shots.step()
 	Runs.step()
 	Bodies.step(dt, Players:GetPlayers())
+	Bases.step(dt)
 end)

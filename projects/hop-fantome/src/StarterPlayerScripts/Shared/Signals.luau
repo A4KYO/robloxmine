@@ -14,4 +14,8 @@ return {
 	Fired = signal("Fired"),
 	-- (down: boolean) bouton de tir tactile
 	FireButton = signal("FireButton"),
+	-- (inside: boolean) mon personnage entre dans ma base ou en sort
+	InBase = signal("InBase"),
+	-- (kind: string, text: string) message court à afficher
+	Toast = signal("Toast"),
 }

@@ -27,6 +27,7 @@ local load = require :: any
 
 local Aim = load(ui:WaitForChild("Aim"))
 local Album = load(ui:WaitForChild("Album"))
+local BaseHud = load(ui:WaitForChild("BaseHud"))
 local EndCard = load(ui:WaitForChild("EndCard"))
 local FireButton = load(ui:WaitForChild("FireButton"))
 local Guide = load(ui:WaitForChild("Guide"))
@@ -79,13 +80,22 @@ end, function(kind, text)
 	end
 end)
 local album = Album.new(albumWindow)
+local goBase: () -> ()
 local menu = MenuHud.new(hud, touch, function()
 	endCard.close()
 	upgradeWindow.open()
 end, function()
 	endCard.close()
 	albumWindow.open()
+end, function()
+	endCard.close()
+	goBase()
 end)
+local base = BaseHud.new(player, menu, toasts.show, function(): boolean
+	local busy = player:GetAttribute("InRun") == true or endCard.isOpen()
+	return not (busy or upgradeWindow.isOpen() or albumWindow.isOpen())
+end)
+goBase = base.go
 
 local unsaved = Widgets.label(hud, {
 	text = "Sauvegarde inactive", size = UDim2.fromOffset(150, 16), position = UDim2.new(1, -8, 1, -110),
@@ -113,7 +123,7 @@ function refreshRun()
 	local chain = player:GetAttribute("Chain")
 	runHud.refresh()
 	toasts.setInRun(inRun)
-	menu.setVisible(not inRun)
+	menu.setVisible(not inRun and bodyId == "") -- aussi caché pendant le retour à l'autel
 	ladder.setTier(if species then species.tier else 0, bodyId)
 	ladder.setVisible(not panelOpen)
 	fire.setVisible(not panelOpen)
@@ -137,8 +147,9 @@ end
 
 -- Plusieurs attributs changent ensemble : un seul rafraîchissement.
 local queued = false
-player.AttributeChanged:Connect(function()
-	if not queued then
+player.AttributeChanged:Connect(function(name: string)
+	-- Les attributs de base (la réserve change chaque seconde) sont suivis par BaseHud.
+	if not queued and string.sub(name, 1, 4) ~= "Base" then
 		queued = true
 		task.defer(function()
 			queued = false
@@ -161,6 +172,8 @@ end
 onViewport()
 
 Signals.AimTarget.Event:Connect(aim.set)
+Signals.InBase.Event:Connect(base.setInside)
+Signals.Toast.Event:Connect(toasts.show)
 Signals.Fired.Event:Connect(function(cooldown: number)
 	fire.cooldown(cooldown)
 	endCard.onShot()
@@ -170,6 +183,7 @@ Net.ShotEnd.OnClientEvent:Connect(function(result: Types.ShotResult)
 		popups.result(result)
 	end
 end)
+Net.BaseCollected.OnClientEvent:Connect(popups.collected)
 Net.RunEnd.OnClientEvent:Connect(function(summary: Types.RunSummary)
 	upgradeWindow.close()
 	albumWindow.close()

@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Balance = require(ReplicatedStorage.Config.Balance)
+local Base = require(ReplicatedStorage.Config.Base)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 local SaveData = {}
@@ -15,9 +16,14 @@ export type Profile = {
 	crowns: number,
 	upgrades: { [Types.UpgradeId]: number },
 	album: { [string]: number },
+	slots: number, -- socles de la base
+	basePot: number, -- réserve d'âmes, fraction comprise
+	baseAt: number, -- os.time de la dernière mise à jour de la réserve
 }
 
 local MAX_NUMBER = 1e12
+local MAX_POT = 1e6 -- bien au-dessus d'une base pleine
+local EARLIEST = 1.7e9 -- aucune sauvegarde n'est plus ancienne (novembre 2023)
 
 local function count(value: unknown, maximum: number): number
 	if type(value) ~= "number" or value ~= value then
@@ -28,6 +34,21 @@ end
 
 local function tableOf(value: unknown): { [unknown]: unknown }
 	return if type(value) == "table" then value :: { [unknown]: unknown } else {}
+end
+
+local function pot(value: unknown): number
+	if type(value) ~= "number" or value ~= value then
+		return 0
+	end
+	return math.clamp(value, 0, MAX_POT)
+end
+
+-- Date absente, absurde ou future : maintenant.
+local function date(value: unknown, now: number): number
+	if type(value) ~= "number" or value ~= value or value < EARLIEST or value > now then
+		return now
+	end
+	return math.floor(value)
 end
 
 function SaveData.sanitize(raw: unknown): Profile
@@ -56,6 +77,9 @@ function SaveData.sanitize(raw: unknown): Profile
 		crowns = count(source.crowns, MAX_NUMBER),
 		upgrades = upgrades,
 		album = album,
+		slots = math.max(Base.START_SLOTS, count(source.slots, Base.MAX_SLOTS)),
+		basePot = pot(source.basePot),
+		baseAt = date(source.baseAt, os.time()),
 	}
 end
 
@@ -69,6 +93,9 @@ function SaveData.serialize(profile: Profile): { [string]: any }
 		crowns = profile.crowns,
 		upgrades = table.clone(profile.upgrades),
 		album = table.clone(profile.album),
+		slots = profile.slots,
+		basePot = profile.basePot,
+		baseAt = profile.baseAt,
 	}
 end
 

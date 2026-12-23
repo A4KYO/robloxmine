@@ -200,3 +200,11 @@ Les MeshPart doivent garder leurs noms `modele__os__matiere` (n'importe quelle p
 - Tir maintenu : ne part que sur une proie possible, assez proche et dégagée ; 0,35 s d'attente à l'arrivée dans un corps.
 - Tactile : caméra « Classic » imposée par `StarterPlayer.DevTouchCameraMovementMode` dans `default.project.json`, interdit depuis un LocalScript (la « suiveuse » se retournait vers le manoir).
 - Non testé : vrai téléphone, plusieurs joueurs, sauvegarde.
+
+## tech-developer (2026-12-23) : bases des joueurs, côté serveur
+- `Game/Bases.luau` (attribution, réserve, collecte, `BuySlot`, `GoBase`, attributs), `Game/BaseWorld.luau` (décor), `Game/Logic/Plot.luau` (calculs purs), `SaveData` (`slots`, `basePot`, `baseAt`), trois remotes dans `Net`, `FLOOR_TOP` et `PEDESTAL_TOP` dans `Config/Base`. Branché dans `Main`, `Profiles`, `Runs.finish`, `World.build`.
+- Choix : un joueur sans base produit quand même (il collecte dès qu'il en reçoit une) ; en restant sur la dalle, une collecte toutes les 2 s ; `GoBase` pose le joueur 4 studs devant l'entrée ; prix et collecte refusés pendant le retour à l'autel.
+- Repères : `Socle_*` et `Collecte` sont des cylindres (hauteur = Size.X) ; la face Front de `Pancarte` regarde l'allée centrale.
+- Budget : 78 pièces par base sans maillage ; 64 MeshPart pour les 8 bases, 398 sur 1500 au total, posés en dernier.
+- Vérifié hors Studio : tests, simulation avec 10 faux joueurs (hors ligne, collecte, achat, départ, file d'attente) et aperçu du décor en formes simples.
+- À vérifier dans Studio : marches et collisions, contrôle anti-bond après `GoBase`, citrouilles et lanternes sur les poteaux, éclat de la dalle (bloom), lisibilité de la pancarte depuis l'autel, plusieurs joueurs, vraie sauvegarde, fluidité sur téléphone.

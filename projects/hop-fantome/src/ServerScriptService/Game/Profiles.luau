@@ -4,6 +4,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Net = require(ReplicatedStorage.Shared.Net)
+local Bases = require(script.Parent.Bases)
 local Bodies = require(script.Parent.Bodies)
 local Economy = require(script.Parent.Economy)
 local Persistence = require(script.Parent.Persistence)
@@ -57,6 +58,7 @@ end
 
 local function added(player: Player)
 	local session = Sessions.create(player)
+	Bases.join(player)
 	Runs.publish(session)
 	player.CharacterAdded:Connect(function(character: Model)
 		characterAdded(player, character)
@@ -84,6 +86,7 @@ local function added(player: Player)
 		Net.Notice:FireClient(player, "alerte", "Sauvegarde indisponible : ta progression ne sera pas gardée.")
 	end
 	session.loaded = true
+	Bases.load(session)
 	Runs.publish(session)
 	Economy.push(session)
 end
@@ -96,6 +99,7 @@ local function removing(player: Player)
 	leaving += 1
 	session.closing = true
 	Runs.finish(session, "chute") -- verse la cagnotte avant d'écrire
+	Bases.leave(session)
 	save(session, true)
 	Sessions.remove(player)
 	Bodies.forget(player)

@@ -6,6 +6,7 @@ local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Zones = require(ReplicatedStorage.Config.Zones)
 local MeshModels = require(ReplicatedStorage.Shared.MeshModels)
+local BaseWorld = require(script.Parent.BaseWorld)
 local Decor = require(script.Parent.Decor)
 local Dressing = require(script.Parent.Logic.Dressing)
 local Layout = require(script.Parent.Logic.Layout)
@@ -413,6 +414,7 @@ function World.build(): (Folder, { Layout.Spot })
 	invisibleWalls(first, last)
 	ambiance()
 	map.Parent = workspace
+	BaseWorld.build().Parent = workspace -- en dernier : ne prend jamais le budget du reste du décor
 	Decor.finish()
 	return map, spots
 end

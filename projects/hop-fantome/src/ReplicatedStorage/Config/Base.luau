@@ -22,6 +22,9 @@ local Base = {
 	PAD_OFFSET = 5, -- dalle de collecte, depuis l'entrée
 	PAD_RADIUS = 3.5,
 	DISPLAY_HEIGHT = 4.5, -- taille maximale d'un animal exposé
+
+	FLOOR_TOP = 0.7, -- hauteur du sol de la base (Y)
+	PEDESTAL_TOP = 1.9, -- dessus de tous les socles (Y) : les animaux posent là
 }
 
 -- Emplacements les plus proches de l'autel d'abord.
@@ -78,7 +81,12 @@ function Base.rate(residents: { string }): number
 	for _, key in residents do
 		total += Base.income(key)
 	end
-	return total
+	return math.round(total * 10) / 10
+end
+
+-- Réserve pleine, en âmes entières (même calcul au serveur et à l'écran).
+function Base.capacity(rate: number): number
+	return math.round(rate * Base.FILL_MINUTES)
 end
 
 assert(Zones.MANOR_DEPTH >= 80 and Zones.HALF_WIDTH >= Base.ENTRANCE + Base.DEPTH, "les bases sortent du terrain")

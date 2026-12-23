@@ -49,4 +49,10 @@ return {
 	BuyUpgrade = get("RemoteFunction", "BuyUpgrade") :: RemoteFunction,
 	-- Serveur -> client : (kind: "info" | "bien" | "rare" | "alerte", text: string)
 	Notice = get("RemoteEvent", "Notice") :: RemoteEvent,
+	-- Client -> serveur : () -> (ok: boolean, message: string)
+	BuySlot = get("RemoteFunction", "BuySlot") :: RemoteFunction,
+	-- Client -> serveur : (toBase: boolean), faux pour revenir à l'autel
+	GoBase = get("RemoteEvent", "GoBase") :: RemoteEvent,
+	-- Serveur -> client : (amount: number)
+	BaseCollected = get("RemoteEvent", "BaseCollected") :: RemoteEvent,
 }

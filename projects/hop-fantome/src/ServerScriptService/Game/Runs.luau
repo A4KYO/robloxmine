@@ -7,6 +7,7 @@ local Animals = require(ReplicatedStorage.Config.Animals)
 local Balance = require(ReplicatedStorage.Config.Balance)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
+local Bases = require(script.Parent.Bases)
 local Bodies = require(script.Parent.Bodies)
 local Economy = require(script.Parent.Economy)
 local Herd = require(script.Parent.Herd)
@@ -195,6 +196,7 @@ function Runs.finish(session: Sessions.Session, reason: Reason)
 	profile.souls += run.pot
 	profile.bestChain = math.max(profile.bestChain, run.chain)
 	profile.runs += 1
+	Bases.refresh(session) -- les nouveaux animaux s'installent
 
 	local player = session.player
 	player:SetAttribute("InRun", false)

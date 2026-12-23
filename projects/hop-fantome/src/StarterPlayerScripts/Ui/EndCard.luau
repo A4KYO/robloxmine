@@ -101,6 +101,9 @@ function EndCard.new(root: Frame)
 
 	return {
 		close = close,
+		isOpen = function(): boolean
+			return card.Visible
+		end,
 		-- Un tir ferme la carte, sauf si elle vient juste d'apparaître.
 		onShot = function()
 			if card.Visible and os.clock() - openedAt > 0.8 then

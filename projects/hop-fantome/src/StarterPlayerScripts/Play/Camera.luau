@@ -30,7 +30,8 @@ local flyFrom = CFrame.identity
 local history: { CFrame } = table.create(8, CFrame.identity)
 local frame = 0
 local FACE_TIME = 0.5
-local faceTime = 0 -- retour à l'autel : regarder la prairie (+Z), pas le manoir
+local faceTime = 0 -- après une téléportation : regarder dans la bonne direction
+local faceDirection = Vector3.zAxis
 
 local Camera = {}
 
@@ -72,9 +73,19 @@ function Camera.fly()
 	end
 end
 
+-- Tourne la caméra vers une direction horizontale (retour à l'autel, arrivée dans la base).
+function Camera.face(direction: Vector3)
+	faceDirection = direction
+	faceTime = FACE_TIME
+end
+
 function Camera.start()
 	player:GetAttributeChangedSignal("Body"):Connect(function()
-		faceTime = if player:GetAttribute("Body") == "" then FACE_TIME else 0
+		if player:GetAttribute("Body") == "" then
+			Camera.face(Vector3.zAxis) -- la prairie, pas le manoir
+		else
+			faceTime = 0
+		end
 		task.defer(retarget)
 	end)
 	player:GetAttributeChangedSignal("Variant"):Connect(function()
@@ -104,7 +115,7 @@ function Camera.update(dt: number)
 		flyTime = FLY_TIME
 		local focus = camera.Focus.Position
 		local distance = math.max(6, (camera.CFrame.Position - focus).Magnitude)
-		camera.CFrame = CFrame.lookAt(focus - Vector3.new(0, -0.3, 1).Unit * distance, focus)
+		camera.CFrame = CFrame.lookAt(focus - (faceDirection - Vector3.yAxis * 0.3).Unit * distance, focus)
 	end
 	if flyTime < FLY_TIME then
 		flyTime += dt

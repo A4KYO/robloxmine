@@ -1,5 +1,5 @@
 --!strict
--- Interface hors série : tuiles Améliorer et Album à gauche, chiffres en bas à gauche.
+-- Interface hors série : tuiles Améliorer, Album et Ma base à gauche, chiffres en bas à gauche.
 
 local TweenService = game:GetService("TweenService")
 
@@ -12,8 +12,11 @@ local MenuHud = {}
 
 local TILE = 64
 local LINE = 24
+local GAP = 10
 
-local function tile(parent: Instance, text: string, top: Color3, bottom: Color3, y: number, model: string, emoji: string, action: () -> ())
+type Tile = { button: TextButton, label: TextLabel, icon: Icon3D.Icon }
+
+local function tile(parent: Instance, text: string, top: Color3, bottom: Color3, y: number, model: string, emoji: string, action: () -> ()): Tile
 	local button = Instance.new("TextButton")
 	button.Text = ""
 	button.AutoButtonColor = false
@@ -45,26 +48,38 @@ local function tile(parent: Instance, text: string, top: Color3, bottom: Color3,
 		Widgets.pop(scale, 0.88)
 		action()
 	end)
+	return { button = button, label = label, icon = icon }
 end
 
-function MenuHud.new(root: Frame, touch: boolean, onUpgrades: () -> (), onAlbum: () -> ())
+function MenuHud.new(root: Frame, touch: boolean, onUpgrades: () -> (), onAlbum: () -> (), onBase: () -> ())
 	-- Sous les boutons de Roblox (en haut à gauche).
-	local buttons = Widgets.frame(root, UDim2.fromOffset(TILE, TILE * 2 + 10), UDim2.fromOffset(8, 62))
+	local buttons = Widgets.frame(root, UDim2.fromOffset(TILE, TILE * 3 + GAP * 2), UDim2.fromOffset(8, 62))
 	tile(buttons, "Améliorer", Color3.fromRGB(255, 205, 55), Color3.fromRGB(255, 110, 20), 0, "icone_fleche", "⬆", onUpgrades)
-	tile(buttons, "Album", Color3.fromRGB(95, 205, 255), Color3.fromRGB(30, 95, 235), TILE + 10, "icone_album", "📖", onAlbum)
+	tile(buttons, "Album", Color3.fromRGB(95, 205, 255), Color3.fromRGB(30, 95, 235), TILE + GAP, "icone_album", "📖", onAlbum)
+	local base = tile(buttons, "Ma base", Color3.fromRGB(150, 240, 110), Color3.fromRGB(30, 160, 80), (TILE + GAP) * 2, "manoir", "🏠", onBase)
+	base.button.Visible = false
+	-- Pastille : âmes à collecter.
+	local badge = Widgets.frame(base.button, UDim2.fromOffset(52, 20), UDim2.fromOffset(TILE - 32, -9), Theme.red)
+	Widgets.corner(badge, 10)
+	Widgets.stroke(badge, Theme.stroke, 2.5)
+	badge.ZIndex = 4
+	badge.Visible = false
+	local badgeText = Widgets.label(badge, { size = UDim2.new(1, -6, 1, -2), position = UDim2.fromOffset(3, 1), maxSize = 14, body = true })
+	local badgeScale = Widgets.scale(badge)
+	local wasInside = false
 
-	-- Chiffres sans panneau ; sur tactile, au-dessus du joystick.
-	local stats = Widgets.frame(root, UDim2.fromOffset(180, LINE * 3))
+	-- Chiffres sans panneau ; sur tactile, au-dessus du joystick et à droite des tuiles.
+	local stats = Widgets.frame(root, UDim2.fromOffset(if touch then 110 else 180, LINE * 3)) -- tactile : ne touche pas la cible au centre
 	stats.AnchorPoint = Vector2.new(0, 1)
 	local function place()
 		local gui = root:FindFirstAncestorOfClass("ScreenGui")
-		local small = gui ~= nil and math.min(gui.AbsoluteSize.X, gui.AbsoluteSize.Y) <= 500
-		stats.Position = UDim2.new(0, 8, 1, if not touch then -8 elseif small then -114 else -200)
+		-- Hauteur dans le repère de la racine (voir Screen).
+		local height = if gui then gui.AbsoluteSize.Y * root.Size.Y.Scale else 0
+		local small = height <= 500
+		stats.Position = UDim2.new(0, if touch then 94 else 8, 1, if not touch then -8 elseif small then -114 else -200)
 	end
-	local gui = root:FindFirstAncestorOfClass("ScreenGui")
-	if gui then
-		gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
-	end
+	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	root:GetPropertyChangedSignal("Size"):Connect(place)
 	place()
 
 	local function line(index: number, model: string, emoji: string, color: Color3): (Frame, TextLabel, UIScale)
@@ -91,6 +106,21 @@ function MenuHud.new(root: Frame, touch: boolean, onUpgrades: () -> (), onAlbum:
 				Widgets.pop(soulsScale, 1.25)
 			end
 			lastTotal = total
+		end,
+		-- `text` vide : pas de pastille.
+		setBase = function(owned: boolean, inside: boolean, text: string)
+			base.button.Visible = owned
+			if inside ~= wasInside then
+				wasInside = inside
+				base.label.Text = if inside then "Autel" else "Ma base"
+				base.icon.set(if inside then "fantome" else "manoir", if inside then "👻" else "🏠")
+			end
+			local shown = text ~= ""
+			if shown and not badge.Visible then
+				Widgets.pop(badgeScale, 1.6)
+			end
+			badge.Visible = shown
+			badgeText.Text = text
 		end,
 		setVisible = function(visible: boolean)
 			stats.Visible = visible

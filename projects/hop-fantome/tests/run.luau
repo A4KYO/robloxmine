@@ -211,6 +211,144 @@ test("SaveData avec des déchets", function()
 	eq(SaveData.sanitize(nil).souls, 0)
 end)
 
+local Base = load(replicated.Config.Base)
+local Plot = load(Logic.Plot)
+
+test("Bases : résidents, revenus et prix", function()
+	near(Base.income("souris:normal"), 2)
+	near(Base.income("dragon:cristal"), 2400)
+	eq(Base.income("licorne:normal"), 0)
+	eq(Base.income("souris"), 0)
+	local album = { ["souris:normal"] = 9, ["lapin:normal"] = 1, ["souris:dore"] = 1, ["dragon:normal"] = 1, ["ours:normal"] = 0, ["x:y"] = 3 }
+	eq(table.concat(Base.residents(album, 3), ","), "dragon:normal,souris:dore,lapin:normal")
+	eq(#Base.residents(album, 12), 4, "ni zéro ni inconnu")
+	eq(#Base.residents({}, 4), 0)
+	-- même revenu : ordre alphabétique stable
+	eq(table.concat(Base.residents({ ["souris:geant"] = 1, ["souris:dore"] = 1, ["souris:normal"] = 1 }, 2), ","), "souris:geant,souris:dore")
+	near(Base.rate({ "souris:normal", "lapin:normal" }), 4.4)
+	eq(Base.slotCost(4), 100)
+	eq(Base.slotCost(5), 200)
+	eq(Base.slotCost(11), 12800)
+	eq(Base.slotCost(12), nil)
+end)
+
+test("Bases : emplacements, socles et dalle", function()
+	local spots = {}
+	for index = 1, Base.COUNT do
+		local center = (Base.origin(index) * roblox.CFrame.new(0, 0, -Base.DEPTH / 2)).Position
+		assert(math.abs(center.X) + Base.DEPTH / 2 <= Zones.HALF_WIDTH, "hors du terrain")
+		assert(center.Z - Base.WIDTH / 2 >= -Zones.MANOR_DEPTH and center.Z + Base.WIDTH / 2 <= 0, "hors du manoir")
+		for _, other in spots do
+			assert(math.abs(other.X - center.X) >= Base.DEPTH or math.abs(other.Z - center.Z) >= Base.WIDTH, "bases superposées")
+		end
+		table.insert(spots, center)
+	end
+	local radius = 2.4
+	for slot = 1, Base.MAX_SLOTS do
+		local p = Base.pedestal(slot).Position
+		assert(math.abs(p.X) + radius <= Base.WIDTH / 2 and -p.Z - radius >= 0 and -p.Z + radius <= Base.DEPTH, "socle hors de la base")
+		assert((p - Vector3.new(0, 0, -Base.PAD_OFFSET)).Magnitude > radius + Base.PAD_RADIUS, "socle sur la dalle")
+		for other = 1, slot - 1 do
+			assert((p - Base.pedestal(other).Position).Magnitude > radius * 2, "socles superposés")
+		end
+	end
+	assert(Base.PAD_OFFSET - Base.PAD_RADIUS >= 0 and Base.PAD_RADIUS <= Base.WIDTH / 2, "dalle hors de la base")
+end)
+
+test("Bases : réserve, plafond hors ligne et dalle", function()
+	near(Plot.accrue(0, 6, 60), 6)
+	near(Plot.accrue(1.25, 6, 1), 1.35)
+	near(Plot.accrue(0, 6, 86400 * 30), 6 * Base.FILL_MINUTES, "hors ligne plafonné")
+	near(Plot.accrue(500, 6, 3600), 500, "réserve déjà gagnée gardée")
+	near(Plot.accrue(10, 6, -500), 10)
+	eq(Plot.accrue(0, 0, 9999), 0)
+	for index = 1, Base.COUNT do
+		local origin = Base.origin(index)
+		local pad = (origin * roblox.CFrame.new(0, Base.FLOOR_TOP, -Base.PAD_OFFSET)).Position
+		eq(Plot.onPad(index, pad), true)
+		eq(Plot.onPad(index % Base.COUNT + 1, pad), false, "dalle d'un voisin")
+		eq(Plot.onPad(index, pad + Vector3.new(0, 20, 0)), false)
+		eq(Plot.inside(index, pad), true)
+		eq(Plot.inside(index, Zones.SPAWN), false)
+		eq(Plot.onPad(index, (origin * roblox.CFrame.new(0, 0, 4)).Position), false, "l'arrivée ne collecte pas")
+	end
+	eq(Plot.firstFree({}), 1)
+	eq(Plot.firstFree({ [1] = true, [3] = true }), 2)
+	eq(Plot.firstFree({ 1, 2, 3, 4, 5, 6, 7, 8 }), nil)
+end)
+
+test("SaveData : bases, anciennes sauvegardes et déchets", function()
+	local now = os.time()
+	local old = SaveData.sanitize({ v = 1, souls = 50, album = { ["souris:normal"] = 1 } })
+	eq(old.souls, 50)
+	eq(old.slots, Base.START_SLOTS)
+	eq(old.basePot, 0)
+	assert(math.abs(old.baseAt - now) <= 1, "date par défaut")
+	local function with(slots, pot, at)
+		return SaveData.sanitize({ slots = slots, basePot = pot, baseAt = at })
+	end
+	eq(with(99, 0, 0).slots, Base.MAX_SLOTS)
+	eq(with(-4, 0, 0).slots, Base.START_SLOTS)
+	eq(with(6.9, 0, 0).slots, 6)
+	eq(with(0 / 0, 0, 0).slots, Base.START_SLOTS)
+	near(with(4, 12.75, 0).basePot, 12.75)
+	for _, bad in { -5, 0 / 0, "12", {}, -math.huge } do
+		eq(with(4, bad, 0).basePot, 0)
+	end
+	assert(with(4, math.huge, 0).basePot <= 1e6, "réserve non plafonnée")
+	for _, bad in { 0, -1, 0 / 0, math.huge, now + 1e6, "hier", {} } do
+		assert(math.abs(with(4, 0, bad).baseAt - now) <= 1, "date absurde acceptée")
+	end
+	eq(with(4, 0, now - 5000).baseAt, now - 5000)
+	local again = SaveData.sanitize(SaveData.serialize(with(7, 3.5, now - 60)))
+	eq(again.slots, 7)
+	near(again.basePot, 3.5)
+	eq(again.baseAt, now - 60)
+end)
+
+test("Bases construites : repères, passage libre et voisinage", function()
+	load(replicated.Shared.MeshModels).setSource({}, nil) -- formes simples
+	local world = load(server.Game.BaseWorld).build()
+	eq(#world:GetChildren(), Base.COUNT)
+	-- x0, x1, z0, z1 : manoir, tombes, clôtures, arche
+	local taken = { { -35, 35, -76, -56 }, { 37, 43, -50, -30 }, { -43, -37, -50, -30 }, { 23, 41, -21, -19 }, { -41, -23, -21, -19 }, { -32, 32, -1, 3 } }
+	for index = 1, Base.COUNT do
+		local folder = world:FindFirstChild("Base_" .. index)
+		local origin = Base.origin(index)
+		local parts = folder:GetChildren()
+		assert(#parts <= 90, "trop de pièces : " .. #parts)
+		for slot = 1, Base.MAX_SLOTS do
+			local top = folder:FindFirstChild("Socle_" .. slot)
+			near(top.CFrame.Y + top.Size.X / 2, Base.PEDESTAL_TOP)
+			local spot = (origin * Base.pedestal(slot)).Position
+			near((Vector3.new(top.CFrame.X, 0, top.CFrame.Z) - spot).Magnitude, 0)
+		end
+		local sign = folder:FindFirstChild("Pancarte")
+		assert(sign.CFrame.LookVector:Dot(origin.LookVector) < -0.99, "pancarte à l'envers")
+		assert(folder:FindFirstChild("Collecte"))
+		for _, part in parts do
+			local half = part.Size / 2
+			local function reach(axis)
+				local cf = part.CFrame
+				return math.abs(cf.RightVector:Dot(axis)) * half.X + math.abs(cf.UpVector:Dot(axis)) * half.Y + math.abs(cf.LookVector:Dot(axis)) * half.Z
+			end
+			local p = part.CFrame.Position
+			local rx, ry, rz = reach(Vector3.xAxis), reach(Vector3.yAxis), reach(Vector3.zAxis)
+			assert(math.abs(p.X) + rx < Zones.HALF_WIDTH, "derrière le mur du terrain : " .. part.Name)
+			local row = origin.Position.Z
+			assert(math.abs(p.Z - row) + rz <= 10, "déborde chez le voisin : " .. part.Name)
+			for _, zone in taken do
+				assert(p.X + rx < zone[1] or p.X - rx > zone[2] or p.Z + rz < zone[3] or p.Z - rz > zone[4], "chevauche le décor : " .. part.Name)
+			end
+			-- passage de 5 studs de large et 8 de haut, de l'entrée au dernier socle
+			local depth = math.abs(p.X) - Base.ENTRANCE
+			if part.CanCollide and math.abs(p.Z - row) - rz < 2.5 and depth - rx < 41 and p.Y - ry < 8 then
+				assert(p.Y + ry <= Base.FLOOR_TOP + 0.3, "passage bouché : " .. part.Name)
+			end
+		end
+	end
+end)
+
 local function obstaclesList(spots)
 	local list = {}
 	for _, spot in spots do

@@ -64,6 +64,10 @@ function Popups.new(root: Frame)
 	end
 
 	return {
+		-- Réserve de ma base vidée.
+		collected = function(amount: number)
+			show(`+{Format.number(amount)} âmes`, Theme.cyan, "fantome", "👻")
+		end,
 		result = function(result: Types.ShotResult)
 			local gain = if result.gain then `+{Format.number(result.gain)}` else ""
 			if result.result == "rate" then
