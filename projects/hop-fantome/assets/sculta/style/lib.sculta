@@ -1,0 +1,5 @@
+# Cages : coupes octogonales. HZ = le long de Y (t = -y), VT = le long de Z.
+def OC(w, a, b) = [(0.42*w, a), (w, a*0.62+b*0.38), (0.88*w, a*0.25+b*0.75), (0.4*w, b), (-0.4*w, b), (-0.88*w, a*0.25+b*0.75), (-w, a*0.62+b*0.38), (-0.42*w, a)]
+def OV(x, y, w, d) = [(x+0.45*w, y+d), (x+w, y+0.4*d), (x+w, y-0.4*d), (x+0.45*w, y-d), (x-0.45*w, y-d), (x-w, y-0.4*d), (x-w, y+0.4*d), (x-0.45*w, y+d)]
+def HZ(s) = loft([(q[0], OC(q[1], q[2], q[3])) for q in s]) | rot(90, 0, 0)
+def VT(s) = loft([(q[0], OV(q[1], q[2], q[3], q[4])) for q in s])

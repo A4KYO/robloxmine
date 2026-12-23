@@ -325,6 +325,11 @@ local function dressing(spots: { Layout.Spot }, first: number, last: number)
 		local center = last + (high.Z - low.Z) / 2 + 12
 		Decor.slab("Sol_fond", Vector3.new(WIDTH, 4, (center - last) * 2), CFrame.new(0, -2, center + 1), rgb(75, 60, 70))
 		Decor.place("volcan", at(0, 0, center), Vector3.one, { shadow = true })
+	else
+		-- Sans maillage : une dalle de sol et un pan de roche ferment la vue (le mur invisible retient déjà).
+		local rock = rgb(75, 60, 70)
+		Decor.slab("Sol_fond", Vector3.new(WIDTH, 4, 16), CFrame.new(0, -2, last + 8), rock)
+		Decor.slab("Paroi_fond", Vector3.new(WIDTH, 60, 4), CFrame.new(0, 28, last + 18), rock)
 	end
 	for _, cloud in Dressing.clouds(random, first, last) do
 		Decor.place("nuage", at(cloud.x, cloud.y, cloud.z, cloud.yaw), Vector3.one * cloud.scale)

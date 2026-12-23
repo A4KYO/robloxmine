@@ -36,7 +36,7 @@ function RunHud.new(root: Frame, player: Player)
 	local seconds = Widgets.label(card, { size = UDim2.new(0, 52, 1, -4), position = UDim2.new(1, -56, 0, 2), maxSize = 20, alignX = Enum.TextXAlignment.Right })
 	-- Pouvoir du corps, affiché quelques secondes à chaque changement.
 	local power = Widgets.label(holder, {
-		size = UDim2.fromOffset(360, 22), position = UDim2.new(0.5, -180, 1, -138), maxSize = 17, color = Theme.gold,
+		size = UDim2.fromOffset(290, 36), position = UDim2.new(0.5, -145, 1, -150), -- deux lignes au besoin maxSize = 17, color = Theme.gold,
 	})
 	power.Visible = false
 	local powerToken = 0

@@ -14,9 +14,11 @@ local Window = require(script.Parent.Window)
 
 local Album = {}
 
+local BUILDS_PER_FRAME = 4 -- vignettes 3D construites par image
+
 local NAMES: { [string]: string } = { normal = "Normal", dore = "En or", geant = "XXL", cristal = "Cristal" }
 
-type Cell = { frame: Frame, label: TextLabel, variant: string, species: string, icon: Icon3D.Icon?, badge: Icon3D.Icon? }
+type Cell = { frame: Frame, label: TextLabel, variant: string, species: string, icon: Icon3D.Icon?, badge: TextLabel, queued: boolean }
 
 function Album.new(window: Window.Window)
 	local cells: { [string]: Cell } = {}
@@ -48,8 +50,48 @@ function Album.new(window: Window.Window)
 			Widgets.gloss(cell)
 			local label = Widgets.label(cell, { size = UDim2.fromScale(1, 1), maxSize = 20 })
 			label.ZIndex = 2
-			cells[`{species.id}:{variant.id}`] = { frame = cell, label = label, variant = variant.id, species = species.id }
+			-- Marque de variante en texte : pas de vignette 3D.
+			local badge = Widgets.label(cell, { text = Icons.marks[variant.id], size = UDim2.fromOffset(14, 14), position = UDim2.fromOffset(2, 2), maxSize = 14, color = Icons.variants[variant.id] })
+			badge.ZIndex = 2
+			badge.Visible = false
+			cells[`{species.id}:{variant.id}`] = { frame = cell, label = label, badge = badge, variant = variant.id, species = species.id, queued = false }
 		end
+	end
+
+	-- File de construction : quelques vignettes par image, pour ne pas figer le jeu.
+	local queue: { () -> () } = {}
+	local pumping = false
+	local opened = false
+	local function pump()
+		if pumping then
+			return
+		end
+		pumping = true
+		task.spawn(function()
+			while #queue > 0 do
+				for _ = 1, math.min(BUILDS_PER_FRAME, #queue) do
+					local build = table.remove(queue, 1) :: () -> ()
+					build()
+				end
+				task.wait()
+			end
+			pumping = false
+		end)
+	end
+
+	local function paint(cell: Cell, owned: boolean)
+		local icon = cell.icon
+		if icon then
+			icon.setVisible(owned)
+		end
+		cell.badge.Visible = owned
+		-- Le « ? » et le « ✓ » doublent la couleur : l'état ne repose pas sur elle seule.
+		local corner = owned and icon ~= nil
+		cell.label.Text = if owned then "✓" else "?"
+		cell.label.Position = if corner then UDim2.new(1, -18, 1, -18) else UDim2.new()
+		cell.label.Size = if corner then UDim2.fromOffset(16, 16) else UDim2.fromScale(1, 1)
+		cell.label.TextColor3 = if owned then Icons.variants[cell.variant] else Theme.text
+		cell.frame.BackgroundColor3 = if owned then Theme.violet else Theme.card
 	end
 
 	local function apply()
@@ -64,55 +106,38 @@ function Album.new(window: Window.Window)
 			if owned then
 				found += 1
 			end
-			local icon, badge = cell.icon, cell.badge
-			if icon then
-				icon.setSilhouette(not owned)
+			paint(cell, owned)
+			-- Vignette 3D seulement pour les cases trouvées.
+			if owned and opened and not cell.queued then
+				cell.queued = true
+				table.insert(queue, function()
+					cell.icon = Icon3D.new(cell.frame, cell.species, {
+						size = UDim2.fromOffset(38, 38), position = UDim2.fromScale(0.5, 0.5), anchor = Vector2.new(0.5, 0.5),
+						emoji = Icons.species[cell.species], tint = cell.variant,
+					})
+					paint(cell, true)
+				end)
 			end
-			if badge then
-				badge.setVisible(owned)
-			end
-			-- Le « ? » et le « ✓ » doublent la couleur : l'état ne repose pas sur elle seule.
-			if icon and icon.isMesh() then
-				cell.label.Text = if owned then "✓" else "?"
-				cell.label.Position = if owned then UDim2.new(1, -18, 1, -18) else UDim2.new()
-				cell.label.Size = if owned then UDim2.fromOffset(16, 16) else UDim2.fromScale(1, 1)
-			elseif icon then
-				cell.label.Text = if owned then "✓" else ""
-				cell.label.Position = UDim2.new(1, -18, 1, -18)
-				cell.label.Size = UDim2.fromOffset(16, 16)
-			else
-				cell.label.Text = if owned then "✓" else "?"
-			end
-			cell.label.TextColor3 = if owned then Icons.variants[cell.variant] else Theme.text
-			cell.frame.BackgroundColor3 = if owned then Theme.violet else Theme.card
 		end
+		pump()
 		local bonus = math.floor((state.albumBonus - 1) * 100 + 0.5)
 		window.subtitle.Text = `{found}/{total} trouvés · Bonus d'âmes : +{bonus} %`
 	end
 
 	window.onFirstOpen(function()
+		opened = true
 		for id, frame in headers do
-			local model = Icons.markModels[id]
-			if model then
-				Icon3D.new(frame, model, { size = UDim2.fromOffset(20, 20), position = UDim2.fromOffset(0, 1), emoji = Icons.marks[id] })
+			if Icons.markModels[id] then
+				Widgets.label(frame, { text = Icons.marks[id], size = UDim2.fromOffset(20, 20), position = UDim2.fromOffset(0, 1), maxSize = 16, color = Icons.variants[id] })
 			end
 		end
-		for id, line in heads do
-			Icon3D.new(line, id, { size = UDim2.fromOffset(40, 40), position = UDim2.fromOffset(0, 1), emoji = Icons.species[id] })
-		end
-		for _, cell in cells do
-			cell.icon = Icon3D.new(cell.frame, cell.species, {
-				size = UDim2.fromOffset(38, 38), position = UDim2.fromScale(0.5, 0.5), anchor = Vector2.new(0.5, 0.5),
-				emoji = Icons.species[cell.species], tint = cell.variant, silhouette = true, unknown = "?",
-			})
-			local model = Icons.markModels[cell.variant]
-			if model then
-				local badge = Icon3D.new(cell.frame, model, { size = UDim2.fromOffset(16, 16), position = UDim2.fromOffset(2, 2), emoji = Icons.marks[cell.variant] })
-				badge.setVisible(false)
-				cell.badge = badge
-			end
+		for _, species in Animals.List do
+			table.insert(queue, function()
+				Icon3D.new(heads[species.id], species.id, { size = UDim2.fromOffset(40, 40), position = UDim2.fromOffset(0, 1), emoji = Icons.species[species.id] })
+			end)
 		end
 		apply()
+		pump() -- les têtes, même si l'état n'est pas encore arrivé
 	end)
 
 	return {

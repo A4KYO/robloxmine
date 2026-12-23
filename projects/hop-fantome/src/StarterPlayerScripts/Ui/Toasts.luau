@@ -1,5 +1,5 @@
 --!strict
--- Messages courts sous le bandeau du haut. Ils ne bloquent aucun clic.
+-- Messages courts sous le bandeau du haut (à droite pendant une série). Ils ne bloquent aucun clic.
 
 local Icon3D = require(script.Parent.Icon3D)
 local Theme = require(script.Parent.Theme)
@@ -38,6 +38,11 @@ function Toasts.new(root: Frame)
 	end
 
 	return {
+		-- En série, le centre est pris par les popups : les messages passent à droite, au-dessus du bouton de tir.
+		setInRun = function(inRun: boolean)
+			list.Size = UDim2.fromOffset(if inRun then 220 else 290, 84)
+			list.Position = if inRun then UDim2.new(1, -228, 0, 190) else UDim2.new(0.5, -145, 0, 76)
+		end,
 		-- Petit écran : un seul message à la fois, pour laisser le centre libre.
 		setCompact = function(compact: boolean)
 			most = if compact then 1 else MAX_VISIBLE

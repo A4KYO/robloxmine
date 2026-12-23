@@ -113,6 +113,7 @@ function refreshRun()
 	local species = Animals.ById[bodyId]
 	local chain = player:GetAttribute("Chain")
 	runHud.refresh()
+	toasts.setInRun(inRun)
 	menu.setVisible(not inRun)
 	ladder.setTier(if species then species.tier else 0)
 	ladder.setVisible(not panelOpen)

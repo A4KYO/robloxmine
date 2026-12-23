@@ -35,6 +35,7 @@ function Upgrades.new(window: Window.Window, buy: (Types.UpgradeId) -> (boolean,
 	local state: Types.PlayerState? = nil
 	local pending: string? = nil
 	local rows = {}
+	local prices: { Icon3D.Icon } = {} -- vignettes créées à la première ouverture
 	local refresh: () -> ()
 
 	for index, upgrade in Balance.Upgrades do
@@ -42,8 +43,6 @@ function Upgrades.new(window: Window.Window, buy: (Types.UpgradeId) -> (boolean,
 		row.LayoutOrder = index
 		Widgets.gloss(row)
 		Widgets.stroke(row, Theme.violet, 2)
-		local look = Icons.upgrades[upgrade.id]
-		Icon3D.new(row, look.model, { size = UDim2.fromOffset(48, 48), position = UDim2.fromOffset(5, 9), emoji = look.emoji })
 		local function line(y: number, height: number, size: number, color: Color3?): TextLabel
 			return Widgets.label(row, { size = UDim2.new(1, -174, 0, height), position = UDim2.fromOffset(58, y), maxSize = size, color = color, alignX = Enum.TextXAlignment.Left })
 		end
@@ -68,14 +67,13 @@ function Upgrades.new(window: Window.Window, buy: (Types.UpgradeId) -> (boolean,
 				refresh()
 			end)
 		end)
-		local price = Icon3D.new(button.face, "fantome", { size = UDim2.fromOffset(24, 24), position = UDim2.new(0, 3, 0.5, -12), emoji = "👻" })
-		rows[index] = { upgrade = upgrade, title = title, next = next, button = button, price = price }
+		rows[index] = { upgrade = upgrade, title = title, next = next, button = button, frame = row }
 	end
 
 	function refresh()
 		local souls = if state then state.souls else 0
 		window.subtitle.Text = `Tu as {Format.number(souls)} âmes`
-		for _, row in rows do
+		for index, row in rows do
 			local upgrade = row.upgrade
 			local level = if state then state.upgrades[upgrade.id] or 0 else 0
 			row.title.Text = `{upgrade.name}  ·  Niv. {level}/{upgrade.max}`
@@ -91,14 +89,26 @@ function Upgrades.new(window: Window.Window, buy: (Types.UpgradeId) -> (boolean,
 				row.button.setText(Format.number(cost))
 			end
 			-- Cadenas : pas assez d'âmes.
-			row.price.set(if short then "icone_cadenas" else "fantome", if short then "🔒" else "👻")
-			row.price.setVisible(priced)
+			local price = prices[index]
+			if price then
+				price.set(if short then "icone_cadenas" else "fantome", if short then "🔒" else "👻")
+				price.setVisible(priced)
+			end
 			row.button.label.Position = UDim2.fromOffset(if priced then 28 else 5, 3)
 			row.button.label.Size = UDim2.new(1, if priced then -31 else -10, 1, -6)
 			row.button.setEnabled(state ~= nil and pending == nil and cost ~= nil and souls >= cost)
 		end
 	end
 	refresh()
+
+	window.onFirstOpen(function()
+		for index, row in rows do
+			local look = Icons.upgrades[row.upgrade.id]
+			Icon3D.new(row.frame, look.model, { size = UDim2.fromOffset(48, 48), position = UDim2.fromOffset(5, 9), emoji = look.emoji })
+			prices[index] = Icon3D.new(row.button.face, "fantome", { size = UDim2.fromOffset(24, 24), position = UDim2.new(0, 3, 0.5, -12), emoji = "👻" })
+		end
+		refresh()
+	end)
 
 	return {
 		setState = function(value: Types.PlayerState)

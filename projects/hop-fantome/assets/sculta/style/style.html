@@ -1,0 +1,16 @@
+<!doctype html><meta charset=utf8><style>body{margin:0;overflow:hidden}</style><script type=importmap>{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+<script type=module>
+import * as T from 'three';import{GLTFLoader}from'./node_modules/three/examples/jsm/loaders/GLTFLoader.js';
+const q=new URLSearchParams(location.search),mode=q.get('m'),W=innerWidth,H=innerHeight,list=(q.get('l')||'renard,fantome').split(',');
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);r.setPixelRatio(devicePixelRatio);document.body.append(r.domElement);r.shadowMap.enabled=true;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.15;
+const S=new T.Scene();S.background=new T.Color(0x2b2f55);S.fog=new T.Fog(0x2b2f55,6,13);
+S.add(new T.HemisphereLight(0xb9c4ff,0x3b3560,1.5));
+const k=new T.DirectionalLight(0xffe2bd,3.6);k.position.set(-2.5,4,3.5);k.castShadow=true;k.shadow.mapSize.set(2048,2048);k.shadow.radius=4;k.shadow.normalBias=.01;Object.assign(k.shadow.camera,{left:-3,right:3,top:3,bottom:-3});S.add(k);
+const b=new T.DirectionalLight(0x7f9bff,3.2);b.position.set(3,2.5,-4);S.add(b);
+const f=new T.Mesh(new T.CircleGeometry(30,64),new T.MeshStandardMaterial({color:0x4a4f86,roughness:1}));f.rotation.x=-Math.PI/2;f.receiveShadow=true;S.add(f);
+let x=-(list.length-1)*.62;
+for(const n of list){const g=(await new GLTFLoader().loadAsync(n+'-'+mode+'.glb')).scene;g.traverse(o=>{if(!o.isMesh)return;const m=o.name.split('__')[2];o.castShadow=o.receiveShadow=true;const c=o.material.color;o.material=new T.MeshStandardMaterial({color:c,roughness:.62,flatShading:mode=='flat'});
+ if(m=='lueur'){o.material.emissive=c;o.material.emissiveIntensity=1.6}});
+ g.position.set(x,n=='fantome'?.14:0,0);g.rotation.y=n=='fantome'?-.35:.62;S.add(g);if(n=='fantome'){const l=new T.PointLight(0x78ffd2,.35,1.8);l.position.set(x-.2,.75,.6);S.add(l)}x+=1.24}
+const c=new T.PerspectiveCamera(26,W/H,.1,50);c.position.set(0,1.15,+(q.get('d')||4.2));c.lookAt(0,.55,0);r.render(S,c);window.done=1;
+</script>

@@ -170,3 +170,10 @@ Les MeshPart doivent garder leurs noms `modele__os__matiere` (n'importe quelle p
 - `build.py` sur les 13 : toutes « ok », chacune sous 1 200 triangles (maximum : cadenas, 1 188). Aperçus dans `assets/sculta/apercus/`.
 - Flèche, cœur, étoile, éclair et trèfle sont des `loft` à coordonnées écrites en dur (bords ronds calculés hors Sculta) : `bevel` était écrasé sur ces contours.
 - À faire : `--tout` non lancé (GLB et `Models.luau` à régénérer) ; rendu en ViewportFrame non vérifié dans Roblox.
+
+## tech-developer (2026-12-23) : correctifs QA performance et mise en page
+- Album : vignettes 3D construites par lots de 4 par image, seulement pour les têtes d'espèce et les cases trouvées ; « ? » en texte sinon ; marques de variante en texte.
+- Échelle des rangs : emojis partout, têtes 3D pour le rang actuel et le suivant (mises en cache), cadenas en emoji. Améliorations : icônes créées à la première ouverture.
+- Popups : icône sous le texte. Messages : à droite (y = 190) pendant une série. Texte de pouvoir : 290 x 36, deux lignes.
+- Décor : sans maillage `volcan`, dalle et paroi au fond (le mur invisible retenait déjà les joueurs ; seul le visuel manquait).
+- À vérifier dans Studio (non testé) : ouverture de l'album sur téléphone, chevauchements à 844x390 et 667x375, lisibilité du pouvoir du dragon.

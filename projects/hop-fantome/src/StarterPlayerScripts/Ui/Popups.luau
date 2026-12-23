@@ -23,8 +23,8 @@ end
 
 function Popups.new(root: Frame)
 	local live: TextLabel? = nil
-	-- Une seule icône réutilisée au-dessus du texte.
-	local icon = Icon3D.new(root, "fantome", { size = UDim2.fromOffset(56, 56), anchor = Vector2.new(0.5, 1), emoji = "👻" })
+	-- Une seule icône réutilisée sous le texte, pour ne pas monter sur le bandeau du haut.
+	local icon = Icon3D.new(root, "fantome", { size = UDim2.fromOffset(44, 44), anchor = Vector2.new(0.5, 0), emoji = "👻" })
 	icon.setVisible(false)
 
 	local function show(text: string, color: Color3, model: string?, emoji: string?)
@@ -40,18 +40,18 @@ function Popups.new(root: Frame)
 		if model then
 			icon.set(model, emoji)
 			icon.fade(nil)
-			icon.instance.Position = UDim2.new(0.5, 0, 0.3, -28)
+			icon.instance.Position = UDim2.new(0.5, 0, 0.3, 32)
 		end
 		Widgets.pop(Widgets.scale(label), 1.6)
 		local info = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.8)
-		TweenService:Create(label, info, { Position = UDim2.fromScale(0.5, 0.22), TextTransparency = 1 }):Play()
+		TweenService:Create(label, info, { Position = UDim2.fromScale(0.5, 0.26), TextTransparency = 1 }):Play()
 		local outline = label:FindFirstChildOfClass("UIStroke")
 		if outline then
 			TweenService:Create(outline, info, { Transparency = 1 }):Play()
 		end
 		if model then
 			icon.fade(info)
-			TweenService:Create(icon.instance, info, { Position = UDim2.new(0.5, 0, 0.22, -28) }):Play()
+			TweenService:Create(icon.instance, info, { Position = UDim2.new(0.5, 0, 0.26, 32) }):Play()
 		end
 		task.delay(1.2, function()
 			if live == label then

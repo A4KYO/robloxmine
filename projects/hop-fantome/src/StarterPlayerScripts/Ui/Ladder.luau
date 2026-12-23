@@ -1,5 +1,5 @@
 --!strict
--- Échelle des 7 rangs, à gauche : rang actuel (▶), rang suivant accessible (✓), rangs bloqués (cadenas, silhouettes).
+-- Échelle des 7 rangs, à gauche : rang actuel (▶), rang suivant accessible (✓), rangs bloqués (cadenas, emojis estompés).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -18,8 +18,10 @@ function Ladder.new(root: Frame)
 	local holder = Widgets.frame(root, UDim2.fromOffset(72, TIERS * ROW), UDim2.fromOffset(6, 114))
 	local rows: { Frame } = {}
 	local labels: { TextLabel } = {}
-	local locks: { Icon3D.Icon } = {}
-	local heads: { { Icon3D.Icon } } = {}
+	local locks: { TextLabel } = {}
+	-- Emoji partout ; la tête 3D n'est créée que pour le rang actuel et le suivant.
+	type Head = { id: string, emoji: TextLabel, icon: Icon3D.Icon? }
+	local heads: { { Head } } = {}
 	-- Le rang 7 (dragon) est en haut.
 	for tier = 1, TIERS do
 		local row = Widgets.frame(holder, UDim2.new(1, 0, 0, ROW - 2), UDim2.fromOffset(0, (TIERS - tier) * ROW), Theme.panel)
@@ -27,12 +29,12 @@ function Ladder.new(root: Frame)
 		Widgets.gloss(row, 8)
 		rows[tier] = row
 		labels[tier] = Widgets.label(row, { maxSize = 13, size = UDim2.new(0, 22, 1, 0) })
-		locks[tier] = Icon3D.new(row, "icone_cadenas", { size = UDim2.fromOffset(13, 16), position = UDim2.fromOffset(1, 2), emoji = "🔒" })
+		locks[tier] = Widgets.label(row, { text = "🔒", size = UDim2.fromOffset(13, 16), position = UDim2.fromOffset(1, 2), maxSize = 13 })
 		heads[tier] = {}
 	end
 	for _, species in Animals.List do
-		local list = heads[species.tier]
-		table.insert(list, Icon3D.new(rows[species.tier], species.id, { size = UDim2.fromOffset(20, 20), emoji = Icons.species[species.id] }))
+		local emoji = Widgets.label(rows[species.tier], { text = Icons.species[species.id], size = UDim2.fromOffset(20, 20), maxSize = 16 })
+		table.insert(heads[species.tier], { id = species.id, emoji = emoji })
 	end
 
 	local tierNow, compact = 0, false
@@ -46,10 +48,22 @@ function Ladder.new(root: Frame)
 			labels[tier].Text = `{mark}{tier}`
 			labels[tier].Position = UDim2.fromOffset(if locked then 12 else 1, 0)
 			labels[tier].Size = UDim2.new(0, if locked then 11 else 22, 1, 0)
-			locks[tier].setVisible(locked)
+			locks[tier].Visible = locked
+			local near = tier == tierNow or tier == tierNow + 1
 			for index, head in heads[tier] do
-				head.instance.Position = UDim2.fromOffset(23 + (index - 1) * step, 0)
-				head.setSilhouette(locked)
+				local position = UDim2.fromOffset(23 + (index - 1) * step, 0)
+				local icon = head.icon
+				if near and not icon then
+					icon = Icon3D.new(rows[tier], head.id, { size = UDim2.fromOffset(20, 20), emoji = Icons.species[head.id] })
+					head.icon = icon
+				end
+				if icon then
+					icon.instance.Position = position
+					icon.setVisible(near)
+				end
+				head.emoji.Position = position
+				head.emoji.Visible = not near
+				head.emoji.TextTransparency = if locked then 0.5 else 0
 			end
 			rows[tier].BackgroundColor3 = if tier == tierNow
 				then Theme.violet
