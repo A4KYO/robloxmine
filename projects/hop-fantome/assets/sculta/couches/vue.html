@@ -1,0 +1,17 @@
+<!doctype html><meta charset=utf8><style>body{margin:0;overflow:hidden}</style><script type=importmap>{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+<script type=module>
+import * as T from 'three';
+const q=new URLSearchParams(location.search),W=innerWidth,H=innerHeight,L=q.get('l').split(','),ry=+(q.get('r')||.5);
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);r.setPixelRatio(devicePixelRatio);document.body.append(r.domElement);r.shadowMap.enabled=true;
+const S=new T.Scene();S.background=new T.Color(0x9fd8ff);S.fog=new T.Fog(0xbfe6ff,7,20);
+S.add(new T.HemisphereLight(0xffffff,0xa8c890,2.1));const k=new T.DirectionalLight(0xfff4e0,2.6);k.position.set(-2.2,4,3);k.castShadow=true;k.shadow.mapSize.set(2048,2048);k.shadow.normalBias=.012;k.shadow.radius=3;Object.assign(k.shadow.camera,{left:-3,right:3,top:3,bottom:-3});S.add(k);
+// sol : damier vert à tenons, comme la référence
+const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');for(let i=0;i<2;i++)for(let j=0;j<2;j++){g.fillStyle=(i+j)%2?'#6fdc3c':'#5cc92f';g.fillRect(i*256,j*256,256,256);for(let a=0;a<2;a++)for(let b=0;b<2;b++){const x=i*256+a*128+40,y=j*256+b*128+40;g.fillStyle='rgba(0,60,0,.2)';g.beginPath();g.roundRect(x+3,y+4,48,48,8);g.fill();g.fillStyle=(i+j)%2?'#7be648':'#68d43a';g.beginPath();g.roundRect(x,y,48,48,8);g.fill()}}
+const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(22,22);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;const f=new T.Mesh(new T.PlaneGeometry(40,40),new T.MeshStandardMaterial({map:t,roughness:.9}));f.rotation.x=-Math.PI/2;f.receiveShadow=true;S.add(f);
+let x=-(L.length-1)*.68;for(const n of L){const G=new T.Group();for(const m of await(await fetch(n+'.json')).json()){const e=new T.BufferGeometry(),F=a=>{const o=new Float32Array(a.length);for(let i=0;i<a.length;i+=3){o[i]=a[i];o[i+1]=a[i+2];o[i+2]=-a[i+1]}return o};
+ e.setAttribute('position',new T.BufferAttribute(F(m.p),3));e.setAttribute('normal',new T.BufferAttribute(F(m.n),3));const C=new Float32Array(m.c.length),K=new T.Color();for(let i=0;i<C.length;i+=3){K.setRGB(m.c[i]/255,m.c[i+1]/255,m.c[i+2]/255,T.SRGBColorSpace);C.set([K.r,K.g,K.b],i)}e.setAttribute('color',new T.BufferAttribute(C,3));e.setIndex(m.i);
+ const o=new T.Mesh(e,m.g?new T.MeshBasicMaterial({vertexColors:true}):new T.MeshStandardMaterial({vertexColors:true,roughness:.55}));o.castShadow=o.receiveShadow=!m.g;G.add(o);
+ const h=new T.ShaderMaterial({side:T.BackSide,vertexShader:'void main(){vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);vec3 n=normalMatrix*normal;p.xy+=normalize(n.xy+1e-5)*.0055*p.w*vec2(.62,1.);p.z+=.012*p.w;gl_Position=p;}',fragmentShader:'void main(){gl_FragColor=vec4(.05,.02,.08,1.);}'});if(!m.g)G.add(new T.Mesh(e,h))}
+ G.position.set(x,n=='fantome'?.16:0,0);G.rotation.y=ry*(x>0?-1:1);S.add(G);x+=1.36}
+const cam=new T.PerspectiveCamera(26,W/H,.1,60);cam.position.set(0,1.25,+(q.get('d')||4.3));cam.lookAt(0,.56,0);r.render(S,cam);window.done=1;
+</script>
