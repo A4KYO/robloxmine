@@ -14,7 +14,7 @@ local player = Players.LocalPlayer
 local LIMIT = Abyss.Radius - 2
 local TOP = 27 -- sous le plafond
 local BOSS_ZOOM = 27
-local STEEPEST = math.rad(-55) -- plus plongeant, le personnage se cache lui-même
+local STEEPEST = math.rad(-66) -- plus plongeant, le personnage se cache lui-même
 local STEP = "GouffreCamera"
 
 local CaveCamera = {}
@@ -23,6 +23,7 @@ local center: Vector3? = nil
 local savedZoom: { min: number, distance: number }? = nil
 local raw: CFrame? = nil -- caméra de Roblox avant correction
 local written = CFrame.identity
+local usual = 13 -- distance choisie par le joueur, hors boss
 
 -- Recule de `eye` vers `focus` jusqu'à rentrer dans le cylindre de la salle.
 function CaveCamera.clamp(focus: Vector3, eye: Vector3, middle: Vector3): Vector3
@@ -69,6 +70,9 @@ local function step()
 		end
 	end
 	local eye = camera.CFrame.Position
+	if not savedZoom then
+		usual = (eye - focus).Magnitude
+	end
 	local inside = CaveCamera.clamp(focus, eye, middle)
 	local lost = (inside - eye).Magnitude
 	if lost > 0.05 then
@@ -90,9 +94,8 @@ function CaveCamera.enter(middle: Vector3, boss: boolean)
 	end
 	center = middle
 	if boss and not savedZoom then
-		local camera = Workspace.CurrentCamera
-		local distance = if camera then ((raw or camera.CFrame).Position - camera.Focus.Position).Magnitude else 13
-		savedZoom = { min = player.CameraMinZoomDistance, distance = distance }
+		-- Mesurée à l'image précédente : la téléportation fausse celle du moment.
+		savedZoom = { min = player.CameraMinZoomDistance, distance = usual }
 		player.CameraMinZoomDistance = math.min(BOSS_ZOOM, player.CameraMaxZoomDistance)
 	elseif not boss then
 		CaveCamera.unzoom()
