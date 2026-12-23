@@ -198,5 +198,5 @@ Les MeshPart doivent garder leurs noms `modele__os__matiere` (n'importe quelle p
 ## 23 décembre 2026 : tests de la v2 dans Studio
 - Import vérifié : 197 maillages, couleurs par sommet conservées, aucune rotation à l'import (`MeshModels.IMPORT = identity`).
 - Tir maintenu : ne part que sur une proie possible, assez proche et dégagée ; 0,35 s d'attente à l'arrivée dans un corps.
-- Tactile : caméra « Classic » imposée dans `Play/Camera` (la « suiveuse » se retournait vers le manoir).
+- Tactile : caméra « Classic » imposée par `StarterPlayer.DevTouchCameraMovementMode` dans `default.project.json`, interdit depuis un LocalScript (la « suiveuse » se retournait vers le manoir).
 - Non testé : vrai téléphone, plusieurs joueurs, sauvegarde.
