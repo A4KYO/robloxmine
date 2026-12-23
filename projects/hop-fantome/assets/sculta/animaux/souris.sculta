@@ -1,0 +1,52 @@
+#os body 0 0.1 0.3
+#os head 0 -0.12 0.42
+#os tail 0 0.42 0.24
+#os legFL 0.19 -0.1 0.19
+#os legFR -0.19 -0.1 0.19
+#os legBL 0.19 0.3 0.19
+#os legBR -0.19 0.3 0.19
+
+# yeux : s = côté (1 = +X), centre (s*x, y, z), diamètres w x h, r = lacet ; reflets du même côté
+def _E(x,y,z,a,b,c,n=16,m=8) = sphere(0.5, segs=n, rings=m) | scale(a,b,c) | move(x,y,z)
+def _oe(s,x,y,z,w,h,r) = _E(0,0,0, w, w*0.6, h) | rot(0,0,s*r) | move(s*x,y,z)
+def _pu(s,x,y,z,w,h,r) = _E(-s*0.06*w, -0.216*w, -0.02*h, 0.66*w, 0.28*w, 0.68*h, 14, 7) | rot(0,0,s*r) | move(s*x,y,z)
+def _g1(s,x,y,z,w,h,r) = _E(-s*0.06*w+0.14*w, -0.33*w, 0.16*h, 0.22*w, 0.12*w, 0.22*w, 8, 5) | rot(0,0,s*r) | move(s*x,y,z)
+def _g2(s,x,y,z,w,h,r) = _E(-s*0.06*w-0.12*w, -0.335*w, -0.17*h, 0.11*w, 0.08*w, 0.11*w, 6, 4) | rot(0,0,s*r) | move(s*x,y,z)
+# patte d'un bloc (cuisse xt,yt,zt -> pied xf,yf posé à z=0), rayons r, rf, patte pw x pl x ph ; _patteo : avec orteils
+def _jambe(xt,yt,zt,xf,yf,r,rf,ph) = T([(xt,yt,zt),(xt*0.45+xf*0.55,yt*0.45+yf*0.55,zt*0.45+ph*0.28),(xf,yf,ph*0.55)], r, [1,(r+rf)*0.5/r,rf/r], 12)
+def _pied(xf,yf,rf,pw,pl,ph) = B(xf, yf-(pl-2*rf)*0.4, ph*0.55, pw, pl, ph*1.1, 16)
+def _orteil(xf,yf,d,pw,pl,ph) = B(xf+d*pw*0.3, yf-pl*0.55, ph*0.32, pw*0.36, pl*0.32, ph*0.62, 10)
+def _patte(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) = _jambe(xt,yt,zt,xf,yf,r,rf,ph) | smooth_add(_pied(xf,yf,rf,pw,pl,ph), 0.025, voxel_size=0.015)
+def _patteo(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) = _patte(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) | add(union([_orteil(xf,yf,-1,pw,pl,ph), _orteil(xf,yf,0,pw,pl,ph), _orteil(xf,yf,1,pw,pl,ph)]))
+
+
+# corps tout rond, ventre clair
+def _c(e) = B(0,0.14,0.31,0.52+2*e,0.62+2*e,0.46+2*e) | smooth_add(B(0,-0.04,0.36,0.4+2*e,0.4+2*e,0.38+2*e), 0.05, voxel_size=0.02)
+souris__body__souris_gris = _c(0) | decimate(faces=700)
+souris__body__souris_ventre = _c(0.008) | intersect(B(0,-0.14,0.17,0.34,0.4,0.3)) | decimate(faces=220)
+
+# tête et immenses oreilles
+def _or(s,e,dy,d) = B(0,dy,0,d,0.09+2*e,d) | rot(0,s*24,s*14) | move(s*0.29,-0.14,0.82)
+_t = B(0,-0.24,0.54,0.6,0.5,0.48) | smooth_add(B(0,-0.45,0.45,0.26,0.24,0.2), 0.04, voxel_size=0.016) | smooth_add(B(0.14,-0.33,0.45,0.24,0.24,0.24), 0.04, voxel_size=0.016) | smooth_add(B(-0.14,-0.33,0.45,0.24,0.24,0.24), 0.04, voxel_size=0.016)
+souris__head__souris_gris = _t | smooth_add(_or(1,0,0,0.42), 0.03, voxel_size=0.015) | smooth_add(_or(-1,0,0,0.42), 0.03, voxel_size=0.015) | decimate(faces=1400)
+def _oreille_rose(s) = _or(s,0.009,0,0.4) | intersect(_or(s,0.02,-0.06,0.27)) | decimate(faces=120)
+def _truffe() = _E(0,-0.562,0.487,0.1,0.072,0.078,14,8)
+souris__head__souris_rose = union([_oreille_rose(1), _oreille_rose(-1), _truffe()])
+def _mous(s,z,a) = T([(s*0.09,-0.505,z),(s*0.23,-0.55,z+a*0.5),(s*0.36,-0.52,z+a*1.4)], 0.0065, [1,0.75,0.5], 5)
+_sourire = tube([(-0.05,-0.556,0.425),(-0.025,-0.566,0.407),(0,-0.563,0.4),(0.025,-0.566,0.407),(0.05,-0.556,0.425)], r=0.007, segs=6)
+_NOIR = union([_sourire, _mous(1,0.462,0.04), _mous(1,0.425,-0.02), _mous(-1,0.462,0.04), _mous(-1,0.425,-0.02)])
+souris__head__oeil_blanc = union([_oe(1,0.125,-0.45,0.6,0.165,0.195,18), _oe(-1,0.125,-0.45,0.6,0.165,0.195,18)])
+souris__head__oeil_noir = union([_pu(1,0.125,-0.45,0.6,0.165,0.195,18), _pu(-1,0.125,-0.45,0.6,0.165,0.195,18), _NOIR])
+souris__head__reflet = union([_g1(1,0.125,-0.45,0.6,0.165,0.195,18), _g1(-1,0.125,-0.45,0.6,0.165,0.195,18), _g2(1,0.125,-0.45,0.6,0.165,0.195,18), _g2(-1,0.125,-0.45,0.6,0.165,0.195,18)])
+def _dent(s) = box(0.036,0.03,0.05) | move(s*0.021,-0.526,0.372)
+souris__head__oeil_blanc = souris__head__oeil_blanc | add(_dent(1)) | add(_dent(-1))
+
+# queue en boucle
+souris__tail__souris_rose = sweep(circle2d(0.055, segs=10), nurbs([(0,0.34,0.27),(0,0.55,0.12),(0.1,0.72,0.11),(0.3,0.74,0.27),(0.28,0.64,0.47),(0.16,0.68,0.46)], degree=3, segs=28), scales=[1,0.82,0.64,0.5,0.4,0.3], cap="round")
+
+# pattes
+def _p(x,y) = _patteo(x*0.62,y,0.28,x,y,0.062,0.043,0.13,0.17,0.082) | decimate(faces=220)
+souris__legFL__souris_rose = _p(0.19,-0.1)
+souris__legFR__souris_rose = _p(-0.19,-0.1)
+souris__legBL__souris_rose = _p(0.19,0.3)
+souris__legBR__souris_rose = _p(-0.19,0.3)

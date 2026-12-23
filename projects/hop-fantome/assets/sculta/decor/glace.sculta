@@ -1,0 +1,8 @@
+# Amas de cristaux facettés dans un tas de neige.
+def _cristal(x,y,r,h,rx,ry,rz) = revolve([(0,0),(r*0.66,0),(r,h*0.22),(r*0.87,h*0.67),(0,h)], segs=6) | rot(rx,ry,0) | rot(0,0,rz) | move(x,y,0.2)
+_a = union([_cristal(0.1,0.2,1.5,9.5,-3,4,0), _cristal(1.8,0,1.0,6.2,2,18,34), _cristal(-0.9,-1.4,0.6,2.8,26,-18,68)])
+glace__body__d_glace = _a | cut(box(14,14,4) | move(0,0,-2)) | flat()
+_b = union([_cristal(-1.75,-0.2,0.95,5.6,4,-20,17), _cristal(0.7,-1.5,0.75,3.6,22,14,51), _cristal(-0.3,1.6,0.9,5.2,-20,-8,85)])
+glace__body__d_glace_claire = _b | cut(box(14,14,4) | move(0,0,-2)) | flat()
+_n = B(0,0,0.2,6.0,5.4,2.2) | smooth_add(B(-2.0,-0.9,0.3,2.4,2.4,1.8), 0.4, voxel_size=0.2) | smooth_add(B(2.1,-0.6,0.2,2.2,2.2,1.6), 0.4, voxel_size=0.2) | smooth_add(B(0.8,1.7,0.4,2.6,2.2,1.8), 0.4, voxel_size=0.2) | cut(box(14,14,4) | move(0,0,-2))
+glace__body__d_neige = _n | decimate(faces=900)

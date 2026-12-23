@@ -1,0 +1,63 @@
+#os body 0 0.06 0.42
+#os head 0 -0.11 0.49
+#os tail 0 0.27 0.46
+#os legFL 0.095 -0.09 0.37
+#os legFR -0.095 -0.09 0.37
+#os legBL 0.095 0.21 0.37
+#os legBR -0.095 0.21 0.37
+
+# yeux : s = côté (1 = +X), centre (s*x, y, z), diamètres w x h, r = lacet ; reflets du même côté
+def _E(x,y,z,a,b,c,n=16,m=8) = sphere(0.5, segs=n, rings=m) | scale(a,b,c) | move(x,y,z)
+def _oe(s,x,y,z,w,h,r) = _E(0,0,0, w, w*0.6, h) | rot(0,0,s*r) | move(s*x,y,z)
+def _pu(s,x,y,z,w,h,r) = _E(-s*0.06*w, -0.216*w, -0.02*h, 0.66*w, 0.28*w, 0.68*h, 14, 7) | rot(0,0,s*r) | move(s*x,y,z)
+def _g1(s,x,y,z,w,h,r) = _E(-s*0.06*w+0.14*w, -0.33*w, 0.16*h, 0.22*w, 0.12*w, 0.22*w, 8, 5) | rot(0,0,s*r) | move(s*x,y,z)
+def _g2(s,x,y,z,w,h,r) = _E(-s*0.06*w-0.12*w, -0.335*w, -0.17*h, 0.11*w, 0.08*w, 0.11*w, 6, 4) | rot(0,0,s*r) | move(s*x,y,z)
+# patte d'un bloc (cuisse xt,yt,zt -> pied xf,yf posé à z=0), rayons r, rf, patte pw x pl x ph ; _patteo : avec orteils
+def _jambe(xt,yt,zt,xf,yf,r,rf,ph) = T([(xt,yt,zt),(xt*0.45+xf*0.55,yt*0.45+yf*0.55,zt*0.45+ph*0.28),(xf,yf,ph*0.55)], r, [1,(r+rf)*0.5/r,rf/r], 12)
+def _pied(xf,yf,rf,pw,pl,ph) = B(xf, yf-(pl-2*rf)*0.4, ph*0.55, pw, pl, ph*1.1, 16)
+def _orteil(xf,yf,d,pw,pl,ph) = B(xf+d*pw*0.3, yf-pl*0.55, ph*0.32, pw*0.36, pl*0.32, ph*0.62, 10)
+def _patte(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) = _jambe(xt,yt,zt,xf,yf,r,rf,ph) | smooth_add(_pied(xf,yf,rf,pw,pl,ph), 0.025, voxel_size=0.015)
+def _patteo(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) = _patte(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) | add(union([_orteil(xf,yf,-1,pw,pl,ph), _orteil(xf,yf,0,pw,pl,ph), _orteil(xf,yf,1,pw,pl,ph)]))
+
+
+# corps et taches (copie gonflée découpée par des boules)
+def _c(e) = B(0,0.07,0.43,0.34+2*e,0.46+2*e,0.28+2*e) | smooth_add(B(0,-0.07,0.47,0.28+2*e,0.24+2*e,0.27+2*e), 0.05, voxel_size=0.012)
+girafe__body__girafe_jaune = _c(0) | decimate(faces=600)
+def _bx(y,z) = 0.17*sqrt(max(0.05, 1-((y-0.07)/0.23)*((y-0.07)/0.23)-((z-0.43)/0.14)*((z-0.43)/0.14)))
+def _tz(y) = 0.43+0.14*sqrt(1-((y-0.07)/0.23)*((y-0.07)/0.23))
+def _tc(y,z,r,s) = icosphere(r*1.25, subdiv=2) | move(s*_bx(y,z),y,z)
+_taches = union([_tc(-0.07,0.48,0.036,s) for s in [1,-1]] + [_tc(0.025,0.42,0.045,s) for s in [1,-1]] + [_tc(0.085,0.51,0.034,s) for s in [1,-1]] + [_tc(0.16,0.45,0.044,s) for s in [1,-1]] + [_tc(0.22,0.4,0.03,s) for s in [1,-1]] + [icosphere(0.048, subdiv=2) | move(0.012,0.02,_tz(0.02)), icosphere(0.045, subdiv=2) | move(-0.014,0.12,_tz(0.12)), icosphere(0.038, subdiv=2) | move(0.01,0.21,_tz(0.21))])
+girafe__body__girafe_brun = _c(0.006) | intersect(_taches) | decimate(faces=420)
+
+# cou et tête (une seule pièce)
+def _cou(e) = sweep(circle2d(0.115+e, segs=16), nurbs([(0,-0.07,0.45),(0,-0.14,0.56),(0,-0.19,0.68),(0,-0.23,0.83)], degree=2, segs=14), scales=[1,(0.085+e)/(0.115+e),(0.07+e)/(0.115+e),(0.072+e)/(0.115+e)], cap="round")
+def _ore(s) = sweep(circle2d(0.045, segs=10), [(s*0.075,-0.22,0.89),(s*0.18,-0.21,0.912),(s*0.265,-0.2,0.885)], scales=[0.7,1,0.16], cap="round")
+_t = _cou(0) | smooth_add(B(0,-0.26,0.87,0.25,0.21,0.19), 0.035, voxel_size=0.0095) | smooth_add(B(0,-0.33,0.83,0.17,0.18,0.12), 0.03, voxel_size=0.0095) | smooth_add(_ore(1), 0.012, voxel_size=0.0095) | smooth_add(_ore(-1), 0.012, voxel_size=0.0095)
+def _corne(s) = tube([(s*0.045,-0.235,0.94),(s*0.065,-0.23,1.025)], r=0.018, segs=8)
+girafe__head__girafe_jaune = (_t | decimate(faces=1100)) | add(_corne(1)) | add(_corne(-1))
+# taches du cou : (y, z) sur l'axe, rayon du cou, angle (0 = devant), rayon de la tache
+def _ts(y,z,r,a,d) = icosphere(d, subdiv=2) | move(r*sin(a), y-r*cos(a), z)
+_tcou = union([_ts(-0.125,0.54,0.093,0.9,0.036), _ts(-0.14,0.565,0.085,-1.7,0.034), _ts(-0.155,0.6,0.08,2.6,0.032), _ts(-0.165,0.63,0.076,-0.6,0.032), _ts(-0.175,0.655,0.073,1.6,0.031), _ts(-0.19,0.69,0.071,-2.4,0.03), _ts(-0.198,0.715,0.07,0.35,0.029), _ts(-0.207,0.745,0.07,-1.4,0.029), _ts(-0.215,0.765,0.071,2.3,0.028), _ts(-0.16,0.61,0.079,1.2,0.022), _ts(-0.2,0.72,0.07,-0.9,0.02)])
+_spots = _cou(0.0065) | intersect(_tcou) | decimate(faces=300)
+def _crin(y,z) = _E(0,y,z,0.036,0.056,0.064,6,4)
+_criniere = union([_crin(0.005,0.5), _crin(-0.045,0.548), _crin(-0.075,0.595), _crin(-0.102,0.642), _crin(-0.124,0.69), _crin(-0.142,0.737), _crin(-0.152,0.785), _crin(-0.156,0.833), _crin(-0.159,0.88)])
+def _bouton(s) = _E(s*0.068,-0.229,1.042,0.062,0.062,0.062,10,6)
+def _oreb(s) = tube([(s*0.16,-0.247,0.902),(s*0.215,-0.242,0.899)], r=0.009, segs=6)
+girafe__head__girafe_brun = union([_bouton(1), _bouton(-1), _oreb(1), _oreb(-1)]) | add(_criniere) | add(_spots)
+
+# museau, narines, sourire, cils
+girafe__head__girafe_museau = B(0,-0.395,0.81,0.17,0.14,0.105, 14)
+def _narine(s) = _E(s*0.036,-0.453,0.828,0.024,0.018,0.02,8,5)
+def _cil(s,dx,dz) = tube([(s*(0.064+dx*0.6),-0.358,0.928+dz*0.5),(s*(0.07+dx*1.6),-0.368,0.934+dz*1.25)], r=0.0065, segs=4)
+_NOIR = union([_narine(1), _narine(-1), tube([(-0.048,-0.446,0.797),(-0.025,-0.46,0.782),(0,-0.463,0.778),(0.025,-0.46,0.782),(0.048,-0.446,0.797)], r=0.006, segs=6), _cil(1,0.038,0.02), _cil(1,0.022,0.034), _cil(1,0.002,0.042), _cil(-1,0.038,0.02), _cil(-1,0.022,0.034), _cil(-1,0.002,0.042)])
+girafe__head__oeil_blanc = union([_oe(1,0.064,-0.34,0.896,0.092,0.108,24), _oe(-1,0.064,-0.34,0.896,0.092,0.108,24)])
+girafe__head__oeil_noir = union([_pu(1,0.064,-0.34,0.896,0.092,0.108,24), _pu(-1,0.064,-0.34,0.896,0.092,0.108,24), _NOIR])
+girafe__head__reflet = union([_g1(1,0.064,-0.34,0.896,0.092,0.108,24), _g1(-1,0.064,-0.34,0.896,0.092,0.108,24), _g2(1,0.064,-0.34,0.896,0.092,0.108,24), _g2(-1,0.064,-0.34,0.896,0.092,0.108,24)])
+
+# queue et pattes
+girafe__tail__girafe_brun = tube([(0,0.25,0.47),(0,0.32,0.4),(0,0.337,0.29)], r=0.014, segs=8) | add(sweep(circle2d(0.034, segs=10), [(0,0.335,0.31),(0,0.347,0.245),(0,0.34,0.185)], scales=[0.4,1,0.1], cap="round"))
+def _p(s,y) = T([(s*0.08,y,0.42),(s*0.095,y,0.22),(s*0.098,y,0.05)], 0.066, [1,0.66,0.56], 10) | smooth_add(B(s*0.095,y,0.22,0.096,0.096,0.096, 12), 0.01, voxel_size=0.009) | smooth_add(revolve([(0,0),(0.058,0.004),(0.048,0.062),(0,0.07)], segs=12) | move(s*0.098,y-0.008,0), 0.006, voxel_size=0.0075) | decimate(faces=220)
+girafe__legFL__girafe_jaune = _p(1,-0.09)
+girafe__legFR__girafe_jaune = _p(-1,-0.09)
+girafe__legBL__girafe_jaune = _p(1,0.21)
+girafe__legBR__girafe_jaune = _p(-1,0.21)

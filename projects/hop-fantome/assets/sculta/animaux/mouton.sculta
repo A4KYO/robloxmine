@@ -1,0 +1,48 @@
+#os body 0 0.08 0.5
+#os head 0 -0.3 0.64
+#os legFL 0.19 -0.19 0.36
+#os legFR -0.19 -0.19 0.36
+#os legBL 0.19 0.31 0.36
+#os legBR -0.19 0.31 0.36
+
+# yeux : s = côté (1 = +X), centre (s*x, y, z), diamètres w x h, r = lacet ; reflets du même côté
+def _E(x,y,z,a,b,c,n=16,m=8) = sphere(0.5, segs=n, rings=m) | scale(a,b,c) | move(x,y,z)
+def _oe(s,x,y,z,w,h,r) = _E(0,0,0, w, w*0.6, h) | rot(0,0,s*r) | move(s*x,y,z)
+def _pu(s,x,y,z,w,h,r) = _E(-s*0.06*w, -0.216*w, -0.02*h, 0.66*w, 0.28*w, 0.68*h, 14, 7) | rot(0,0,s*r) | move(s*x,y,z)
+def _g1(s,x,y,z,w,h,r) = _E(-s*0.06*w+0.14*w, -0.33*w, 0.16*h, 0.22*w, 0.12*w, 0.22*w, 8, 5) | rot(0,0,s*r) | move(s*x,y,z)
+def _g2(s,x,y,z,w,h,r) = _E(-s*0.06*w-0.12*w, -0.335*w, -0.17*h, 0.11*w, 0.08*w, 0.11*w, 6, 4) | rot(0,0,s*r) | move(s*x,y,z)
+# patte d'un bloc (cuisse xt,yt,zt -> pied xf,yf posé à z=0), rayons r, rf, patte pw x pl x ph ; _patteo : avec orteils
+def _jambe(xt,yt,zt,xf,yf,r,rf,ph) = T([(xt,yt,zt),(xt*0.45+xf*0.55,yt*0.45+yf*0.55,zt*0.45+ph*0.28),(xf,yf,ph*0.55)], r, [1,(r+rf)*0.5/r,rf/r], 12)
+def _pied(xf,yf,rf,pw,pl,ph) = B(xf, yf-(pl-2*rf)*0.4, ph*0.55, pw, pl, ph*1.1, 16)
+def _orteil(xf,yf,d,pw,pl,ph) = B(xf+d*pw*0.3, yf-pl*0.55, ph*0.32, pw*0.36, pl*0.32, ph*0.62, 10)
+def _patte(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) = _jambe(xt,yt,zt,xf,yf,r,rf,ph) | smooth_add(_pied(xf,yf,rf,pw,pl,ph), 0.025, voxel_size=0.015)
+def _patteo(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) = _patte(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) | add(union([_orteil(xf,yf,-1,pw,pl,ph), _orteil(xf,yf,0,pw,pl,ph), _orteil(xf,yf,1,pw,pl,ph)]))
+
+
+# nuage de laine : 38 boules en spirale
+def _bz(i) = 1-2*(i+0.5)/38
+def _bq(i) = sqrt(1-_bz(i)*_bz(i))
+def _boule(i,d) = B(0.32*_bq(i)*cos(i*2.39996), 0.09+0.42*_bq(i)*sin(i*2.39996), 0.57+0.27*_bz(i), d,d,d, 12)
+_laine = union([B(0,0.09,0.57,0.59,0.78,0.5), B(0,0.54,0.62,0.19,0.19,0.19)] + [_boule(i, 0.17+0.035*sin(i*1.7)) for i in range(38)])
+mouton__body__laine = _laine | remesh(voxel_size=0.017) | decimate(faces=2300) | smooth(89)
+
+# tête sombre
+def _oreille(s) = T([(s*0.1,-0.38,0.77),(s*0.24,-0.39,0.745),(s*0.34,-0.4,0.655)], 0.06, [0.75,1,0.4])
+def _paup(s) = _E(0,0,0, 0.128,0.086,0.143) | rot(0,0,s*17) | move(s*0.077,-0.552,0.725) | intersect(box(0.3,0.3,0.1) | rot(0,s*-8,0) | move(s*0.077,-0.56,0.811)) | decimate(faces=70)
+_t = B(0,-0.43,0.7,0.31,0.3,0.35) | smooth_add(B(0,-0.5,0.61,0.25,0.23,0.2), 0.035, voxel_size=0.015) | smooth_add(B(0,-0.33,0.67,0.24,0.24,0.24), 0.035, voxel_size=0.015)
+mouton__head__mouton_peau = (_t | smooth_add(_oreille(1), 0.015, voxel_size=0.013) | smooth_add(_oreille(-1), 0.015, voxel_size=0.013) | decimate(faces=1000)) | add(_paup(1)) | add(_paup(-1))
+def _t2(x,y,z,d) = B(x,-0.4+y,0.87+z,d,d,d,12)
+mouton__head__laine = union([_t2(0,-0.04,0.02,0.18), _t2(0.1,-0.01,-0.01,0.14), _t2(-0.1,-0.01,-0.01,0.14), _t2(0.04,0.05,0.02,0.15), _t2(-0.06,0.06,0,0.14), _t2(0,-0.02,0.075,0.11)]) | remesh(voxel_size=0.014) | decimate(faces=420)
+def _narine(s) = tube([(s*0.012,-0.617,0.64),(s*0.04,-0.612,0.624)], r=0.008, segs=6)
+mouton__head__mouton_rose = union([_narine(1), _narine(-1), B(0,-0.5,0.61,0.264,0.244,0.214) | intersect(B(0,-0.62,0.562,0.05,0.09,0.03)) | decimate(faces=60)])
+_NOIR = tube([(-0.044,-0.608,0.592),(-0.022,-0.618,0.576),(0,-0.619,0.572),(0.022,-0.618,0.576),(0.044,-0.608,0.592)], r=0.007, segs=6)
+mouton__head__oeil_blanc = union([_oe(1,0.077,-0.552,0.725,0.11,0.125,17), _oe(-1,0.077,-0.552,0.725,0.11,0.125,17)])
+mouton__head__oeil_noir = union([_pu(1,0.077,-0.552,0.725,0.11,0.125,17), _pu(-1,0.077,-0.552,0.725,0.11,0.125,17), _NOIR])
+mouton__head__reflet = union([_g1(1,0.077,-0.552,0.725,0.11,0.125,17), _g1(-1,0.077,-0.552,0.725,0.11,0.125,17), _g2(1,0.077,-0.552,0.725,0.11,0.125,17), _g2(-1,0.077,-0.552,0.725,0.11,0.125,17)])
+
+# pattes
+def _p(s,y) = _patte(s*0.165,y,0.42,s*0.19,y,0.065,0.052,0.13,0.14,0.11) | decimate(faces=200)
+mouton__legFL__mouton_peau = _p(1,-0.19)
+mouton__legFR__mouton_peau = _p(-1,-0.19)
+mouton__legBL__mouton_peau = _p(1,0.31)
+mouton__legBR__mouton_peau = _p(-1,0.31)

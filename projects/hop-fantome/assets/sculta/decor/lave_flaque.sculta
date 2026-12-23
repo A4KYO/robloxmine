@@ -1,0 +1,13 @@
+# Flaque de lave bordée de cailloux.
+# bloc taillé : icosphère bosselée aux facettes nettes
+def _roc(x,y,z,a,b,c,rz,seed) = icosphere(0.56, subdiv=1) | scale(a,b,c) | deform("noise", amount=min(a,min(b,c))*0.09, scale=1.6/a, seed=seed) | rot(0,0,rz) | move(x,y,z)
+_sous = box(30,30,8) | move(0,0,-4)
+
+def _f(a, ph) = 1 + 0.14*sin(3*a+ph) + 0.07*sin(5*a)
+def _bord(rx,ry,z,ph=0, n=36) = (z, [(rx*_f(2*pi*i/n,ph)*cos(2*pi*i/n), ry*_f(2*pi*i/n,ph)*sin(2*pi*i/n)) for i in range(n)])
+lave_flaque__body__d_basalte = loft([_bord(5.0,3.9,0), _bord(4.95,3.86,0.16), _bord(4.6,3.55,0.24)])
+lave_flaque__body__d_lave = loft([_bord(4.25,3.2,0.1), _bord(4.15,3.1,0.31)])
+def _bulle(x,y,d) = B(x,y,0.28,d,d,d*0.6,n=12)
+lave_flaque__body__d_lave_coeur = union([loft([_bord(2.4,1.6,0.2,2.0), _bord(2.25,1.45,0.37,2.0)]), _bulle(-2.9,0.6,0.9), _bulle(2.8,-1.0,0.65), _bulle(1.5,1.9,0.5)]) | decimate(faces=500)
+def _p(k) = _roc(4.7*cos(2*pi*k/11+0.3), 3.6*sin(2*pi*k/11+0.3), 0.22, 1.25,1.05, 0.55+0.2*(k%3), 33*k, k+1)
+lave_flaque__body__d_basalte_clair = union([_p(k) for k in range(11)]) | cut(_sous) | smooth(24)

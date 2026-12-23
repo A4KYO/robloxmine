@@ -5,6 +5,14 @@ Newest entry at the top.
 
 ---
 
+## 2026-12-23 · 3d-artist (décor)
+**Fichiers :** `assets/sculta/decor/<modele>.sculta` (27), aperçus `assets/sculta/apercus/`. `python3 build.py <modele>` : 27 ok.
+**Triangles :** manoir 13378 · autel 3224 · arche 4140 · lampadaire 1702 · cloture 2392 · tombe 1636 · citrouille 1652 · arbre_prairie 3710 · arbre_foret 2160 · arbre_jungle 3996 · glace 1172 · rocher_savane 1644 · pic_volcan 1602 · colline_a 4384 · colline_b 4382 · fleurs 2038 · herbe 810 · champignons 1910 · buisson 2300 · neige_tas 2058 · igloo 3272 · squelette_cotes 3180 · cactus 2342 · lave_flaque 1932 · rocher_fume 1726 · volcan 9764 · nuage 2600.
+**Choix :** formes, dimensions et matières de `assets/blender/decor.py` (mêmes ensembles de matières par modèle). Décalques (visages de citrouille, pois, fissures) découpés dans une coque un peu plus grande. Collines et cône du volcan écrits en coordonnées calculées (les fonctions dépassaient les limites de Sculta) ; aides recopiées dans chaque fichier. Arche 7006 -> 4140 et collines ~6270 -> ~4400 pour passer sous 4 500.
+**Reste :** rien vu dans Studio ; `--tout` (GLB + Models.luau) pas lancé.
+
+---
+
 ## 2026-12-23 · 3d-artist · modèles des 12 animaux + fantôme
 **Fichiers :** `assets/blender/lib.py` (primitives, matières, registre, aperçus ; API dans son docstring), `assets/blender/animaux.py`, `assets/apercus/animaux*.png`.
 **Vérifié (script temporaire hors dépôt, bpy 5.3) :** 163 maillages, 419 coques fermées, normales vers l'extérieur, noms uniques, côté L à -X Roblox, hauteurs à moins de 0,5 % de la config, 7 à 14 maillages et moins de 6 000 triangles par modèle (girafe 5 998, la plus juste). Planches posées relues : pas de jour aux articulations.
@@ -141,3 +149,11 @@ Les MeshPart doivent garder leurs noms `modele__os__matiere` (n'importe quelle p
 **Open questions / next steps:**
 - La clé DataStore n'est pas définie dans `CONTRAT.md`.
 - Valeurs de gain par session à confirmer avant de figer les coûts.
+
+## 3d-artist (2026-12-23) : animaux et fantôme en Sculta
+- Fichiers : `assets/sculta/animaux/<modele>.sculta` (13). Mêmes noms de pièces, os et pivots que l'ancienne version Blender ; aperçus dans `assets/sculta/apercus/`. `build.py <modele>` : 13 « ok ». `--tout` non lancé (GLB et Models.luau à régénérer).
+- Triangles (maillages) : souris 5760 (12), lapin 5446 (14), mouton 5898 (11), renard 5746 (14), singe 5918 (14), sanglier 5712 (14), pingouin 5676 (12), ours 5450 (11), girafe 5992 (13), elephant 5984 (13), aigle 5902 (14), dragon 5912 (14), fantome 4136 (7).
+- Renard : sous le budget, bout de queue blanc net (roux coupé), sourcils posés sur le crâne, pattes au sol.
+- Dragon redessiné (création originale) : branchies en massue et cornes courtes orange, ventre et bosses roses, ailes en pétales, queue enroulée. Palette de `matieres.json` inchangée.
+- Chaque fichier contient les mêmes aides yeux et pattes (modifier partout si besoin).
+- Défauts restants : presque tous les animaux sont à moins de 600 triangles du plafond ; facettes visibles sur la laine, les orteils et les petites pièces ; taches de la girafe en plaques légèrement en relief. Recouvrement des articulations vérifié sur les coordonnées et les vues fixes, pas en rotation.

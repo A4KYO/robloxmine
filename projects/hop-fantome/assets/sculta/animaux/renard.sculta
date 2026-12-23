@@ -1,0 +1,57 @@
+#os body 0 0.1 0.4
+#os head 0 -0.22 0.54
+#os tail 0 0.42 0.44
+#os legFL 0.14 -0.14 0.3
+#os legFR -0.14 -0.14 0.3
+#os legBL 0.14 0.34 0.3
+#os legBR -0.14 0.34 0.3
+
+# yeux : s = côté (1 = +X), centre (s*x, y, z), diamètres w x h, r = lacet ; reflets du même côté
+def _E(x,y,z,a,b,c,n=16,m=8) = sphere(0.5, segs=n, rings=m) | scale(a,b,c) | move(x,y,z)
+def _oe(s,x,y,z,w,h,r) = _E(0,0,0, w, w*0.6, h) | rot(0,0,s*r) | move(s*x,y,z)
+def _pu(s,x,y,z,w,h,r) = _E(-s*0.06*w, -0.216*w, -0.02*h, 0.66*w, 0.28*w, 0.68*h, 14, 7) | rot(0,0,s*r) | move(s*x,y,z)
+def _g1(s,x,y,z,w,h,r) = _E(-s*0.06*w+0.14*w, -0.33*w, 0.16*h, 0.22*w, 0.12*w, 0.22*w, 8, 5) | rot(0,0,s*r) | move(s*x,y,z)
+def _g2(s,x,y,z,w,h,r) = _E(-s*0.06*w-0.12*w, -0.335*w, -0.17*h, 0.11*w, 0.08*w, 0.11*w, 6, 4) | rot(0,0,s*r) | move(s*x,y,z)
+# patte d'un bloc (cuisse xt,yt,zt -> pied xf,yf posé à z=0), rayons r, rf, patte pw x pl x ph ; _patteo : avec orteils
+def _jambe(xt,yt,zt,xf,yf,r,rf,ph) = T([(xt,yt,zt),(xt*0.45+xf*0.55,yt*0.45+yf*0.55,zt*0.45+ph*0.28),(xf,yf,ph*0.55)], r, [1,(r+rf)*0.5/r,rf/r], 12)
+def _pied(xf,yf,rf,pw,pl,ph) = B(xf, yf-(pl-2*rf)*0.4, ph*0.55, pw, pl, ph*1.1, 16)
+def _orteil(xf,yf,d,pw,pl,ph) = B(xf+d*pw*0.3, yf-pl*0.55, ph*0.32, pw*0.36, pl*0.32, ph*0.62, 10)
+def _patte(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) = _jambe(xt,yt,zt,xf,yf,r,rf,ph) | smooth_add(_pied(xf,yf,rf,pw,pl,ph), 0.025, voxel_size=0.015)
+def _patteo(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) = _patte(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) | add(union([_orteil(xf,yf,-1,pw,pl,ph), _orteil(xf,yf,0,pw,pl,ph), _orteil(xf,yf,1,pw,pl,ph)]))
+
+
+# corps et plastron
+renard__body__renard_roux = B(0, 0.13, 0.41, 0.36, 0.6, 0.33) | smooth_add(B(0, -0.1, 0.45, 0.32, 0.3, 0.34), 0.06, voxel_size=0.022) | smooth_add(T([(0,-0.1,0.46),(0,-0.17,0.53),(0,-0.24,0.6)], 0.12, [1,1,1]), 0.05, voxel_size=0.022) | decimate(faces=700)
+renard__body__renard_blanc = B(0, -0.2, 0.42, 0.25, 0.21, 0.27) | smooth_add(B(0, -0.21, 0.34, 0.15, 0.14, 0.17), 0.05, voxel_size=0.018) | decimate(faces=260)
+
+# tete (e = gonflement, pour le masque blanc)
+def _joue(s,e) = T([(s*0.1,-0.33,0.64),(s*0.22,-0.31,0.61),(s*0.31,-0.28,0.565)], 0.1+e, [1,0.6,0.1])
+def _h(e) = B(0, -0.31, 0.68, 0.45+2*e, 0.33+2*e, 0.33+2*e) | smooth_add(T([(0,-0.36,0.64),(0,-0.46,0.627),(0,-0.56,0.615)], 0.11+e, [1,0.7,0.42]), 0.05, voxel_size=0.016) | smooth_add(_joue(1,e), 0.04, voxel_size=0.016) | smooth_add(_joue(-1,e), 0.04, voxel_size=0.016)
+def _or(s,e,sy) = T([(s*0.13,-0.29,0.74),(s*0.185,-0.285,0.86),(s*0.235,-0.28,0.99)], 0.1+e, [1,0.72,0.15]) | move(0,0.285,0) | scale(1,sy,1) | move(0,-0.285,0)
+renard__head__renard_roux = _h(0) | smooth_add(_or(1,0,0.5), 0.03, voxel_size=0.014) | smooth_add(_or(-1,0,0.5), 0.03, voxel_size=0.014) | decimate(faces=950)
+_masque = union([B(0,-0.5,0.56,0.2,0.32,0.13), B(0.2,-0.37,0.575,0.24,0.24,0.17), B(-0.2,-0.37,0.575,0.24,0.24,0.17), B(0,-0.41,0.55,0.3,0.22,0.13)])
+def _ded(s) = _or(s,0.006,0.62) | intersect(B(s*0.177, -0.35, 0.845, 0.085, 0.13, 0.19))
+renard__head__renard_blanc = (_h(0.011) | intersect(_masque) | decimate(faces=340)) | add(_ded(1) | decimate(faces=110)) | add(_ded(-1) | decimate(faces=110))
+def _bout(s) = _or(s,0.007,0.58) | intersect(box(0.3,0.2,0.2) | move(s*0.22,-0.28,1.015))
+def _fy(x,z) = -0.31 - 0.165*sqrt(1 - (x/0.225)*(x/0.225) - ((z-0.68)/0.165)*((z-0.68)/0.165))
+def _sourcil(s) = tube([(s*0.035,_fy(0.035,0.783),0.783),(s*0.09,_fy(0.09,0.803),0.803),(s*0.15,_fy(0.15,0.8),0.8)], r=0.011)
+renard__head__renard_brun = union([_bout(1) | decimate(faces=110), _bout(-1) | decimate(faces=110), _sourcil(1), _sourcil(-1)])
+
+def _bouche(s) = tube([(s*0.05,-0.565,0.585),(s*0.022,-0.592,0.576),(0,-0.604,0.59)], r=0.007)
+_NOIR = union([_E(0,-0.598,0.63,0.085,0.065,0.062,14,8), _bouche(1), _bouche(-1)])
+renard__head__oeil_blanc = union([_oe(1,0.096,-0.446,0.718,0.112,0.125,20), _oe(-1,0.096,-0.446,0.718,0.112,0.125,20)])
+renard__head__oeil_noir = union([_pu(1,0.096,-0.446,0.718,0.112,0.125,20), _pu(-1,0.096,-0.446,0.718,0.112,0.125,20), _NOIR])
+renard__head__reflet = union([_g1(1,0.096,-0.446,0.718,0.112,0.125,20), _g1(-1,0.096,-0.446,0.718,0.112,0.125,20), _g2(1,0.096,-0.446,0.718,0.112,0.125,20), _g2(-1,0.096,-0.446,0.718,0.112,0.125,20)])
+
+# queue : bout blanc plus gros, roux coupé à sa naissance
+def _q(r) = sweep(circle2d(r, segs=18), bezier([(0,0.36,0.42),(0.02,0.63,0.43),(0.11,0.76,0.66),(0.09,0.62,0.99)], segs=18), scales=[0.35,0.75,1,0.95,0.6,0.12], cap="round")
+_haut = box(0.6,0.6,0.5) | move(0.09,0.69,1.05)
+renard__tail__renard_roux = _q(0.16) | cut(_haut) | decimate(faces=480)
+renard__tail__renard_blanc = _q(0.172) | intersect(_haut) | decimate(faces=320)
+
+# pattes
+def _patte(x, y) = T([(x*0.85,y,0.33),(x*0.93,y,0.18),(x,y,0.055)], 0.068, [1,0.8,0.65]) | smooth_add(B(x, y-0.03, 0.048, 0.11, 0.15, 0.085), 0.025, voxel_size=0.016) | decimate(faces=200)
+renard__legFL__renard_brun = _patte(0.135, -0.15)
+renard__legFR__renard_brun = _patte(-0.135, -0.15)
+renard__legBL__renard_brun = _patte(0.135, 0.34)
+renard__legBR__renard_brun = _patte(-0.135, 0.34)

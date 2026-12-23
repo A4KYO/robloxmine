@@ -1,0 +1,38 @@
+#os body 0 0 0.45
+#os armL 0.28 -0.02 0.46
+#os armR -0.28 -0.02 0.46
+
+# yeux : s = côté (1 = +X), centre (s*x, y, z), diamètres w x h, r = lacet ; reflets du même côté
+def _E(x,y,z,a,b,c,n=16,m=8) = sphere(0.5, segs=n, rings=m) | scale(a,b,c) | move(x,y,z)
+def _oe(s,x,y,z,w,h,r) = _E(0,0,0, w, w*0.6, h) | rot(0,0,s*r) | move(s*x,y,z)
+def _pu(s,x,y,z,w,h,r) = _E(-s*0.06*w, -0.216*w, -0.02*h, 0.66*w, 0.28*w, 0.68*h, 14, 7) | rot(0,0,s*r) | move(s*x,y,z)
+def _g1(s,x,y,z,w,h,r) = _E(-s*0.06*w+0.14*w, -0.33*w, 0.16*h, 0.22*w, 0.12*w, 0.22*w, 8, 5) | rot(0,0,s*r) | move(s*x,y,z)
+def _g2(s,x,y,z,w,h,r) = _E(-s*0.06*w-0.12*w, -0.335*w, -0.17*h, 0.11*w, 0.08*w, 0.11*w, 6, 4) | rot(0,0,s*r) | move(s*x,y,z)
+# patte d'un bloc (cuisse xt,yt,zt -> pied xf,yf posé à z=0), rayons r, rf, patte pw x pl x ph ; _patteo : avec orteils
+def _jambe(xt,yt,zt,xf,yf,r,rf,ph) = T([(xt,yt,zt),(xt*0.45+xf*0.55,yt*0.45+yf*0.55,zt*0.45+ph*0.28),(xf,yf,ph*0.55)], r, [1,(r+rf)*0.5/r,rf/r], 12)
+def _pied(xf,yf,rf,pw,pl,ph) = B(xf, yf-(pl-2*rf)*0.4, ph*0.55, pw, pl, ph*1.1, 16)
+def _orteil(xf,yf,d,pw,pl,ph) = B(xf+d*pw*0.3, yf-pl*0.55, ph*0.32, pw*0.36, pl*0.32, ph*0.62, 10)
+def _patte(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) = _jambe(xt,yt,zt,xf,yf,r,rf,ph) | smooth_add(_pied(xf,yf,rf,pw,pl,ph), 0.025, voxel_size=0.015)
+def _patteo(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) = _patte(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) | add(union([_orteil(xf,yf,-1,pw,pl,ph), _orteil(xf,yf,0,pw,pl,ph), _orteil(xf,yf,1,pw,pl,ph)]))
+
+
+# goutte ronde à bas ondulé : 6 pointes, une devant
+def _prof(e) = revolve([(0,0.14),(0.2+e,0.14),(0.33+e,0.14),(0.372+e,0.19),(0.37+e,0.3),(0.364+e,0.4),(0.364+e,0.5)] + [((0.366+e)*cos(i*pi/22), 0.58+(0.42+e)*sin(i*pi/22)) for i in range(11)] + [(0,1.0+e)], segs=40)
+def _pointe(a) = sweep(circle2d(0.115, segs=14), [(cos(a)*0.265,sin(a)*0.265,0.25),(cos(a)*0.325,sin(a)*0.325,0.145),(cos(a)*0.385,sin(a)*0.385,0.05)], scales=[1,0.74,0.3], cap="round")
+_c = _prof(0) | smooth_add(_pointe(-1.5708), 0.04, voxel_size=0.018) | smooth_add(_pointe(-0.5236), 0.04, voxel_size=0.018) | smooth_add(_pointe(0.5236), 0.04, voxel_size=0.018) | smooth_add(_pointe(1.5708), 0.04, voxel_size=0.018) | smooth_add(_pointe(2.618), 0.04, voxel_size=0.018) | smooth_add(_pointe(3.6652), 0.04, voxel_size=0.018)
+_meche = sweep(circle2d(0.075, segs=12), nurbs([(0,0,0.96),(0,0,1.085),(0.08,0,1.14),(0.17,0,1.08)], degree=3, segs=14), scales=[1,0.68,0.42,0.12], cap="round")
+fantome__body__fantome_corps = (_c | smooth(89) | decimate(faces=2300)) | add(_meche | decimate(faces=250))
+
+# joues et langue
+def _joue(s) = _prof(0.008) | intersect(B(s*0.24,-0.29,0.515,0.11,0.14,0.064)) | decimate(faces=90)
+_langue = _prof(0.015) | intersect(B(0,-0.37,0.428,0.09,0.14,0.05)) | decimate(faces=80)
+fantome__body__fantome_joue = union([_joue(1), _joue(-1), _langue])
+_NOIR = _prof(0.008) | intersect(B(0,-0.37,0.475,0.23,0.16,0.14, 28) | intersect(box(0.4,0.3,0.12) | move(0,-0.37,0.435))) | decimate(faces=200)
+fantome__body__oeil_blanc = union([_oe(1,0.132,-0.325,0.66,0.18,0.232,18), _oe(-1,0.132,-0.325,0.66,0.18,0.232,18)])
+fantome__body__oeil_noir = union([_pu(1,0.132,-0.325,0.66,0.18,0.232,18), _pu(-1,0.132,-0.325,0.66,0.18,0.232,18), _NOIR])
+fantome__body__reflet = union([_g1(1,0.132,-0.325,0.66,0.18,0.232,18), _g1(-1,0.132,-0.325,0.66,0.18,0.232,18), _g2(1,0.132,-0.325,0.66,0.18,0.232,18), _g2(-1,0.132,-0.325,0.66,0.18,0.232,18)])
+
+# petites mains
+def _bras(s) = T([(s*0.3,-0.02,0.48),(s*0.44,-0.07,0.44),(s*0.52,-0.12,0.48)], 0.085, [1,0.82,0.74], 14) | smooth_add(B(s*0.51,-0.13,0.54,0.058,0.058,0.09, 12), 0.025, voxel_size=0.012) | decimate(faces=330)
+fantome__armL__fantome_corps = _bras(1)
+fantome__armR__fantome_corps = _bras(-1)

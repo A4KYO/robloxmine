@@ -3,12 +3,13 @@
 Style : jouet cartoon rond et brillant, grosses têtes, grands yeux, silhouettes reconnaissables de loin (30 px de haut), couleurs vives et franches, 2 à 4 teintes par modèle, petits détails drôles. Pas de texture : une couleur et une matière Roblox par maillage.
 
 ## Fichiers
-- `assets/blender/lib.py` : primitives communes, reprises de `/home/user/robloxmine/assets/gouffre/build_gouffre.py` (bpy 5.3 en module Python, pas de Blender MCP).
-- `assets/blender/animaux.py` et `assets/blender/decor.py` : chacun expose `build() -> dict` (modèles créés dans la scène courante) et, lancé seul, rend un aperçu PNG dans `assets/apercus/`.
-- `assets/blender/export.py` (PM) : assemble les deux, écrit `assets/hop-fantome-modeles.fbx`, `.blend` et `src/ReplicatedStorage/Config/Models.luau`.
+Les modèles se font avec Sculta (https://github.com/wrong-nebula/sculta, commit f761697), pas avec Blender. `assets/blender/` est l'ancienne version, gardée comme référence de formes.
+- `assets/sculta/animaux/<modele>.sculta`, `assets/sculta/decor/<modele>.sculta` : un script par modèle.
+- `assets/sculta/commun.sculta` : aides communes. `assets/sculta/matieres.json` : couleur et matière Roblox de chaque matière.
+- `assets/sculta/build.py` : vérifie, rend les aperçus (`assets/sculta/apercus/`), et avec `--tout` écrit `assets/hop-fantome-modeles.glb` et `Config/Models.luau`.
 
 ## Règles des modèles
-- 1 unité = 1 stud. Blender : Z en haut, façade -Y. Roblox : (-x, z, y), façade -Z. Origine au sol, au centre.
+- 1 unité = 1 stud. Sculta : Z en haut, façade -Y. Roblox : (-x, z, y), façade -Z. Origine au sol, au centre.
 - Un maillage par couple (os, matière), nommé `<modele>__<os>__<matiere>`, unique. Moins de 5 000 triangles par maillage, moins de 6 000 par animal, moins de 4 500 par petit décor. Coques fermées, normales vers l'extérieur, lissage propre.
 - Format généré, identique à `/home/user/robloxmine/src/ReplicatedStorage/Config/AbyssModels.luau` : `Models[modele] = { bones = { [os] = { pivot, parent? } }, parts = { { name, bone, size, offset, color, material } } }`.
 - Dans le jeu, les MeshPart sont dans `ReplicatedStorage.HopModeles` (peut manquer : repli sur les formes simples).

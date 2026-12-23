@@ -1,0 +1,5 @@
+# Aides communes, ajoutées devant chaque modèle par build.py.
+# B : ellipsoïde (centre, diamètres). BR : le même, tourné. T : tube le long d'un chemin, rayon r, k = échelles.
+def B(x, y, z, a, b, c, n=20) = sphere(0.5, segs=n) | scale(a, b, c) | move(x, y, z)
+def BR(x, y, z, a, b, c, rx, ry, rz, n=20) = sphere(0.5, segs=n) | scale(a, b, c) | rot(rx, ry, rz) | move(x, y, z)
+def T(p, r, k, n=16) = sweep(circle2d(r, segs=n), p, scales=k, cap="round")

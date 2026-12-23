@@ -1,0 +1,57 @@
+#os body 0 0 0.36
+#os head 0 0 0.56
+#os tail 0 0.14 0.26
+#os armL 0.18 -0.01 0.47
+#os armR -0.18 -0.01 0.47
+#os legFL 0.12 0 0.22
+#os legFR -0.12 0 0.22
+
+# yeux : s = côté (1 = +X), centre (s*x, y, z), diamètres w x h, r = lacet ; reflets du même côté
+def _E(x,y,z,a,b,c,n=16,m=8) = sphere(0.5, segs=n, rings=m) | scale(a,b,c) | move(x,y,z)
+def _oe(s,x,y,z,w,h,r) = _E(0,0,0, w, w*0.6, h) | rot(0,0,s*r) | move(s*x,y,z)
+def _pu(s,x,y,z,w,h,r) = _E(-s*0.06*w, -0.216*w, -0.02*h, 0.66*w, 0.28*w, 0.68*h, 14, 7) | rot(0,0,s*r) | move(s*x,y,z)
+def _g1(s,x,y,z,w,h,r) = _E(-s*0.06*w+0.14*w, -0.33*w, 0.16*h, 0.22*w, 0.12*w, 0.22*w, 8, 5) | rot(0,0,s*r) | move(s*x,y,z)
+def _g2(s,x,y,z,w,h,r) = _E(-s*0.06*w-0.12*w, -0.335*w, -0.17*h, 0.11*w, 0.08*w, 0.11*w, 6, 4) | rot(0,0,s*r) | move(s*x,y,z)
+# patte d'un bloc (cuisse xt,yt,zt -> pied xf,yf posé à z=0), rayons r, rf, patte pw x pl x ph ; _patteo : avec orteils
+def _jambe(xt,yt,zt,xf,yf,r,rf,ph) = T([(xt,yt,zt),(xt*0.45+xf*0.55,yt*0.45+yf*0.55,zt*0.45+ph*0.28),(xf,yf,ph*0.55)], r, [1,(r+rf)*0.5/r,rf/r], 12)
+def _pied(xf,yf,rf,pw,pl,ph) = B(xf, yf-(pl-2*rf)*0.4, ph*0.55, pw, pl, ph*1.1, 16)
+def _orteil(xf,yf,d,pw,pl,ph) = B(xf+d*pw*0.3, yf-pl*0.55, ph*0.32, pw*0.36, pl*0.32, ph*0.62, 10)
+def _patte(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) = _jambe(xt,yt,zt,xf,yf,r,rf,ph) | smooth_add(_pied(xf,yf,rf,pw,pl,ph), 0.025, voxel_size=0.015)
+def _patteo(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) = _patte(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) | add(union([_orteil(xf,yf,-1,pw,pl,ph), _orteil(xf,yf,0,pw,pl,ph), _orteil(xf,yf,1,pw,pl,ph)]))
+
+
+# corps, ventre beige
+def _c(e) = B(0,0.01,0.36,0.36+2*e,0.3+2*e,0.4+2*e) | smooth_add(B(0,0,0.28,0.34+2*e,0.3+2*e,0.24+2*e), 0.05, voxel_size=0.014) | smooth_add(B(0,0,0.5,0.24+2*e,0.24+2*e,0.24+2*e), 0.05, voxel_size=0.014)
+singe__body__singe_brun = _c(0) | decimate(faces=600)
+singe__body__singe_beige = _c(0.01) | intersect(B(0,-0.17,0.34,0.235,0.22,0.27)) | decimate(faces=200)
+
+# tête : houppette, grandes oreilles
+def _ore(s) = B(s*0.27,0,0.735,0.17,0.085,0.23)
+_t = B(0,-0.01,0.73,0.5,0.4,0.42) | smooth_add(T([(0,-0.04,0.9),(0.005,-0.065,0.97),(0.035,-0.08,1.0),(0.075,-0.09,0.995)], 0.062, [1,0.75,0.55,0.3]), 0.02, voxel_size=0.012) | smooth_add(T([(0.02,-0.02,0.91),(-0.045,-0.05,0.965)], 0.043, [1,0.2]), 0.015, voxel_size=0.012)
+singe__head__singe_brun = (_t | smooth_add(_ore(1), 0.015, voxel_size=0.012) | smooth_add(_ore(-1), 0.015, voxel_size=0.012) | decimate(faces=900))
+def _mu(e) = B(0,-0.17,0.655,0.34+2*e,0.17+2*e,0.2+2*e)
+_face = B(0.075,-0.155,0.775,0.2,0.12,0.22) | smooth_add(B(-0.075,-0.155,0.775,0.2,0.12,0.22), 0.02, voxel_size=0.012) | smooth_add(_mu(0), 0.02, voxel_size=0.012) | smooth_add(B(0,-0.15,0.72,0.2,0.12,0.16), 0.02, voxel_size=0.012)
+def _int(s) = B(s*0.278,-0.028,0.735,0.11,0.065,0.16, 14)
+singe__head__singe_beige = (_face | decimate(faces=700)) | add(_int(1) | decimate(faces=90)) | add(_int(-1) | decimate(faces=90))
+_bouche = _mu(0.007) | intersect(B(0,-0.25,0.648,0.2,0.12,0.1) | intersect(box(0.3,0.2,0.1) | move(0,-0.25,0.595))) | decimate(faces=130)
+def _nez(s) = _E(s*0.025,-0.247,0.692,0.022,0.016,0.018,8,5)
+_NOIR = union([_bouche, _nez(1), _nez(-1)])
+singe__head__oeil_blanc = union([_oe(1,0.076,-0.208,0.79,0.115,0.14,14), _oe(-1,0.076,-0.208,0.79,0.115,0.14,14)])
+singe__head__oeil_noir = union([_pu(1,0.076,-0.208,0.79,0.115,0.14,14), _pu(-1,0.076,-0.208,0.79,0.115,0.14,14), _NOIR])
+singe__head__reflet = union([_g1(1,0.076,-0.208,0.79,0.115,0.14,14), _g1(-1,0.076,-0.208,0.79,0.115,0.14,14), _g2(1,0.076,-0.208,0.79,0.115,0.14,14), _g2(-1,0.076,-0.208,0.79,0.115,0.14,14)])
+singe__head__oeil_blanc = singe__head__oeil_blanc | add(_mu(0.013) | intersect(box(0.096,0.12,0.02) | move(0,-0.25,0.636)) | decimate(faces=60))
+
+# bras et mains
+def _bras(s) = sweep(circle2d(0.064, segs=10), nurbs([(s*0.13,-0.01,0.48),(s*0.27,-0.03,0.4),(s*0.32,-0.07,0.25),(s*0.31,-0.1,0.14)], degree=2, segs=8), scales=[1,0.84,0.74,0.68], cap="round")
+def _doigt(s,d) = B(s*(0.31+d),-0.135,0.058,0.042,0.05,0.075, 10)
+def _main(s) = B(s*0.31,-0.11,0.11,0.12,0.11,0.13, 14) | smooth_add(B(s*0.262,-0.14,0.12,0.05,0.05,0.085, 10), 0.012, voxel_size=0.01) | smooth_add(_doigt(s,-0.03), 0.008, voxel_size=0.009) | smooth_add(_doigt(s,0.01), 0.008, voxel_size=0.009) | smooth_add(_doigt(s,0.045), 0.008, voxel_size=0.009) | decimate(faces=250)
+singe__armL__singe_brun = _bras(1)
+singe__armR__singe_brun = _bras(-1)
+singe__armL__singe_beige = _main(1)
+singe__armR__singe_beige = _main(-1)
+
+# pattes et queue
+def _p(s) = _patteo(s*0.095,0,0.27,s*0.14,-0.04,0.085,0.055,0.15,0.23,0.09) | decimate(faces=250)
+singe__legFL__singe_brun = _p(1)
+singe__legFR__singe_brun = _p(-1)
+singe__tail__singe_brun = sweep(circle2d(0.05, segs=10), nurbs([(0,0.11,0.26),(0,0.29,0.14),(0,0.47,0.23),(0,0.49,0.47),(0,0.37,0.6),(0,0.25,0.51),(0,0.33,0.42)], degree=3, segs=24), scales=[1,0.8,0.72,0.66,0.6,0.55,0.45], cap="round") | decimate(faces=480)

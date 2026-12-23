@@ -1,0 +1,47 @@
+#os body 0 0 0.35
+#os head 0 0 0.62
+#os wingL 0.26 0 0.57
+#os wingR -0.26 0 0.57
+#os legFL 0.14 0 0.14
+#os legFR -0.14 0 0.14
+
+# yeux : s = côté (1 = +X), centre (s*x, y, z), diamètres w x h, r = lacet ; reflets du même côté
+def _E(x,y,z,a,b,c,n=16,m=8) = sphere(0.5, segs=n, rings=m) | scale(a,b,c) | move(x,y,z)
+def _oe(s,x,y,z,w,h,r) = _E(0,0,0, w, w*0.6, h) | rot(0,0,s*r) | move(s*x,y,z)
+def _pu(s,x,y,z,w,h,r) = _E(-s*0.06*w, -0.216*w, -0.02*h, 0.66*w, 0.28*w, 0.68*h, 14, 7) | rot(0,0,s*r) | move(s*x,y,z)
+def _g1(s,x,y,z,w,h,r) = _E(-s*0.06*w+0.14*w, -0.33*w, 0.16*h, 0.22*w, 0.12*w, 0.22*w, 8, 5) | rot(0,0,s*r) | move(s*x,y,z)
+def _g2(s,x,y,z,w,h,r) = _E(-s*0.06*w-0.12*w, -0.335*w, -0.17*h, 0.11*w, 0.08*w, 0.11*w, 6, 4) | rot(0,0,s*r) | move(s*x,y,z)
+# patte d'un bloc (cuisse xt,yt,zt -> pied xf,yf posé à z=0), rayons r, rf, patte pw x pl x ph ; _patteo : avec orteils
+def _jambe(xt,yt,zt,xf,yf,r,rf,ph) = T([(xt,yt,zt),(xt*0.45+xf*0.55,yt*0.45+yf*0.55,zt*0.45+ph*0.28),(xf,yf,ph*0.55)], r, [1,(r+rf)*0.5/r,rf/r], 12)
+def _pied(xf,yf,rf,pw,pl,ph) = B(xf, yf-(pl-2*rf)*0.4, ph*0.55, pw, pl, ph*1.1, 16)
+def _orteil(xf,yf,d,pw,pl,ph) = B(xf+d*pw*0.3, yf-pl*0.55, ph*0.32, pw*0.36, pl*0.32, ph*0.62, 10)
+def _patte(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) = _jambe(xt,yt,zt,xf,yf,r,rf,ph) | smooth_add(_pied(xf,yf,rf,pw,pl,ph), 0.025, voxel_size=0.015)
+def _patteo(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) = _patte(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) | add(union([_orteil(xf,yf,-1,pw,pl,ph), _orteil(xf,yf,0,pw,pl,ph), _orteil(xf,yf,1,pw,pl,ph)]))
+
+
+# corps en œuf, plastron blanc
+def _c(e) = B(0,0,0.37,0.62+2*e,0.55+2*e,0.6+2*e) | smooth_add(B(0,0,0.52,0.5+2*e,0.45+2*e,0.45+2*e), 0.05, voxel_size=0.018)
+pingouin__body__pingouin_bleu = _c(0) | smooth_add(T([(0,0.2,0.2),(0,0.385,0.14)], 0.09, [1,0.14]), 0.03, voxel_size=0.014) | decimate(faces=850)
+pingouin__body__pingouin_blanc = _c(0.008) | intersect(B(0,-0.3,0.36,0.45,0.34,0.5, 28)) | decimate(faces=450)
+
+# tête, masque blanc, houppette, bec
+def _h(e) = B(0,-0.01,0.74,0.5+2*e,0.45+2*e,0.43+2*e) | smooth_add(B(0,0,0.63,0.45+2*e,0.4+2*e,0.3+2*e), 0.05, voxel_size=0.014)
+_tete = _h(0) | smooth_add(T([(0,0,0.93),(-0.01,0,1.0),(0.075,0,1.04)], 0.04, [1,0.65,0.18]), 0.015, voxel_size=0.01) | smooth_add(T([(0.02,0.02,0.93),(0.095,0.04,0.99)], 0.035, [1,0.2]), 0.01, voxel_size=0.01)
+pingouin__head__pingouin_bleu = _tete | decimate(faces=1000)
+_masque = union([B(0.093,-0.22,0.787,0.205,0.22,0.235, 24), B(-0.093,-0.22,0.787,0.205,0.22,0.235, 24), B(0,-0.22,0.69,0.345,0.22,0.155, 24)])
+pingouin__head__pingouin_blanc = _h(0.008) | intersect(_masque) | decimate(faces=650)
+def _bh() = sweep(circle2d(0.084, segs=12), nurbs([(0,-0.19,0.69),(0,-0.29,0.695),(0,-0.4,0.674)], degree=2, segs=6), scales=[1,0.66,0.1], cap="round") | move(0,0,-0.69) | scale(1,1,0.62) | move(0,0,0.69)
+def _bb() = sweep(circle2d(0.06, segs=10), [(0,-0.19,0.655),(0,-0.27,0.652),(0,-0.335,0.652)], scales=[1,0.66,0.13], cap="round") | move(0,0,-0.652) | scale(1,1,0.45) | move(0,0,0.652)
+pingouin__head__pingouin_orange = union([_bh(), _bb()])
+pingouin__head__oeil_blanc = union([_oe(1,0.097,-0.214,0.798,0.128,0.15,17), _oe(-1,0.097,-0.214,0.798,0.128,0.15,17)])
+pingouin__head__oeil_noir = union([_pu(1,0.097,-0.214,0.798,0.128,0.15,17), _pu(-1,0.097,-0.214,0.798,0.128,0.15,17)])
+pingouin__head__reflet = union([_g1(1,0.097,-0.214,0.798,0.128,0.15,17), _g1(-1,0.097,-0.214,0.798,0.128,0.15,17), _g2(1,0.097,-0.214,0.798,0.128,0.15,17), _g2(-1,0.097,-0.214,0.798,0.128,0.15,17)])
+
+# ailerons et pieds palmés
+def _aile(s) = sweep(circle2d(0.095, segs=14), nurbs([(s*0.22,0,0.58),(s*0.34,-0.01,0.48),(s*0.41,-0.02,0.34),(s*0.47,-0.03,0.255)], degree=2, segs=10), scales=[0.7,1,0.8,0.22], cap="round") | scale(1,0.5,1)
+pingouin__wingL__pingouin_bleu = _aile(1) | decimate(faces=300)
+pingouin__wingR__pingouin_bleu = _aile(-1) | decimate(faces=300)
+def _orteil(s,d,y) = B(s*0.15+d,y,0.028,0.072,0.13,0.056, 12)
+def _pied(s) = T([(s*0.13,0,0.18),(s*0.15,-0.04,0.05)], 0.055, [1,0.75], 10) | smooth_add(B(s*0.15,-0.09,0.035,0.17,0.2,0.07), 0.02, voxel_size=0.01) | smooth_add(_orteil(s,-0.056,-0.175), 0.008, voxel_size=0.01) | smooth_add(_orteil(s,0,-0.198), 0.008, voxel_size=0.01) | smooth_add(_orteil(s,0.056,-0.175), 0.008, voxel_size=0.01) | decimate(faces=300)
+pingouin__legFL__pingouin_orange = _pied(1)
+pingouin__legFR__pingouin_orange = _pied(-1)

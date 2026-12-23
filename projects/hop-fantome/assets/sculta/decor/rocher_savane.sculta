@@ -1,0 +1,14 @@
+# Gros rochers ocre et petit acacia au sommet.
+# bloc taillé : icosphère bosselée aux facettes nettes
+def _roc(x,y,z,a,b,c,rz,seed) = icosphere(0.56, subdiv=1) | scale(a,b,c) | deform("noise", amount=min(a,min(b,c))*0.09, scale=1.6/a, seed=seed) | rot(0,0,rz) | move(x,y,z)
+_sous = box(30,30,8) | move(0,0,-4)
+
+rocher_savane__body__d_roche = union([_roc(-0.2,0,1.6,5.4,4.8,3.7,12,2), _roc(2.5,-1.0,0.85,2.2,2.0,2.0,35,7)]) | cut(_sous) | smooth(24)
+rocher_savane__body__d_roche_claire = union([_roc(0.5,0.1,3.95,3.6,3.3,2.1,-20,11), _roc(-2.5,-1.3,0.55,1.6,1.5,1.25,-20,4)]) | cut(_sous) | smooth(24)
+rocher_savane__body__d_bois_fonce = union([T(bezier([(0.2,0.3,4.4),(-0.2,0.3,5.6),(-0.9,0.3,7.1)], segs=8), 0.3, [1.15,0.85,0.6], n=7), T(bezier([(-0.25,0.3,5.6),(0.6,0.2,6.0),(1.35,0.2,7.15)], segs=8), 0.18, [1,0.8,0.6], n=6)])
+def _v(x,y,z,a,b,c) = B(x,y,z,a,b,c)
+_p1 = B(-1.1,0.3,7.35,3.8,3.4,1.1) | smooth_add(B(0.1,0.2,7.6,2.6,2.6,0.9), 0.2, voxel_size=0.14) | smooth_add(B(-2.2,0.0,7.25,1.6,1.8,0.8), 0.2, voxel_size=0.14) | decimate(faces=420)
+_p2 = B(1.5,0.2,7.45,2.2,2.0,0.8) | smooth_add(B(2.15,0.2,7.3,1.5,1.6,0.6), 0.15, voxel_size=0.11) | decimate(faces=240)
+def _brin(x,y,a,h) = revolve([(0,0),(0.17,0),(0,h)], segs=5) | rot(0,a,0) | move(x,y,0)
+def _herbe(x,y) = union([_brin(x-0.24,y,-28,0.95), _brin(x,y,0,1.3), _brin(x+0.24,y,26,0.95)])
+rocher_savane__body__d_sec = union([_p1, _p2, _herbe(1.2,-2.75), _herbe(-1.0,-2.75), _herbe(3.25,0.7)])

@@ -1,0 +1,62 @@
+#os body 0 0.05 0.45
+#os head 0 -0.14 0.64
+#os wingL 0.19 0.04 0.58
+#os wingR -0.19 0.04 0.58
+#os tail 0 0.3 0.36
+#os legFL 0.13 0.02 0.25
+#os legFR -0.13 0.02 0.25
+
+# yeux : s = côté (1 = +X), centre (s*x, y, z), diamètres w x h, r = lacet ; reflets du même côté
+def _E(x,y,z,a,b,c,n=16,m=8) = sphere(0.5, segs=n, rings=m) | scale(a,b,c) | move(x,y,z)
+def _oe(s,x,y,z,w,h,r) = _E(0,0,0, w, w*0.6, h) | rot(0,0,s*r) | move(s*x,y,z)
+def _pu(s,x,y,z,w,h,r) = _E(-s*0.06*w, -0.216*w, -0.02*h, 0.66*w, 0.28*w, 0.68*h, 14, 7) | rot(0,0,s*r) | move(s*x,y,z)
+def _g1(s,x,y,z,w,h,r) = _E(-s*0.06*w+0.14*w, -0.33*w, 0.16*h, 0.22*w, 0.12*w, 0.22*w, 8, 5) | rot(0,0,s*r) | move(s*x,y,z)
+def _g2(s,x,y,z,w,h,r) = _E(-s*0.06*w-0.12*w, -0.335*w, -0.17*h, 0.11*w, 0.08*w, 0.11*w, 6, 4) | rot(0,0,s*r) | move(s*x,y,z)
+# patte d'un bloc (cuisse xt,yt,zt -> pied xf,yf posé à z=0), rayons r, rf, patte pw x pl x ph ; _patteo : avec orteils
+def _jambe(xt,yt,zt,xf,yf,r,rf,ph) = T([(xt,yt,zt),(xt*0.45+xf*0.55,yt*0.45+yf*0.55,zt*0.45+ph*0.28),(xf,yf,ph*0.55)], r, [1,(r+rf)*0.5/r,rf/r], 12)
+def _pied(xf,yf,rf,pw,pl,ph) = B(xf, yf-(pl-2*rf)*0.4, ph*0.55, pw, pl, ph*1.1, 16)
+def _orteil(xf,yf,d,pw,pl,ph) = B(xf+d*pw*0.3, yf-pl*0.55, ph*0.32, pw*0.36, pl*0.32, ph*0.62, 10)
+def _patte(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) = _jambe(xt,yt,zt,xf,yf,r,rf,ph) | smooth_add(_pied(xf,yf,rf,pw,pl,ph), 0.025, voxel_size=0.015)
+def _patteo(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) = _patte(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) | add(union([_orteil(xf,yf,-1,pw,pl,ph), _orteil(xf,yf,0,pw,pl,ph), _orteil(xf,yf,1,pw,pl,ph)]))
+
+
+_c = B(0,0.04,0.45,0.46,0.48,0.5) | smooth_add(B(0,-0.07,0.55,0.4,0.34,0.38), 0.05, voxel_size=0.016) | smooth_add(B(0,0.2,0.37,0.3,0.36,0.28), 0.05, voxel_size=0.016) | smooth_add(B(0.11,0.02,0.28,0.2,0.2,0.2), 0.04, voxel_size=0.016) | smooth_add(B(-0.11,0.02,0.28,0.2,0.2,0.2), 0.04, voxel_size=0.016)
+aigle__body__aigle_brun = _c | decimate(faces=650)
+
+# tête blanche à collerette
+def _col(k) = sweep(circle2d(0.065, segs=8), [(sin(-2.79+k*0.698)*0.11, -0.13-cos(-2.79+k*0.698)*0.09, 0.69), (sin(-2.79+k*0.698)*0.19, -0.12-cos(-2.79+k*0.698)*0.16, 0.6)], scales=[1,0.1], cap="round")
+_t = B(0,-0.19,0.79,0.37,0.36,0.36) | smooth_add(B(0,-0.15,0.69,0.33,0.3,0.2), 0.04, voxel_size=0.012) | smooth_add(union([_col(k) for k in range(9)]), 0.012, voxel_size=0.011) | smooth_add(T([(0,-0.14,0.93),(0,-0.09,0.99),(0,0,0.99)], 0.045, [1,0.65,0.15], 8), 0.015, voxel_size=0.01)
+aigle__head__aigle_blanc = _t | decimate(faces=1000)
+_bh = sweep(circle2d(0.08, segs=14), nurbs([(0,-0.31,0.765),(0,-0.45,0.775),(0,-0.515,0.745),(0,-0.5,0.655)], degree=3, segs=12), scales=[1,0.82,0.55,0.08], cap="round")
+_bb = sweep(circle2d(0.05, segs=10), [(0,-0.29,0.722),(0,-0.385,0.7),(0,-0.442,0.704)], scales=[1,0.68,0.2], cap="round")
+aigle__head__aigle_jaune = union([_bh, _bb]) | decimate(faces=450)
+def _sourcil(s) = sweep(circle2d(0.025, segs=8), [(s*0.02,-0.388,0.862),(s*0.09,-0.385,0.892),(s*0.162,-0.318,0.9)], scales=[0.55,1,0.55], cap="round")
+aigle__head__aigle_sombre = union([_sourcil(1), _sourcil(-1)])
+aigle__head__oeil_blanc = union([_oe(1,0.086,-0.345,0.822,0.12,0.128,24), _oe(-1,0.086,-0.345,0.822,0.12,0.128,24)])
+aigle__head__oeil_noir = union([_pu(1,0.086,-0.345,0.822,0.12,0.128,24), _pu(-1,0.086,-0.345,0.822,0.12,0.128,24)])
+aigle__head__reflet = union([_g1(1,0.086,-0.345,0.822,0.12,0.128,24), _g1(-1,0.086,-0.345,0.822,0.12,0.128,24), _g2(1,0.086,-0.345,0.822,0.12,0.128,24), _g2(-1,0.086,-0.345,0.822,0.12,0.128,24)])
+
+# ailes : plan (u vers l'extérieur, v vers le bord d'attaque), l = décalage vers l'avant
+def _P(u,v,l) = (0.17+u, 0.04-v*0.5+u*0.1-l, 0.58+v*0.82+u*0.3)
+# plume de (u0,v0) à (u1,v1), demi-largeurs (a,b) perpendiculaires
+def _pl(u0,v0,u1,v1,w,l,t) = sheet([[_P(u0+(u1-u0)*q - (v1-v0)/sqrt((u1-u0)*(u1-u0)+(v1-v0)*(v1-v0))*w*0.5*k*j, v0+(v1-v0)*q + (u1-u0)/sqrt((u1-u0)*(u1-u0)+(v1-v0)*(v1-v0))*w*0.5*k*j, l) for j in [1,0,-1]] for (q,k) in [(0,0.7),(0.55,1),(0.85,0.85),(1,0.3)]], t=t)
+_prim = union([_pl(0.5,0.13,0.76,0.24,0.11,0,0.022), _pl(0.5,0.11,0.82,0.11,0.11,-0.012,0.022), _pl(0.47,0.09,0.8,-0.02,0.11,-0.024,0.022), _pl(0.42,0.09,0.72,-0.13,0.11,-0.008,0.022), _pl(0.36,0.09,0.58,-0.22,0.11,-0.02,0.022)])
+_sec = union([_pl(0.34,0.1,0.44,-0.23,0.13,0.002,0.022), _pl(0.24,0.1,0.34,-0.218,0.13,-0.008,0.022), _pl(0.14,0.1,0.24,-0.206,0.13,-0.018,0.022), _pl(0.04,0.1,0.14,-0.194,0.13,-0.004,0.022)])
+_couv = union([_pl(0.45,0.13,0.54,-0.05,0.135,0.028,0.028), _pl(0.35,0.13,0.44,-0.05,0.135,0.02,0.028), _pl(0.25,0.13,0.34,-0.05,0.135,0.03,0.028), _pl(0.15,0.13,0.24,-0.05,0.135,0.022,0.028), _pl(0.05,0.13,0.14,-0.05,0.135,0.032,0.028)])
+_bras = sweep(circle2d(0.065, segs=10), [_P(-0.04,0,0.005), _P(0.18,0.13,0.01), _P(0.4,0.17,0.01), _P(0.55,0.14,0)], scales=[1,0.92,0.65,0.34], cap="round")
+_aile_sombre = union([_prim, _sec])
+_aile_brune = union([_bras, _couv])
+aigle__wingL__aigle_sombre = _aile_sombre | decimate(faces=420)
+aigle__wingL__aigle_brun = _aile_brune | decimate(faces=340)
+aigle__wingR__aigle_sombre = _aile_sombre | decimate(faces=420) | scale(-1,1,1)
+aigle__wingR__aigle_brun = _aile_brune | decimate(faces=340) | scale(-1,1,1)
+
+# queue en éventail
+def _q(x,k) = sweep(circle2d(0.075, segs=10), [(x*0.02,0.25,0.4),(sin(x*0.3)*0.2,0.42,0.34+0.006*k),(sin(x*0.3)*0.34,0.55,0.3)], scales=[0.47,1,0.66], cap="round") | move(0,0,-0.35) | scale(1,1,0.6) | move(0,0,0.35-x*x*0.004)
+aigle__tail__aigle_blanc = union([_q(-2,0), _q(-1,1), _q(0,2), _q(1,3), _q(2,4)]) | decimate(faces=450)
+
+# serres
+def _doigt(s,dx,dy) = sweep(circle2d(0.033, segs=8), [(s*0.13,-0.02,0.045),(s*0.13+dx*0.7,-0.02+dy*0.7,0.045),(s*0.13+dx,-0.02+dy,0.012)], scales=[1,0.82,0.3], cap="round")
+def _p(s) = T([(s*0.12,0.02,0.27),(s*0.13,-0.01,0.1),(s*0.13,-0.02,0.05)], 0.05, [1,0.7,0.7], 10) | smooth_add(B(s*0.13,-0.02,0.045,0.09,0.09,0.075, 12), 0.015, voxel_size=0.009) | smooth_add(_doigt(s,-0.085,-0.11), 0.008, voxel_size=0.008) | smooth_add(_doigt(s,0,-0.14), 0.008, voxel_size=0.008) | smooth_add(_doigt(s,0.085,-0.11), 0.008, voxel_size=0.008) | smooth_add(_doigt(s,0,0.09), 0.008, voxel_size=0.008) | decimate(faces=280)
+aigle__legFL__aigle_jaune = _p(1)
+aigle__legFR__aigle_jaune = _p(-1)

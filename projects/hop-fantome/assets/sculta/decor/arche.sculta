@@ -1,0 +1,43 @@
+# Arche de zone : poutre plane pour le nom, poteaux tordus, fantôme, chauves-souris, citrouilles.
+# petit fantôme : base ondulée, hauteur 2.4*s, regard vers -Y
+def _gring(r, w, n=25) = [(r*(1+w*sin(10*pi*i/n))*cos(2*pi*i/n), 0.8*r*(1+w*sin(10*pi*i/n))*sin(2*pi*i/n)) for i in range(n)]
+_gprof = [(0.95,0,0.2),(0.83,0.45,0.1),(0.85,1.2,0.03),(0.72,1.85,0),(0.52,2.15,0),(0.3,2.32,0),(0.08,2.4,0)]
+def _gcorps(x,y,z,s) = loft([(h*s, _gring(r*s, w)) for (r,h,w) in _gprof]) | move(x,y,z)
+def _gnoir(x,y,z,s) = union([B(x-0.3*s,y-0.66*s,z+1.55*s,0.3*s,0.2*s,0.42*s,n=10), B(x+0.3*s,y-0.66*s,z+1.55*s,0.3*s,0.2*s,0.42*s,n=10), B(x,y-0.69*s,z+1.12*s,0.22*s,0.16*s,0.26*s,n=10)])
+def _gblanc(x,y,z,s) = union([B(x-0.35*s,y-0.77*s,z+1.65*s,0.1*s,0.1*s,0.1*s,n=8), B(x+0.25*s,y-0.77*s,z+1.65*s,0.1*s,0.1*s,0.1*s,n=8)])
+def _grose(x,y,z,s) = union([B(x-0.53*s,y-0.62*s,z+1.2*s,0.3*s,0.16*s,0.18*s,n=10), B(x+0.53*s,y-0.62*s,z+1.2*s,0.3*s,0.16*s,0.18*s,n=10)])
+# citrouille côtelée (base en z=0, rayon r) et visage découpé dans une coque un peu plus grande
+def _pring(r, n) = [(r*(0.9+0.1*sqrt(abs(sin(10*pi*i/n+0.6))))*cos(2*pi*i/n), r*(0.9+0.1*sqrt(abs(sin(10*pi*i/n+0.6))))*sin(2*pi*i/n)) for i in range(n)]
+_prof = [(0.42,0),(0.74,0.1),(0.95,0.34),(1,0.62),(0.94,0.92),(0.76,1.19),(0.52,1.3),(0.28,1.33),(0.1,1.336)]
+def _pump(r, n=40) = loft([(h*r, _pring(f*r, n)) for (f,h) in _prof])
+def _queue(x,y,z,r) = sweep(circle2d(0.17*r, segs=7), bezier([(0,0,1.2*r),(0.06*r,0,1.6*r),(0.34*r,0,1.74*r)], segs=5), scales=[1,0.72,0.62]) | move(x,y,z)
+def _masque(r) = union([extrude2d([(-0.6*r,-0.02*r),(-0.2*r,0.02*r),(-0.38*r,0.36*r)], 0, 1.6*r), extrude2d([(0.2*r,0.02*r),(0.6*r,-0.02*r),(0.38*r,0.36*r)], 0, 1.6*r), extrude2d([(-0.62*r,-0.1*r),(-0.34*r,-0.2*r),(-0.22*r,-0.1*r),(-0.1*r,-0.22*r),(0.1*r,-0.22*r),(0.22*r,-0.1*r),(0.34*r,-0.2*r),(0.62*r,-0.1*r),(0.42*r,-0.4*r),(0.17*r,-0.51*r),(0.06*r,-0.41*r),(-0.06*r,-0.41*r),(-0.17*r,-0.51*r),(-0.42*r,-0.4*r)], 0, 1.6*r), extrude2d([(-0.08*r,-0.04*r),(0.08*r,-0.04*r),(0,0.1*r)], 0, 1.6*r)]) | rot(90,0,0) | move(0,0,0.66*r)
+def _visage(x,y,z,r) = _masque(r) | intersect(_pump(r) | move(0,0,-0.66*r) | scale(1.04,1.04,1.015) | move(0,0,0.66*r)) | cut(_pump(r) | move(0,0,-0.66*r) | scale(0.95,0.95,0.98) | move(0,0,0.66*r)) | move(x,y,z)
+
+_poutre = box(58,1.9,6) | bevel(all, 0.25) | move(0,0,23)
+arche__body__d_bois = union([_poutre, _queue(-30,0,28.2,1.9), _queue(30,0,28.2,1.9)])
+def _poteau(s) = T(bezier([(s*30,0,2.6),(s*30.45,0,10),(s*29.7,0,19),(s*30,0,27.4)], segs=10), 1.28, [1.1,0.9,0.95,1.02], n=10)
+arche__body__d_bois_fonce = union([box(60.4,2.5,0.75) | bevel(all, 0.3) | move(0,0,26.35), _poteau(-1), _poteau(1)]) | decimate(faces=550)
+def _caillou(s) = icosphere(0.62, subdiv=1) | scale(3.1,3.1,2.4) | deform("noise", amount=0.16, scale=0.9, seed=5+s) | rot(0,0,8*s) | move(s*30,0,1.0) | cut(box(8,8,4) | move(s*30,0,-2))
+arche__body__d_pierre_fonce = union([_caillou(-1), _caillou(1)]) | smooth(22)
+arche__body__d_pierre = union([box(3.2,3.2,0.7) | bevel(all, 0.25) | move(-30,0,2.5), box(3.2,3.2,0.7) | bevel(all, 0.25) | move(30,0,2.5)])
+def _anneau(x,z) = torus(1.3, 0.28, segs=14, rings=6) | move(x,0,z)
+def _chapiteau(s) = box(3.6,3.6,0.6) | bevel(all, 0.2) | move(s*30,0,27.9)
+def _tige(s) = cyl(0.14, 1.4, segs=6) | move(s*8,0,27.2)
+arche__body__d_metal = union([_anneau(-30.12,5), _anneau(30.12,5), _anneau(-29.75,20), _anneau(29.75,20), _anneau(-30,26), _anneau(30,26), _chapiteau(-1), _chapiteau(1), _tige(-1), _tige(1)]) | decimate(faces=500)
+def _liane(s) = T(bezier([(s*28.8,-0.9,27),(s*31.9,-1.3,23),(s*28.4,-1.9,18),(s*31.9,-1.2,12),(s*30,-1.35,7)], segs=26), 0.23, [0.9,1,0.85,0.7,0.25], n=6)
+def _foliole(x,y,z,a) = BR(x,y,z,0.9,0.3,0.5,0,a,0,n=8)
+arche__body__d_liane = union([_liane(-1), _liane(1), _foliole(-29.3,-1.45,21.2,30), _foliole(29.3,-1.45,21.2,-30), _foliole(-30.5,-1.55,13.5,-35), _foliole(30.5,-1.55,13.5,35)]) | decimate(faces=520)
+arche__body__d_orange = union([_pump(1.9, n=30) | move(-30,0,28.2), _pump(1.9, n=30) | move(30,0,28.2)]) | decimate(faces=560)
+
+# fantôme au milieu, chauves-souris de chaque côté
+def _oeil(s,e) = B(s*8+e*0.35,-0.66,28.55,0.38,0.22,0.42,n=8)
+arche__body__d_lueur = union([_visage(-30,0,28.2,1.9), _visage(30,0,28.2,1.9), _oeil(-1,-1), _oeil(-1,1), _oeil(1,-1), _oeil(1,1)]) | decimate(faces=400)
+arche__body__d_blanc = union([_gcorps(0,0,26.65,1.9), _gblanc(0,0,26.7,1.9)]) | decimate(faces=300)
+arche__body__d_noir = _gnoir(0,0,26.7,1.9) | decimate(faces=260)
+arche__body__d_rose = _grose(0,0,26.7,1.9) | decimate(faces=100)
+def _corps(s) = B(s*8,0,28.4,1.7,1.3,1.6,n=12)
+def _oreille(s,e) = cone(0.34, 0.02, 0.95, segs=6) | move(0,0,0.47) | rot(0,e*22,0) | move(s*8+e*0.45,0,28.95)
+arche__body__d_toit_clair = union([_corps(-1), _corps(1), _oreille(-1,-1), _oreille(-1,1), _oreille(1,-1), _oreille(1,1)]) | decimate(faces=350)
+def _aile(s,e) = extrude2d([(s*8+e*0.55,28.5),(s*8+e*1.7,29.4),(s*8+e*3.2,29.2),(s*8+e*2.6,28.65),(s*8+e*2.1,28.4),(s*8+e*1.7,27.9),(s*8+e*1.2,28.25),(s*8+e*0.6,27.85)], -0.15, 0.15) | rot(90,0,0)
+arche__body__d_toit = union([_aile(-1,-1), _aile(-1,1), _aile(1,-1), _aile(1,1)])

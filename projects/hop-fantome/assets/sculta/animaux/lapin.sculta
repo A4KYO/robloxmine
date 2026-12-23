@@ -1,0 +1,58 @@
+#os body 0 0.08 0.22
+#os head 0 -0.07 0.34
+#os earL 0.1 -0.1 0.58
+#os earR -0.1 -0.1 0.58
+#os legFL 0.14 -0.1 0.15
+#os legFR -0.14 -0.1 0.15
+#os legBL 0.14 0.2 0.15
+#os legBR -0.14 0.2 0.15
+
+# yeux : s = côté (1 = +X), centre (s*x, y, z), diamètres w x h, r = lacet ; reflets du même côté
+def _E(x,y,z,a,b,c,n=16,m=8) = sphere(0.5, segs=n, rings=m) | scale(a,b,c) | move(x,y,z)
+def _oe(s,x,y,z,w,h,r) = _E(0,0,0, w, w*0.6, h) | rot(0,0,s*r) | move(s*x,y,z)
+def _pu(s,x,y,z,w,h,r) = _E(-s*0.06*w, -0.216*w, -0.02*h, 0.66*w, 0.28*w, 0.68*h, 14, 7) | rot(0,0,s*r) | move(s*x,y,z)
+def _g1(s,x,y,z,w,h,r) = _E(-s*0.06*w+0.14*w, -0.33*w, 0.16*h, 0.22*w, 0.12*w, 0.22*w, 8, 5) | rot(0,0,s*r) | move(s*x,y,z)
+def _g2(s,x,y,z,w,h,r) = _E(-s*0.06*w-0.12*w, -0.335*w, -0.17*h, 0.11*w, 0.08*w, 0.11*w, 6, 4) | rot(0,0,s*r) | move(s*x,y,z)
+# patte d'un bloc (cuisse xt,yt,zt -> pied xf,yf posé à z=0), rayons r, rf, patte pw x pl x ph ; _patteo : avec orteils
+def _jambe(xt,yt,zt,xf,yf,r,rf,ph) = T([(xt,yt,zt),(xt*0.45+xf*0.55,yt*0.45+yf*0.55,zt*0.45+ph*0.28),(xf,yf,ph*0.55)], r, [1,(r+rf)*0.5/r,rf/r], 12)
+def _pied(xf,yf,rf,pw,pl,ph) = B(xf, yf-(pl-2*rf)*0.4, ph*0.55, pw, pl, ph*1.1, 16)
+def _orteil(xf,yf,d,pw,pl,ph) = B(xf+d*pw*0.3, yf-pl*0.55, ph*0.32, pw*0.36, pl*0.32, ph*0.62, 10)
+def _patte(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) = _jambe(xt,yt,zt,xf,yf,r,rf,ph) | smooth_add(_pied(xf,yf,rf,pw,pl,ph), 0.025, voxel_size=0.015)
+def _patteo(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) = _patte(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) | add(union([_orteil(xf,yf,-1,pw,pl,ph), _orteil(xf,yf,0,pw,pl,ph), _orteil(xf,yf,1,pw,pl,ph)]))
+
+
+# corps, houppe et cuisses
+_b = B(0,0.11,0.24,0.4,0.44,0.34) | smooth_add(B(0,-0.04,0.3,0.3,0.3,0.3), 0.05, voxel_size=0.014) | smooth_add(B(0.13,0.16,0.18,0.2,0.26,0.24), 0.025, voxel_size=0.014) | smooth_add(B(-0.13,0.16,0.18,0.2,0.26,0.24), 0.025, voxel_size=0.014)
+_houppe = B(0,0.34,0.28,0.17,0.17,0.17) | smooth_add(B(0.05,0.37,0.3,0.11,0.11,0.11), 0.01, voxel_size=0.012) | smooth_add(B(-0.04,0.36,0.24,0.11,0.11,0.11), 0.01, voxel_size=0.012)
+lapin__body__lapin_creme = (_b | decimate(faces=750)) | add(_houppe | decimate(faces=250))
+
+# tête
+def _h(e) = B(0,-0.14,0.47,0.44+2*e,0.36+2*e,0.33+2*e) | smooth_add(B(0.11,-0.22,0.42,0.21+2*e,0.2+2*e,0.17+2*e), 0.03, voxel_size=0.012) | smooth_add(B(-0.11,-0.22,0.42,0.21+2*e,0.2+2*e,0.17+2*e), 0.03, voxel_size=0.012)
+lapin__head__lapin_creme = _h(0) | smooth_add(B(0,-0.11,0.57,0.26,0.24,0.16), 0.03, voxel_size=0.012) | decimate(faces=1050) | add(BR(0.035,-0.165,0.64,0.05,0.05,0.09, 25,30,0, 10))
+def _joue(s) = _h(0.008) | intersect(B(s*0.17,-0.3,0.43,0.064,0.14,0.042)) | decimate(faces=70)
+lapin__head__lapin_rose = union([_joue(1), _joue(-1), _E(0,-0.33,0.448,0.064,0.045,0.044,12,7)])
+def _bouche(s) = tube([(0,-0.337,0.43),(0,-0.33,0.402),(s*0.028,-0.324,0.39),(s*0.058,-0.314,0.403)], r=0.0065, segs=6)
+_NOIR = union([_bouche(1), _bouche(-1)])
+lapin__head__oeil_blanc = union([_oe(1,0.098,-0.29,0.51,0.122,0.148,18), _oe(-1,0.098,-0.29,0.51,0.122,0.148,18)])
+lapin__head__oeil_noir = union([_pu(1,0.098,-0.29,0.51,0.122,0.148,18), _pu(-1,0.098,-0.29,0.51,0.122,0.148,18), _NOIR])
+lapin__head__reflet = union([_g1(1,0.098,-0.29,0.51,0.122,0.148,18), _g1(-1,0.098,-0.29,0.51,0.122,0.148,18), _g2(1,0.098,-0.29,0.51,0.122,0.148,18), _g2(-1,0.098,-0.29,0.51,0.122,0.148,18)])
+def _dent(s) = box(0.04,0.03,0.052) | move(s*0.0215,-0.305,0.362)
+lapin__head__oeil_blanc = lapin__head__oeil_blanc | add(_dent(1)) | add(_dent(-1))
+
+# oreilles : la droite est pliée
+_pg = [(0.09,-0.11,0.54),(0.135,-0.09,0.72),(0.18,-0.07,0.88),(0.2,-0.06,1.0)]
+def _pliee(e) = sweep(circle2d(0.083+e, segs=14), [(-0.09,-0.11,0.54),(-0.125,-0.1,0.7),(-0.17,-0.095,0.87)], scales=[0.55,1,0.82], cap="round") | smooth_add(sweep(circle2d(0.07+e, segs=14), [(-0.17,-0.095,0.87),(-0.31,-0.14,0.86)], scales=[0.97,0.6], cap="round"), 0.02, voxel_size=0.012) | move(0,0.095,0) | scale(1,0.6,1) | move(0,-0.095,0)
+def _oreille(p,e) = sweep(circle2d(0.085+e, segs=14), nurbs(p, degree=2, segs=8), scales=[0.55,1,1,0.55], cap="round") | move(0,0.085,0) | scale(1,0.55,1) | move(0,-0.085,0)
+lapin__earL__lapin_creme = _oreille(_pg,0) | decimate(faces=360)
+lapin__earR__lapin_creme = _pliee(0) | decimate(faces=380)
+def _fente(p) = sweep(circle2d(0.045, segs=10), nurbs(p, degree=2, segs=8), scales=[0.3,1,0.9,0.3], cap="round") | move(0,-0.075,0)
+lapin__earL__lapin_rose = _oreille(_pg,0.011) | intersect(_fente([(0.105,-0.105,0.62),(0.137,-0.09,0.73),(0.175,-0.072,0.86),(0.193,-0.064,0.95)])) | decimate(faces=130)
+lapin__earR__lapin_rose = _pliee(0.01) | intersect(sweep(circle2d(0.042, segs=10), [(-0.103,-0.17,0.62),(-0.165,-0.17,0.85),(-0.27,-0.19,0.87)], scales=[0.3,1,0.4], cap="round")) | decimate(faces=130)
+
+# pattes
+def _av(s) = _patte(s*0.09,-0.08,0.26,s*0.12,-0.15,0.07,0.048,0.125,0.16,0.085) | decimate(faces=200)
+def _ar(s) = _patte(s*0.14,0.18,0.18,s*0.185,0.07,0.08,0.05,0.15,0.31,0.095) | decimate(faces=220)
+lapin__legFL__lapin_creme = _av(1)
+lapin__legFR__lapin_creme = _av(-1)
+lapin__legBL__lapin_creme = _ar(1)
+lapin__legBR__lapin_creme = _ar(-1)

@@ -1,0 +1,18 @@
+# Cactus à bras levés, fleurs roses et bonne bouille.
+# bloc taillé : icosphère bosselée aux facettes nettes
+def _roc(x,y,z,a,b,c,rz,seed) = icosphere(0.56, subdiv=1) | scale(a,b,c) | deform("noise", amount=min(a,min(b,c))*0.09, scale=1.6/a, seed=seed) | rot(0,0,rz) | move(x,y,z)
+_sous = box(30,30,8) | move(0,0,-4)
+
+_tronc = T([(0,0,1.0),(0,0,4.0),(0,0,6.8)], 1.12, [1,1,0.95], n=14)
+_g = T(bezier([(-0.6,0,3.0),(-2.5,0,2.9),(-2.45,0,3.2),(-2.4,0,5.6)], segs=12), 0.66, [1,1,0.93], n=10)
+_d = T(bezier([(0.6,0,2.0),(2.35,0,1.95),(2.3,0,2.3),(2.25,0,3.9)], segs=10), 0.61, [1,1,0.93], n=10)
+cactus__body__d_cactus = union([_tronc, _g, _d]) | cut(box(10,10,2) | move(0,0,-1)) | decimate(faces=1000)
+def _fl(x,z,n=25) = loft([(z-0.18, [(x+0.25*cos(2*pi*i/n), 0.25*sin(2*pi*i/n)) for i in range(n)]), (z, [(x+0.68*(0.55+0.45*abs(sin(5*pi*i/n+0.05)))*cos(2*pi*i/n), 0.68*(0.55+0.45*abs(sin(5*pi*i/n+0.05)))*sin(2*pi*i/n)) for i in range(n)]), (z+0.14, [(x+0.55*(0.55+0.45*abs(sin(5*pi*i/n+0.05)))*cos(2*pi*i/n), 0.55*(0.55+0.45*abs(sin(5*pi*i/n+0.05)))*sin(2*pi*i/n)) for i in range(n)])])
+cactus__body__d_rose = union([_fl(0,8.05), _fl(-2.4,6.4), B(-0.72,-0.9,4.7,0.38,0.24,0.24,n=8), B(0.72,-0.9,4.7,0.38,0.24,0.24,n=8)]) | decimate(faces=480)
+cactus__body__d_jaune = union([B(0,0,8.22,0.45,0.45,0.38,n=8), B(-2.4,0,6.57,0.42,0.42,0.36,n=8)]) | decimate(faces=140)
+cactus__body__d_noir = union([B(-0.42,-1.05,5.3,0.38,0.28,0.54,n=10), B(0.42,-1.05,5.3,0.38,0.28,0.54,n=10), T(bezier([(-0.32,-1.09,4.72),(0,-1.2,4.4),(0.32,-1.09,4.72)], segs=6), 0.085, [1,1,1], n=6)]) | decimate(faces=300)
+cactus__body__d_blanc = union([B(-0.49,-1.19,5.44,0.14,0.1,0.14,n=8), B(0.35,-1.19,5.44,0.14,0.1,0.14,n=8)]) | decimate(faces=80)
+def _epine(a,z) = cone(0.1, 0.005, 0.45, segs=5) | move(0,0,0.225) | rot(0,90,0) | move(1.03,0,0) | rot(0,0,a) | move(0,0,z)
+cactus__body__d_os = union([_epine(205.5,0.90), _epine(248.5,1.30), _epine(291.5,0.90), _epine(334.5,1.30), _epine(205.5,1.80), _epine(248.5,2.20), _epine(291.5,1.80), _epine(334.5,2.20), _epine(205.5,2.70), _epine(248.5,3.10), _epine(291.5,2.70), _epine(334.5,3.10), _epine(205.5,3.60), _epine(291.5,3.60), _epine(334.5,4.00)]) | flat()
+cactus__body__d_roche_claire = _roc(1.5,-0.8,0.3,1.2,1.0,0.8,20,3) | cut(_sous) | smooth(24)
+cactus__body__d_roche = _roc(-1.3,-0.9,0.22,0.9,0.8,0.62,-30,8) | cut(_sous) | smooth(24)

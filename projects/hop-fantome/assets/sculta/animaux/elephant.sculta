@@ -1,0 +1,58 @@
+#os body 0 0.14 0.52
+#os head 0 -0.2 0.66
+#os trunk 0 -0.51 0.56
+#os tail 0 0.58 0.63
+#os legFL 0.23 -0.14 0.38
+#os legFR -0.23 -0.14 0.38
+#os legBL 0.23 0.42 0.38
+#os legBR -0.23 0.42 0.38
+
+# yeux : s = côté (1 = +X), centre (s*x, y, z), diamètres w x h, r = lacet ; reflets du même côté
+def _E(x,y,z,a,b,c,n=16,m=8) = sphere(0.5, segs=n, rings=m) | scale(a,b,c) | move(x,y,z)
+def _oe(s,x,y,z,w,h,r) = _E(0,0,0, w, w*0.6, h) | rot(0,0,s*r) | move(s*x,y,z)
+def _pu(s,x,y,z,w,h,r) = _E(-s*0.06*w, -0.216*w, -0.02*h, 0.66*w, 0.28*w, 0.68*h, 14, 7) | rot(0,0,s*r) | move(s*x,y,z)
+def _g1(s,x,y,z,w,h,r) = _E(-s*0.06*w+0.14*w, -0.33*w, 0.16*h, 0.22*w, 0.12*w, 0.22*w, 8, 5) | rot(0,0,s*r) | move(s*x,y,z)
+def _g2(s,x,y,z,w,h,r) = _E(-s*0.06*w-0.12*w, -0.335*w, -0.17*h, 0.11*w, 0.08*w, 0.11*w, 6, 4) | rot(0,0,s*r) | move(s*x,y,z)
+# patte d'un bloc (cuisse xt,yt,zt -> pied xf,yf posé à z=0), rayons r, rf, patte pw x pl x ph ; _patteo : avec orteils
+def _jambe(xt,yt,zt,xf,yf,r,rf,ph) = T([(xt,yt,zt),(xt*0.45+xf*0.55,yt*0.45+yf*0.55,zt*0.45+ph*0.28),(xf,yf,ph*0.55)], r, [1,(r+rf)*0.5/r,rf/r], 12)
+def _pied(xf,yf,rf,pw,pl,ph) = B(xf, yf-(pl-2*rf)*0.4, ph*0.55, pw, pl, ph*1.1, 16)
+def _orteil(xf,yf,d,pw,pl,ph) = B(xf+d*pw*0.3, yf-pl*0.55, ph*0.32, pw*0.36, pl*0.32, ph*0.62, 10)
+def _patte(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) = _jambe(xt,yt,zt,xf,yf,r,rf,ph) | smooth_add(_pied(xf,yf,rf,pw,pl,ph), 0.025, voxel_size=0.015)
+def _patteo(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) = _patte(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) | add(union([_orteil(xf,yf,-1,pw,pl,ph), _orteil(xf,yf,0,pw,pl,ph), _orteil(xf,yf,1,pw,pl,ph)]))
+
+
+_c = B(0,0.17,0.57,0.7,0.78,0.6) | smooth_add(B(0,-0.04,0.6,0.62,0.45,0.58), 0.05, voxel_size=0.022) | smooth_add(B(0,0.36,0.52,0.6,0.5,0.52), 0.05, voxel_size=0.022)
+elephant__body__elephant_gris = _c | decimate(faces=700)
+
+# tête et grandes oreilles
+def _or(s,e,dy,a,b,c) = B(0,dy,0,a,b+2*e,c) | rot(0,s*-8,s*16) | move(s*0.42,-0.24,0.73)
+def _racine(s) = B(s*0.28,-0.27,0.74,0.2,0.1,0.42) 
+_t = B(0,-0.36,0.72,0.54,0.46,0.52) | smooth_add(B(0,-0.34,0.88,0.36,0.34,0.24), 0.04, voxel_size=0.016) | smooth_add(B(0,-0.5,0.6,0.26,0.2,0.24), 0.04, voxel_size=0.016)
+elephant__head__elephant_gris = _t | smooth_add(_or(1,0,0,0.4,0.085,0.54), 0.025, voxel_size=0.016) | smooth_add(_or(-1,0,0,0.4,0.085,0.54), 0.025, voxel_size=0.016) | smooth_add(_racine(1), 0.025, voxel_size=0.016) | smooth_add(_racine(-1), 0.025, voxel_size=0.016) | decimate(faces=1140) | add(T([(0,-0.355,0.955),(0,-0.37,1.015),(0.05,-0.39,1.035)], 0.026, [1,0.65,0.22], 8))
+def _int(s) = _or(s,0.009,0,0.39,0.085,0.53) | intersect(_or(s,0,-0.07,0.27,0.13,0.41)) | decimate(faces=130)
+def _joue(s) = B(0,-0.36,0.72,0.556,0.476,0.536) | intersect(B(s*0.19,-0.52,0.632,0.085,0.14,0.052)) | decimate(faces=60)
+elephant__head__elephant_rose = union([_int(1), _int(-1), _joue(1), _joue(-1)])
+def _def(s) = sweep(circle2d(0.048, segs=10), nurbs([(s*0.11,-0.49,0.57),(s*0.165,-0.6,0.43),(s*0.195,-0.72,0.41),(s*0.19,-0.78,0.49)], degree=3, segs=10), scales=[1,0.8,0.55,0.18], cap="round")
+elephant__head__ivoire = union([_def(1), _def(-1)]) | decimate(faces=380)
+def _sourcil(s) = tube([(s*0.08,-0.548,0.858),(s*0.135,-0.515,0.878),(s*0.19,-0.47,0.862)], r=0.0095, segs=6)
+_NOIR = union([_sourcil(1), _sourcil(-1)])
+elephant__head__oeil_blanc = union([_oe(1,0.128,-0.552,0.755,0.13,0.15,18), _oe(-1,0.128,-0.552,0.755,0.13,0.15,18)])
+elephant__head__oeil_noir = union([_pu(1,0.128,-0.552,0.755,0.13,0.15,18), _pu(-1,0.128,-0.552,0.755,0.13,0.15,18), _NOIR])
+elephant__head__reflet = union([_g1(1,0.128,-0.552,0.755,0.13,0.15,18), _g1(-1,0.128,-0.552,0.755,0.13,0.15,18), _g2(1,0.128,-0.552,0.755,0.13,0.15,18), _g2(-1,0.128,-0.552,0.755,0.13,0.15,18)])
+
+# trompe en S, avec plis
+_voie = nurbs([(0,-0.47,0.63),(0,-0.62,0.52),(0,-0.67,0.33),(0,-0.65,0.17),(0,-0.75,0.11),(0,-0.86,0.17),(0,-0.85,0.29)], degree=3, segs=24)
+def _tr(e) = sweep(circle2d(0.115+e, segs=14), _voie, scales=[1,0.82,0.65,0.54,0.47,0.41,0.39], cap="round")
+def _pli(y,z,a) = box(0.3,0.3,0.017) | rot(a,0,0) | move(0,y,z)
+_plis = _tr(0.009) | intersect(union([_pli(-0.625,0.45,-40), _pli(-0.648,0.375,-22), _pli(-0.655,0.3,-6), _pli(-0.655,0.23,0)])) | decimate(faces=260)
+elephant__trunk__elephant_gris = (_tr(0) | decimate(faces=600)) | add(_plis) | decimate(faces=800)
+
+# queue et pattes
+elephant__tail__elephant_gris = tube([(0,0.56,0.64),(0,0.65,0.54),(0,0.662,0.4)], r=0.024, segs=8) | add(sweep(circle2d(0.052, segs=10), [(0,0.66,0.43),(0,0.678,0.34),(0,0.66,0.26)], scales=[0.45,1,0.12], cap="round"))
+def _ongle(x,y,d) = _E(x+d, y-0.122+abs(d)*0.35, 0.042, 0.05,0.035,0.056, 6,4)
+def _p(s,y) = T([(s*0.2,y,0.45),(s*0.23,y,0.24),(s*0.235,y,0.09)], 0.125, [1,0.8,0.86], 14) | smooth_add(revolve([(0,0),(0.128,0.008),(0.122,0.07),(0.1,0.125),(0,0.13)], segs=18) | move(s*0.235,y,0), 0.015, voxel_size=0.015) | decimate(faces=220)
+def _av(s) = _p(s,-0.14) | add(union([_ongle(s*0.235,-0.14,-0.062), _ongle(s*0.235,-0.14,0), _ongle(s*0.235,-0.14,0.062)]))
+elephant__legFL__elephant_gris = _av(1)
+elephant__legFR__elephant_gris = _av(-1)
+elephant__legBL__elephant_gris = _p(1,0.42)
+elephant__legBR__elephant_gris = _p(-1,0.42)

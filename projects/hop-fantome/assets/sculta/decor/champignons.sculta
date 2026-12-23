@@ -1,0 +1,10 @@
+# Trois amanites à pois, la grande a des yeux.
+def _pied(x,y,h,r,d) = T([(x,y,0.05+r*0.3),(x,y,h*0.55),(x+d,y,h+0.1)], r*0.36, [1.12,0.85,0.92], n=10)
+champignons__body__d_os = union([_pied(0,0.2,1.8,1.25,0.02), _pied(-1.5,-0.3,0.9,0.75,-0.08), _pied(1.4,-0.5,1.1,0.7,0.09)]) | cut(box(8,8,2) | move(0,0,-1)) | decimate(faces=550)
+def _chap(r) = revolve([(0,-0.05),(r*0.3,-0.05),(r*0.9,-r*0.1),(r*1.05,r*0.08),(r*0.86,r*0.5),(r*0.48,r*0.79),(0,r*0.88)], segs=18)
+def _pois(r, x, y, d) = cyl(d*r*0.5, 2*r, segs=8) | move(x*r, y*r, r)
+def _points(r) = union([_pois(r,0,0.05,0.36), _pois(r,-0.22,-0.66,0.3), _pois(r,0.5,-0.4,0.26), _pois(r,-0.68,-0.18,0.24), _pois(r,0.62,0.3,0.34), _pois(r,-0.15,0.65,0.28)]) | intersect(_chap(r) | scale(1.035,1.035,1.06)) | cut(_chap(r) | scale(0.96,0.96,0.95))
+def _sur(p,x,y,z,t) = p | rot(0,t,0) | move(x,y,z)
+champignons__body__d_rouge = union([_sur(_chap(1.25),0.02,0.2,1.8,4), _sur(_chap(0.75),-1.58,-0.3,0.9,-16), _sur(_chap(0.7),1.49,-0.5,1.1,18)])
+champignons__body__d_blanc = union([_sur(_points(1.25),0.02,0.2,1.8,4), _sur(_points(0.75),-1.58,-0.3,0.9,-16), _sur(_points(0.7),1.49,-0.5,1.1,18)]) | decimate(faces=700)
+champignons__body__d_noir = union([B(-0.22,-0.2,0.95,0.22,0.18,0.3,n=8), B(0.22,-0.2,0.95,0.22,0.18,0.3,n=8)]) | decimate(faces=120)

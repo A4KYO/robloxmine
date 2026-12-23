@@ -1,0 +1,99 @@
+# Manoir hanté : murs de travers, toits en chapeaux de sorcière, fenêtres chaudes, fantômes curieux.
+# petit fantôme : base ondulée, hauteur 2.4*s, regard vers -Y
+def _gring(r, w, n=25) = [(r*(1+w*sin(10*pi*i/n))*cos(2*pi*i/n), 0.8*r*(1+w*sin(10*pi*i/n))*sin(2*pi*i/n)) for i in range(n)]
+_gprof = [(0.95,0,0.2),(0.83,0.45,0.1),(0.85,1.2,0.03),(0.72,1.85,0),(0.52,2.15,0),(0.3,2.32,0),(0.08,2.4,0)]
+def _gcorps(x,y,z,s) = loft([(h*s, _gring(r*s, w)) for (r,h,w) in _gprof]) | move(x,y,z)
+def _gnoir(x,y,z,s) = union([B(x-0.3*s,y-0.66*s,z+1.55*s,0.3*s,0.2*s,0.42*s,n=10), B(x+0.3*s,y-0.66*s,z+1.55*s,0.3*s,0.2*s,0.42*s,n=10), B(x,y-0.69*s,z+1.12*s,0.22*s,0.16*s,0.26*s,n=10)])
+def _gblanc(x,y,z,s) = union([B(x-0.35*s,y-0.77*s,z+1.65*s,0.1*s,0.1*s,0.1*s,n=8), B(x+0.25*s,y-0.77*s,z+1.65*s,0.1*s,0.1*s,0.1*s,n=8)])
+def _grose(x,y,z,s) = union([B(x-0.53*s,y-0.62*s,z+1.2*s,0.3*s,0.16*s,0.18*s,n=10), B(x+0.53*s,y-0.62*s,z+1.2*s,0.3*s,0.16*s,0.18*s,n=10)])
+
+# aides : boîte chanfreinée, plaque de façade (contour x,z entre y0 devant et y1 derrière), arc
+def _b(x,y,z,a,b,c,w=0.2,ry=0) = box(a,b,c) | bevel(all, w, 1) | rot(0,ry,0) | move(x,y,z)
+def _pl(p, y0, y1) = extrude2d(p, 0, y1-y0) | rot(90,0,0) | move(0,y1,0)
+def _arc(x,z,w,h,n=6) = [(x-w/2,z),(x+w/2,z)] + [(x+w/2*cos(pi*i/n), z+h-w/2+w/2*sin(pi*i/n)) for i in range(n+1)]
+# fenêtre : cadre, vitre, croisillons, rebord
+def _cadre(x,z,w,h,y) = _pl(_arc(x,z-0.45,w+1,h+0.95), y-0.35, y+0.6)
+def _vitre(x,z,w,h,y) = _pl(_arc(x,z,w,h), y-0.5, y+0.3)
+def _croix(x,z,w,h,y) = union([box(0.28,0.22,h-0.1) | move(x,y-0.52,z+h/2), box(w-0.05,0.18,0.28) | move(x,y-0.52,z+h-w/2)])
+def _rebord(x,z,w,y) = _b(x,y-0.45,z-0.55,w+1.5,0.9,0.5,0.18)
+
+# chapeau pointu : bord ondulé, cône qui plie, ruban, lumignon
+def _onde(r, n=14) = [(r*(1+0.05*sin(12*pi*i/n))*cos(2*pi*i/n), r*(1+0.05*sin(12*pi*i/n))*sin(2*pi*i/n)) for i in range(n)]
+def _bord(x,y,z,r) = loft([(-0.3,_onde(r*0.75)), (-0.15,_onde(r)), (0.35,_onde(r*1.02)), (0.75,_onde(r*0.8)), (0.9,_onde(r*0.3))]) | move(x,y,z)
+def _cone(x,y,z,r,dx,dy,h) = sweep(circle2d(r*0.74, segs=14), bezier([(x,y,z+0.6),(x-dx*0.3,y,z+h*0.6),(x+dx*0.3,y+dy*0.4,z+h*1.2),(x+dx,y+dy,z+h*0.86)], segs=7), scales=[1,0.66,0.38,0.2,0.13], cap="round")
+def _chapeau(x,y,z,r,dx,dy,top) = union([_bord(x,y,z,r), _cone(x,y,z,r,dx,dy,top-z)])
+def _ruban(x,y,z,r,dx,top) = torus(r*0.64, r*0.11, segs=14, rings=5) | rot(0, 3*dx/abs(dx), 0) | move(x-dx*0.04,y,z+(top-z)*0.14)
+def _grelot(x,y,z,r,dx,dy,top) = B(x+dx*1.03,y+dy,z+(top-z)*0.84, r*0.24,r*0.24,r*0.24, n=10)
+
+# les six chapeaux : (x, y, z, r, dx, dy, sommet)
+_ch = [_chapeau(-13,-3.2,26.1,3.4,-1.8,0,32.5), _chapeau(13,-3.2,26.1,3.4,2.25,0,32.5), _chapeau(0.3,-1.2,31.1,7.0,4.2,-0.5,40.0), _chapeau(-27.5,-1.6,27.8,5.9,-3.6,0,39.5), _chapeau(28.5,-1.6,27.8,5.9,3.6,0,38.0)]
+_rubans = [_ruban(-13,-3.2,26.1,3.4,-1.8,32.5), _ruban(13,-3.2,26.1,3.4,2.25,32.5), _ruban(0.3,-1.2,31.1,7.0,4.2,40.0), _ruban(-27.5,-1.6,27.8,5.9,-3.6,39.5), _ruban(28.5,-1.6,27.8,5.9,3.6,38.0)]
+_grelots = [_grelot(-13,-3.2,26.1,3.4,-1.8,0,32.5), _grelot(13,-3.2,26.1,3.4,2.25,0,32.5), _grelot(0.3,-1.2,31.1,7.0,4.2,-0.5,40.0), _grelot(-27.5,-1.6,27.8,5.9,-3.6,0,39.5), _grelot(28.5,-1.6,27.8,5.9,3.6,0,38.0)]
+
+# socle
+def _pied(s) = revolve([(0,0),(6.0,0),(6.2,0.4),(6.1,2.0),(5.7,2.5),(0,2.5)], segs=16) | move(s*28,-1.6,0)
+manoir__body__d_pierre_fonce = union([_b(0,1.2,1.0,47,13,2,0.4), _pied(-1), _pied(1), _b(-6.6,-7,1.4,1.8,1.8,0.9,0.25), _b(6.6,-7,1.4,1.8,1.8,0.9,0.25)]) | smooth(35)
+
+# murs
+def _rect(x0,x1,y0,y1) = [(x0,y0),(x1,y0),(x1,y1),(x0,y1)]
+_corps = loft([(1.6,_rect(-22.5,22.5,-4.6,7.4)), (22.0,_rect(-21.2,22.0,-4.2,7.0))]) | bevel(all, 0.5, 2)
+_horloge = loft([(20.0,_rect(-6.6,6.6,-5.4,3.0)), (31.3,_rect(-5.5,6.3,-5.2,2.8))]) | bevel(all, 0.45, 2)
+def _lucarne(x,l) = loft([(21.8,_rect(x-2.8,x+2.8,-5.3,-1.0)), (26.4,_rect(x-2.5+l*0.05,x+2.5+l*0.05,-5.3,0.4))]) | bevel(all, 0.25, 1)
+def _rond(x,r,n=16) = [(x+r*cos(2*pi*i/n), -1.6+r*sin(2*pi*i/n)) for i in range(n)]
+def _tour(s) = loft([(2.0,_rond(s*28,5.5)), (9,_rond(s*27.65,4.9)), (16,_rond(s*28.05,4.7)), (23,_rond(s*28.4,5.0)), (27.9,_rond(s*28.5,5.5))])
+manoir__body__d_mur = union([_corps, _horloge, _lucarne(-13,-4), _lucarne(13,5), _tour(-1), _tour(1)]) | smooth(40)
+def _colombage(x,l) = _b(x,-4.55,7.0,0.8,0.8,10.4,0.2,l)
+def _cheminee(x,z,l) = _b(x,2.4,z-0.4,2.4,2.4,6.0,0.25,l)
+def _cerceau(s) = torus(5.0,0.45,segs=20,rings=6) | rot(0,s*2,0) | move(s*27.85,-1.6,13.0)
+manoir__body__d_mur_fonce = union([_b(0,1.4,12.2,44.8,12.6,1.0,0.3), _b(0.1,-1.2,22.4,14.0,9.4,0.9,0.3), _colombage(-21.3,-1.5), _colombage(-13.6,2), _colombage(13.6,-2), _colombage(21.3,1.5), _cheminee(-16.5,29.0,-9), _cheminee(9.5,29.4,11), _cerceau(-1), _cerceau(1)])
+
+# grand toit à faîte creux (profil en y,z lofté le long de x)
+def _ride(x) = 28.6+1.6*(x/25)*(x/25)-0.5*x/25
+def _egout(x) = 21.0+0.8*(x/25)*(x/25)
+def _toit(x) = [(-6.4,_egout(x)), (-6.4,_egout(x)+0.8), (-2.0,_egout(x)+0.55*(_ride(x)-_egout(x))), (1.4,_ride(x)), (5.0,_egout(x)+0.55*(_ride(x)-_egout(x))), (7.9,_egout(x)+0.8), (7.9,_egout(x)), (1.4,_egout(x)+0.3)]
+_grandtoit = loft([(x,_toit(x)) for x in [-23.6,-18,-12,-6,0,6,12,18,23.6]]) | rot(90,0,90) | smooth(30)
+# auvent du porche
+def _auv(x,d) = (x, [(-8.0,11.7+d), (-8.0,12.5+d), (-4.0,15.4), (-4.0,14.4)])
+_auvent = loft([_auv(-8.6,0.6), _auv(-4.3,-0.05), _auv(0,-0.2), _auv(4.3,-0.05), _auv(8.6,0.6)]) | rot(90,0,90) | smooth(30)
+manoir__body__d_toit = union([_grandtoit, _auvent] + _ch) | smooth(45) | decimate(faces=3000)
+
+# rangs de tuiles, faîtière, rubans, festons
+def _rang(f) = tube([(-23.4+46.8*i/8, -6.4+4.4*min(1,f/0.55)+3.4*max(0,f-0.55)/0.45-0.1, _egout(-23.4+46.8*i/8)+0.8*(1-min(1,f/0.55))+min(1,f/0.55)*0.55*(_ride(-23.4+46.8*i/8)-_egout(-23.4+46.8*i/8))+max(0,f-0.55)/0.45*0.45*(_ride(-23.4+46.8*i/8)-_egout(-23.4+46.8*i/8))+0.05) for i in range(9)], r=0.34, segs=6)
+_faite = tube([(x,1.4,_ride(x)+0.1) for x in [-23.6,-18,-12,-6,0,6,12,18,23.6]], r=0.6, segs=8)
+def _feston(i) = B(-8+2*i, -7.85, 11.75+0.6*((-8+2*i)/8.6)*((-8+2*i)/8.6), 1.7,0.6,1.2, n=10)
+manoir__body__d_toit_clair = union([_faite, _rang(0.02), _rang(0.3), _rang(0.58), _rang(0.86)] + _rubans + [_feston(i) for i in range(9)]) | decimate(faces=1900)
+
+# vitres, cadran et lumignons
+_cadran = extrude2d([(0.2+2.6*cos(2*pi*i/24), 26.6+2.6*sin(2*pi*i/24)) for i in range(24)], 0, 0.6) | rot(90,0,0) | move(0,-5.1,0)
+def _lanterne(s) = _b(s*5.4,-5.0,8.0,1.0,0.9,1.4,0.25)
+_cotes = [_vitre(-28.3,5.0,2.8,4.6,-6.65), _vitre(-27.75,18.0,2.8,4.8,-6.5), _vitre(27.7,5.0,2.8,4.6,-6.65), _vitre(28.25,18.0,2.8,4.8,-6.5)]
+_bas = [_vitre(x,4.4,3.6,5.4,-4.65) for x in [-17.4,-10.4,10.4,17.4]]
+_haut = [_vitre(x,14.6,3.0,4.6,-4.5) for x in [-17.2,-9.6,9.6,17.2]]
+manoir__body__d_lueur = union(_cotes + _bas + _haut + [_vitre(0,16.2,4.6,5.0,-4.55), _vitre(-13,22.6,2.4,3.2,-5.4), _vitre(13,22.6,2.4,3.2,-5.4), _cadran, _lanterne(-1), _lanterne(1)] + _grelots) | decimate(faces=1500)
+
+# cadres sombres, croisillons, cerclage de l'horloge, planches de la porte
+_c1 = [_cadre(-28.3,5.0,2.8,4.6,-6.65), _cadre(-27.75,18.0,2.8,4.8,-6.5), _cadre(27.7,5.0,2.8,4.6,-6.65), _cadre(28.25,18.0,2.8,4.8,-6.5), _cadre(0,16.2,4.6,5.0,-4.55), _cadre(-13,22.6,2.4,3.2,-5.4), _cadre(13,22.6,2.4,3.2,-5.4)]
+_c2 = [_cadre(x,4.4,3.6,5.4,-4.65) for x in [-17.4,-10.4,10.4,17.4]] + [_cadre(x,14.6,3.0,4.6,-4.5) for x in [-17.2,-9.6,9.6,17.2]]
+_m1 = [_croix(-28.3,5.0,2.8,4.6,-6.65), _croix(-27.75,18.0,2.8,4.8,-6.5), _croix(27.7,5.0,2.8,4.6,-6.65), _croix(28.25,18.0,2.8,4.8,-6.5), _croix(0,16.2,4.6,5.0,-4.55), _croix(-13,22.6,2.4,3.2,-5.4), _croix(13,22.6,2.4,3.2,-5.4)]
+_m2 = [_croix(x,4.4,3.6,5.4,-4.65) for x in [-17.4,-10.4,10.4,17.4]] + [_croix(x,14.6,3.0,4.6,-4.5) for x in [-17.2,-9.6,17.2]]
+_cercle = torus(2.75,0.5,segs=24,rings=8) | rot(90,0,0) | move(0.2,-5.6,26.6)
+manoir__body__d_bois_fonce = union(_c1 + _c2 + _m1 + _m2 + [_cercle] + [box(0.14,0.14,7.6) | move(x,-5.47,5.6) for x in [-1.95,0,1.95]]) | decimate(faces=1600)
+
+# pierre claire : rebords, coiffes de cheminée, marches, encadrement de porte
+def _coiffe(x,z,l) = _b(x+sin(l*pi/180)*3.1,2.4,z+2.7,3.2,3.2,0.9,0.25,l)
+_r1 = [_rebord(-28.3,5.0,2.8,-6.65), _rebord(-27.75,18.0,2.8,-6.5), _rebord(27.7,5.0,2.8,-6.65), _rebord(28.25,18.0,2.8,-6.5), _rebord(0,16.2,4.6,-4.55)]
+_r2 = [_rebord(x,4.4,3.6,-4.65) for x in [-17.4,-10.4,10.4,17.4]] + [_rebord(x,14.6,3.0,-4.5) for x in [-17.2,-9.6,9.6,17.2]]
+manoir__body__d_pierre = union(_r1 + _r2 + [_coiffe(-16.5,29.0,-9), _coiffe(9.5,29.4,11), _b(0,-6.2,0.5,16,3.6,1.0,0.25), _b(0,-5.7,1.25,13,2.6,0.8,0.22), _pl(_arc(0,1.4,9.4,11.0,n=10), -5.25, -4.2)])
+
+def _colonne(s) = T(bezier([(s*6.6,-7,1.5),(s*5.9,-7,5),(s*7.1,-7,8.5),(s*6.5,-7,12.3)], segs=10), 0.55, [1.15,0.85,0.9,1.2], n=8)
+manoir__body__d_bois = union([_colonne(-1), _colonne(1)])
+manoir__body__d_porte = _pl(_arc(0,1.6,7.8,10.0,n=12), -5.45, -4.6) | bevel(all, 0.12)
+def _capot(s) = cone(0.95, 0.05, 0.8, segs=8) | move(s*5.4,-5.0,9.15)
+manoir__body__d_metal = union([box(7.6,0.3,0.55) | move(0,-5.55,3.4), box(7.6,0.3,0.55) | move(0,-5.55,8.6), _capot(-1), _capot(1)])
+manoir__body__d_or = union([torus(0.85,0.2,segs=18,rings=7) | rot(80,0,0) | move(0,-6.55,5.6), B(2.8,-5.7,5.2,0.75,0.6,0.75,n=12)])
+
+# aiguilles, fantômes à la fenêtre et en heurtoir
+def _aiguille(a,l) = T([(0.2,-5.95,26.6),(0.2+l*cos(a),-5.95,26.6+l*sin(a))], 0.2, [1,0.55], n=6)
+manoir__body__d_noir = union([_aiguille(pi/2,1.9), _aiguille(0.17,1.35), B(0.2,-5.95,26.6,0.55,0.4,0.55,n=10), _gnoir(9.6,-4.95,14.8,1.25), _gnoir(0,-5.9,5.9,1.15)]) | decimate(faces=600)
+manoir__body__d_blanc = union([_gcorps(9.6,-4.95,14.8,1.25), _gcorps(0,-5.9,5.9,1.15), _gblanc(9.6,-4.95,14.8,1.25), _gblanc(0,-5.9,5.9,1.15)]) | decimate(faces=500)
+manoir__body__d_rose = union([_grose(9.6,-4.95,14.8,1.25), _grose(0,-5.9,5.9,1.15)]) | decimate(faces=200)

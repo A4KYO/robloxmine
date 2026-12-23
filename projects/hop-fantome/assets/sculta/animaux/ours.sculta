@@ -1,0 +1,48 @@
+#os body 0 0.1 0.45
+#os head 0 -0.23 0.6
+#os legFL 0.23 -0.19 0.34
+#os legFR -0.23 -0.19 0.34
+#os legBL 0.23 0.37 0.34
+#os legBR -0.23 0.37 0.34
+
+# yeux : s = côté (1 = +X), centre (s*x, y, z), diamètres w x h, r = lacet ; reflets du même côté
+def _E(x,y,z,a,b,c,n=16,m=8) = sphere(0.5, segs=n, rings=m) | scale(a,b,c) | move(x,y,z)
+def _oe(s,x,y,z,w,h,r) = _E(0,0,0, w, w*0.6, h) | rot(0,0,s*r) | move(s*x,y,z)
+def _pu(s,x,y,z,w,h,r) = _E(-s*0.06*w, -0.216*w, -0.02*h, 0.66*w, 0.28*w, 0.68*h, 14, 7) | rot(0,0,s*r) | move(s*x,y,z)
+def _g1(s,x,y,z,w,h,r) = _E(-s*0.06*w+0.14*w, -0.33*w, 0.16*h, 0.22*w, 0.12*w, 0.22*w, 8, 5) | rot(0,0,s*r) | move(s*x,y,z)
+def _g2(s,x,y,z,w,h,r) = _E(-s*0.06*w-0.12*w, -0.335*w, -0.17*h, 0.11*w, 0.08*w, 0.11*w, 6, 4) | rot(0,0,s*r) | move(s*x,y,z)
+# patte d'un bloc (cuisse xt,yt,zt -> pied xf,yf posé à z=0), rayons r, rf, patte pw x pl x ph ; _patteo : avec orteils
+def _jambe(xt,yt,zt,xf,yf,r,rf,ph) = T([(xt,yt,zt),(xt*0.45+xf*0.55,yt*0.45+yf*0.55,zt*0.45+ph*0.28),(xf,yf,ph*0.55)], r, [1,(r+rf)*0.5/r,rf/r], 12)
+def _pied(xf,yf,rf,pw,pl,ph) = B(xf, yf-(pl-2*rf)*0.4, ph*0.55, pw, pl, ph*1.1, 16)
+def _orteil(xf,yf,d,pw,pl,ph) = B(xf+d*pw*0.3, yf-pl*0.55, ph*0.32, pw*0.36, pl*0.32, ph*0.62, 10)
+def _patte(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) = _jambe(xt,yt,zt,xf,yf,r,rf,ph) | smooth_add(_pied(xf,yf,rf,pw,pl,ph), 0.025, voxel_size=0.015)
+def _patteo(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) = _patte(xt,yt,zt,xf,yf,r,rf,pw,pl,ph) | add(union([_orteil(xf,yf,-1,pw,pl,ph), _orteil(xf,yf,0,pw,pl,ph), _orteil(xf,yf,1,pw,pl,ph)]))
+
+
+# corps massif
+_c = B(0,0.18,0.49,0.62,0.72,0.54) | smooth_add(B(0,-0.07,0.54,0.6,0.48,0.55), 0.05, voxel_size=0.02) | smooth_add(B(0,0.54,0.55,0.17,0.17,0.17), 0.02, voxel_size=0.016)
+ours__body__ours_blanc = _c | decimate(faces=800)
+# écharpe rouge
+_tour = torus(0.215,0.066,segs=24,rings=8) | scale(1,0.9,1) | rot(38,0,0) | move(0,-0.265,0.565)
+_pan = sweep(circle2d(0.06, segs=10), nurbs([(0.1,-0.4,0.45),(0.155,-0.46,0.35),(0.175,-0.45,0.23)], degree=2, segs=6), scales=[0.9,1.02,1.02], cap="round") | move(0,0.45,0) | scale(1,0.55,1) | move(0,-0.45,0)
+ours__body__ours_echarpe = _tour | add(_pan)
+
+# tête
+def _ore(s,e) = B(s*0.19,-0.27,0.94,0.18+2*e,0.11+2*e,0.18+2*e)
+_t = B(0,-0.33,0.75,0.48,0.41,0.41) | smooth_add(B(0,-0.33,0.65,0.38,0.35,0.22), 0.04, voxel_size=0.015)
+_museau = B(0,-0.52,0.69,0.25,0.2,0.17) | smooth_add(B(0,-0.48,0.68,0.24,0.17,0.17), 0.02, voxel_size=0.011)
+ours__head__ours_blanc = (_t | smooth_add(_ore(1,0), 0.02, voxel_size=0.014) | smooth_add(_ore(-1,0), 0.02, voxel_size=0.014) | decimate(faces=1000)) | add(_museau | decimate(faces=350))
+def _int(s) = _ore(s,0.009) | intersect(B(s*0.194,-0.34,0.945,0.095,0.11,0.095)) | decimate(faces=80)
+def _sourcil(s) = sweep(circle2d(0.01, segs=6), [(s*0.064,-0.481,0.884),(s*0.11,-0.454,0.896),(s*0.157,-0.418,0.89)], cap="round")
+ours__head__ours_gris = union([_int(1), _int(-1), _E(0,-0.613,0.727,0.11,0.072,0.074,14,8), _sourcil(1), _sourcil(-1)])
+_NOIR = union([tube([(0,-0.62,0.705),(0,-0.62,0.662)], r=0.0075, segs=6), tube([(-0.05,-0.606,0.668),(-0.025,-0.617,0.645),(0,-0.62,0.638),(0.025,-0.617,0.645),(0.05,-0.606,0.668)], r=0.0075, segs=6)])
+ours__head__oeil_blanc = union([_oe(1,0.108,-0.497,0.805,0.102,0.115,18), _oe(-1,0.108,-0.497,0.805,0.102,0.115,18)])
+ours__head__oeil_noir = union([_pu(1,0.108,-0.497,0.805,0.102,0.115,18), _pu(-1,0.108,-0.497,0.805,0.102,0.115,18), _NOIR])
+ours__head__reflet = union([_g1(1,0.108,-0.497,0.805,0.102,0.115,18), _g1(-1,0.108,-0.497,0.805,0.102,0.115,18), _g2(1,0.108,-0.497,0.805,0.102,0.115,18), _g2(-1,0.108,-0.497,0.805,0.102,0.115,18)])
+
+# grosses pattes
+def _p(s,y) = _patteo(s*0.187,y,0.42,s*0.22,y,0.15,0.098,0.24,0.29,0.15) | decimate(faces=280)
+ours__legFL__ours_blanc = _p(1,-0.2)
+ours__legFR__ours_blanc = _p(-1,-0.2)
+ours__legBL__ours_blanc = _p(1,0.37)
+ours__legBR__ours_blanc = _p(-1,0.37)
