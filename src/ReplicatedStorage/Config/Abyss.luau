@@ -85,10 +85,10 @@ Abyss.Relics = {
 
 -- Un décor tous les BossEvery étages, en boucle.
 Abyss.Biomes = {
-	{ name = "Grotte bleue", rock = Color3.fromRGB(62, 70, 110), floor = Color3.fromRGB(84, 92, 134), glow = Color3.fromRGB(70, 200, 255) },
-	{ name = "Forge de lave", rock = Color3.fromRGB(92, 46, 44), floor = Color3.fromRGB(122, 68, 58), glow = Color3.fromRGB(255, 120, 30) },
+	{ name = "Grotte bleue", rock = Color3.fromRGB(98, 110, 164), floor = Color3.fromRGB(126, 136, 188), glow = Color3.fromRGB(70, 200, 255) },
+	{ name = "Forge de lave", rock = Color3.fromRGB(144, 80, 70), floor = Color3.fromRGB(174, 106, 86), glow = Color3.fromRGB(255, 120, 30) },
 	{ name = "Caverne de glace", rock = Color3.fromRGB(110, 150, 185), floor = Color3.fromRGB(170, 205, 230), glow = Color3.fromRGB(190, 245, 255) },
-	{ name = "Vide stellaire", rock = Color3.fromRGB(56, 34, 88), floor = Color3.fromRGB(78, 52, 120), glow = Color3.fromRGB(215, 100, 255) },
+	{ name = "Vide stellaire", rock = Color3.fromRGB(100, 70, 150), floor = Color3.fromRGB(126, 92, 178), glow = Color3.fromRGB(215, 100, 255) },
 } :: { Biome }
 
 -- Météorite dans la mine commune.

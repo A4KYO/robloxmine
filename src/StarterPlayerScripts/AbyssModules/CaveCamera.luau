@@ -1,6 +1,7 @@
 --!strict
 -- Garde la caméra dans la grotte (sinon on voit le vide derrière les parois) et prend du recul face au boss.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -13,6 +14,7 @@ local player = Players.LocalPlayer
 local LIMIT = Abyss.Radius - 2
 local TOP = 27 -- sous le plafond
 local BOSS_ZOOM = 27
+local STEEPEST = math.rad(-55) -- plus plongeant, le personnage se cache lui-même
 local STEP = "GouffreCamera"
 
 local CaveCamera = {}
@@ -60,6 +62,12 @@ local function step()
 	if (focus - middle).Magnitude > 80 then
 		return -- pas encore téléporté
 	end
+	-- Invisicam efface les murs proches : derrière, c'est le vide.
+	for _, wall in CollectionService:GetTagged("GouffreParoi") do
+		if wall:IsA("BasePart") and wall.LocalTransparencyModifier > 0 then
+			wall.LocalTransparencyModifier = 0
+		end
+	end
 	local eye = camera.CFrame.Position
 	local inside = CaveCamera.clamp(focus, eye, middle)
 	local lost = (inside - eye).Magnitude
@@ -67,7 +75,10 @@ local function step()
 		-- La distance perdue contre la paroi est reprise en hauteur : on voit le combat de haut.
 		local height = math.min(inside.Y + lost * 0.8, middle.Y + TOP)
 		raw = camera.CFrame
-		camera.CFrame = CFrame.lookAt(Vector3.new(inside.X, height, inside.Z), focus)
+		local position = Vector3.new(inside.X, height, inside.Z)
+		local pitch = math.asin(math.clamp((focus - position).Unit.Y, -1, 1))
+		local _, yaw = raw:ToOrientation()
+		camera.CFrame = CFrame.new(position) * CFrame.fromOrientation(math.max(pitch, STEEPEST), yaw, 0)
 		written = camera.CFrame
 	end
 end
@@ -98,7 +109,7 @@ function CaveCamera.unzoom()
 	-- Un maximum bref ramène la caméra à la distance choisie par le joueur.
 	local maximum = player.CameraMaxZoomDistance
 	player.CameraMaxZoomDistance = math.clamp(saved.distance, math.max(saved.min, 8), maximum)
-	task.delay(0.25, function()
+	task.delay(1, function()
 		player.CameraMaxZoomDistance = maximum
 	end)
 end

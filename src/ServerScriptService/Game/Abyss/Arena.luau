@@ -35,17 +35,19 @@ local function walls(model: Model, center: Vector3, biome: Abyss.Biome, random: 
 		local middle = center + out * (radius + 3) + Vector3.new(0, HEIGHT / 2, 0)
 		local frame = CFrame.lookAt(middle, middle + out)
 		local wall = Build.part(model, frame, Vector3.new(width, HEIGHT, 6), biome.rock, Enum.Material.Rock)
+		CollectionService:AddTag(wall, "GouffreParoi")
 		local kind = if i % 2 == 0 then "grotte_paroi_a" else "grotte_paroi_b"
 		local foot = center + out * (radius + Props.front(kind))
 		local panel = Props.place(model, kind, CFrame.lookAt(foot, foot - out), biome)
 		if panel then
 			wall.Transparency = 1
-			-- Derrière le mur : ne change pas les déplacements, mais la caméra peut l'effacer.
+			-- Derrière le mur : ne change pas les déplacements, mais retient les rayons.
 			-- Les maillages de paroi doivent être importés avec CollisionFidelity = Box
 			-- (non modifiable par un script du jeu).
 			for _, part in panel do
 				part.CanCollide = true
 				part.CanQuery = true
+				CollectionService:AddTag(part, "GouffreParoi")
 			end
 		end
 		-- Rocher au pied de la paroi, en relief.
