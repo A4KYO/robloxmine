@@ -5,6 +5,53 @@ Newest entry at the top.
 
 ---
 
+## 2026-12-23 · 3d-artist · modèles des 12 animaux + fantôme
+**Fichiers :** `assets/blender/lib.py` (primitives, matières, registre, aperçus ; API dans son docstring), `assets/blender/animaux.py`, `assets/apercus/animaux*.png`.
+**Vérifié (script temporaire hors dépôt, bpy 5.3) :** 163 maillages, 419 coques fermées, normales vers l'extérieur, noms uniques, côté L à -X Roblox, hauteurs à moins de 0,5 % de la config, 7 à 14 maillages et moins de 6 000 triangles par modèle (girafe 5 998, la plus juste). Planches posées relues : pas de jour aux articulations.
+**Triangles :** souris 5848, lapin 5842, mouton 5846, renard 5842, singe 5846, sanglier 5750, pingouin 5842, ours 5846, girafe 5998, éléphant 5840, aigle 5838, dragon 5846, fantôme 4378.
+**Pour l'export :** `lib.reset()`, puis `animaux.build()` + `decor.build()` ; chaque pièce donne déjà `size`, `offset` (repère Roblox), `color`, `material`, et chaque os `pivot`, `parent`.
+**Choix :** dragon à cornes de bélier enroulées ; iris orange (matière `dragon_orange`, donc recolorée par les variantes) au lieu de `oeil_blanc`, pour tenir 14 maillages.
+**Pas fait :** rien testé dans Studio, pas de FBX (export = PM).
+
+---
+
+## 2026-12-23 · 3d-artist · décor (27 modèles, os `body`)
+**Fichiers :** `assets/blender/decor.py` (`build()` sur `lib.py`), aperçus `assets/apercus/decor_{manoir,objets,zones,habillage,sol,fond}.png`. `python3 assets/blender/decor.py [feuille]`.
+- Tailles L x P x H / triangles : manoir 69x16x40 /11218 · autel 16x16x0,56 /3264 · arche 64x4x32 /7006 (passage 56, poutre 58x6x1,9 à y=23) · lampadaire 3x3x12 /1454 · cloture 17x2x7 /2862 · tombe 5x4x6 /1596 · citrouille 6x5x5 /1726.
+- arbre_prairie 7x6x13 /4254 · arbre_foret 8x8x16 /1996 · arbre_jungle 11x11x17 /4476 · glace 7x5x10 /1304 · rocher_savane 7x6x8 /1582 · pic_volcan 7x6x11 /1080.
+- colline_a 45x34x25 /6278 · colline_b 45x34x25 /6256 (falaise vers -X Roblox, comme `World.hillMesh`, bouts identiques) · volcan 149x115x106 avec panache /6838 · nuage 30x10x10 /2600.
+- fleurs /2640 · herbe /858 · champignons /2222 · buisson /2168 · neige_tas /2232 · igloo /3014 · squelette_cotes /4460 · cactus /2536 · lave_flaque /2042 · rocher_fume /1742.
+- Vérifié : noms uniques, coques fermées et orientées vers l'extérieur, moins de 5 000 triangles par maillage. Matières préfixées `d_` (sauf `sol`, `sol_clair`). Pas encore exporté en FBX ni vu dans Studio.
+
+## 2026-12-23 · tech-developer · intégration des maillages
+**Goal:** utiliser les maillages `HopModeles` quand ils existent, avec repli sur les formes simples (dossier ou pièce absente).
+**Files changed:**
+- `ReplicatedStorage/Config/Models.luau` (table vide, à écraser par `export.py`), `ReplicatedStorage/Shared/MeshModels.luau`
+- `Play/AnimalModel` (rig depuis le manifeste, écrasement de tout le corps, clignement), `Play/Rig` (élan des pattes, hochement, ressort oreilles/queue/trompe), `Play/GhostModel` + `Play/Bodies` (maillage `fantome` pour les tirs et les joueurs humains)
+- `Game/World` (collisions inchangées mais invisibles si le maillage est posé), `Game/Decor`, `Game/Logic/Dressing`, `tests/run.luau`
+
+**À ajouter à `default.project.json` une fois `assets/HopModeles.rbxm` créé (pas fait) :**
+```json
+"ReplicatedStorage": {
+  "$path": "src/ReplicatedStorage",
+  "HopModeles": { "$path": "assets/HopModeles.rbxm" }
+},
+```
+Les MeshPart doivent garder leurs noms `modele__os__matiere` (n'importe quelle profondeur). Le code applique le demi-tour d'import de Studio (comme dans Le Gouffre).
+
+**Decisions / assumptions (lues dans `decor.py` à cette date) :**
+- Obstacles dessinés pour r = 3, s = 1 : échelle (r/3, s, r/3). Collines 44 x 24 x 34, falaise côté -X (demi-tour à gauche).
+- Manoir, autel, arche, lampadaire, clôture (17 de large), tombe, citrouille : taille naturelle.
+- Budget Decor : 1500 MeshPart ; au-delà, les formes simples restent visibles.
+
+**How to verify (Studio, rien n'a été joué) :**
+- `check.sh` : 0 erreur, 13/13. Essai hors Studio (lune, faux objets Roblox) avec le manifeste tiré de `animaux.py`/`decor.py` : rigs et décor construits, 947 MeshPart côté Decor.
+- Sens des maillages (façades, falaises), pattes et ailes articulées, pas de fente à l'écrasement, clignement.
+- Nom des zones lisible sur les deux faces de l'arche ; visibilité du pseudo des joueurs fantômes.
+- Collisions invisibles cohérentes avec le décor ; 60 img/s sur téléphone avec ~65 animaux.
+
+---
+
 ## 2026-12-23 · tech-developer · jeu client (« game feel »)
 **Goal:** tout le ressenti côté client de Hop Fantôme (animaux, tirs, caméra, sons).
 **Files changed:**

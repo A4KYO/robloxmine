@@ -1,9 +1,17 @@
 --!strict
--- Le petit fantôme rond (réserve réutilisée) et le cadenas « trop fort ».
+-- Le petit fantôme rond (maillage « fantome » si présent, réserve réutilisée) et le cadenas « trop fort ».
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local MeshModels = require(ReplicatedStorage.Shared.MeshModels)
+local Models = require(ReplicatedStorage.Config.Models)
 local AnimalModel = require(script.Parent.AnimalModel)
 
-export type Visual = { root: Part, size: number }
+local MESH_HEIGHT = 2
+local CENTER = Vector3.new(0, MESH_HEIGHT / 2, 0)
+
+type Piece = { part: BasePart, weld: Weld, spec: Models.Part }
+export type Visual = { root: Part, size: number, pieces: { Piece }? }
 
 local free: { Visual } = {}
 local HIDDEN = CFrame.new(0, -500, 0)
@@ -13,7 +21,46 @@ local lockTime = 0
 
 local GhostModel = {}
 
+-- Repère d'une pièce par rapport au centre du fantôme ; les bras tournent autour de leur pivot.
+local function pose(spec: Models.Part, scale: number, turn: CFrame?): CFrame
+	local model = MeshModels.model("fantome")
+	local bone = if model then model.bones[spec.bone] else nil
+	if turn and bone then
+		return CFrame.new((bone.pivot - CENTER) * scale) * turn * CFrame.new((spec.offset - bone.pivot) * scale) * MeshModels.IMPORT
+	end
+	return CFrame.new((spec.offset - CENTER) * scale) * MeshModels.IMPORT
+end
+
+local function buildMesh(): Visual
+	local root: Part = AnimalModel.part("HopFantome", Vector3.one * 0.2, Color3.new(1, 1, 1))
+	root.Transparency = 1
+	root.Anchored = true
+	root.CFrame = CFrame.identity
+	local pieces: { Piece } = {}
+	local model = MeshModels.model("fantome")
+	for _, spec in if model then model.parts else {} do
+		local part = MeshModels.clone(spec, Vector3.one)
+		if part then
+			if not MeshModels.isEye(spec.name) then
+				part.Transparency = 0.12
+			end
+			part.CFrame = pose(spec, 1)
+			local weld = Instance.new("Weld")
+			weld.Part0 = root
+			weld.Part1 = part
+			weld.C0 = pose(spec, 1)
+			part.Parent = root
+			weld.Parent = part
+			table.insert(pieces, { part = part, weld = weld, spec = spec })
+		end
+	end
+	return { root = root, size = MESH_HEIGHT, pieces = pieces }
+end
+
 local function build(): Visual
+	if MeshModels.has("fantome") then
+		return buildMesh()
+	end
 	local white = Color3.fromRGB(235, 245, 255)
 	local root: Part = AnimalModel.part("HopFantome", Vector3.one, white)
 	root.Shape = Enum.PartType.Ball
@@ -45,6 +92,17 @@ end
 
 -- La taille est fixée à la sortie de la réserve : les bouts soudés sont replacés à l'échelle.
 local function resize(visual: Visual, size: number)
+	local pieces = visual.pieces
+	if pieces then
+		if math.abs(size - visual.size) > 0.01 then
+			visual.size = size
+			for _, piece in pieces do
+				piece.part.Size = piece.spec.size * (size / MESH_HEIGHT)
+				piece.weld.C0 = pose(piece.spec, size / MESH_HEIGHT)
+			end
+		end
+		return
+	end
 	local ratio = size / visual.size
 	if math.abs(ratio - 1) < 0.01 then
 		return
@@ -76,9 +134,34 @@ function GhostModel.give(visual: Visual)
 	table.insert(free, visual)
 end
 
+-- Bras qui traînent vers l'arrière (`trail` de 0 à 1) en battant.
+local function arms(visual: Visual, time: number, trail: number)
+	local pieces = visual.pieces
+	if not pieces then
+		return
+	end
+	local scale = visual.size / MESH_HEIGHT
+	local flap = math.sin(time * (4 + trail * 10)) * 0.2
+	for _, piece in pieces do
+		local bone = piece.spec.bone
+		if bone == "armL" or bone == "armR" then
+			local side = if bone == "armL" then 1 else -1
+			piece.weld.C0 = pose(piece.spec, scale, CFrame.Angles(-0.7 * trail + flap, side * (0.9 * trail + flap * 0.5), 0))
+		end
+	end
+end
+
 function GhostModel.place(visual: Visual, position: Vector3, direction: Vector3, age: number)
-	local wobble = CFrame.Angles(0, 0, math.sin(age * 18) * 0.25)
+	local wobble = CFrame.Angles(math.sin(age * 13) * 0.12, 0, math.sin(age * 18) * 0.25)
 	visual.root.CFrame = CFrame.lookAt(position, position + direction) * wobble
+	arms(visual, age, 1)
+end
+
+-- Fantôme porté par un joueur humain : flotte, penche et traîne les bras quand il avance.
+function GhostModel.float(visual: Visual, position: Vector3, yaw: number, now: number, trail: number)
+	local bob = Vector3.new(0, math.sin(now * 2.6) * 0.25, 0)
+	visual.root.CFrame = CFrame.new(position + bob) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(-0.25 * trail, 0, math.sin(now * 1.9) * 0.07)
+	arms(visual, now % 1000, trail * 0.8)
 end
 
 function GhostModel.lock(position: Vector3)

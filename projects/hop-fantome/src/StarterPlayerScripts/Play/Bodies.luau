@@ -6,15 +6,20 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Types = require(ReplicatedStorage.Shared.Types)
 local Animals = require(ReplicatedStorage.Config.Animals)
+local MeshModels = require(ReplicatedStorage.Shared.MeshModels)
+local GhostModel = require(script.Parent.GhostModel)
 local AnimalModel = require(script.Parent.AnimalModel)
 local Rig = require(script.Parent.Rig)
 local Effects = require(script.Parent.Effects)
 
 local GHOST_TINT = Color3.fromRGB(170, 210, 255)
+local GHOST_RADIUS = 2.5 -- donne un fantôme d'environ 4 studs de haut
 
 export type Worn = {
 	player: Player,
 	rig: AnimalModel.Rig?,
+	ghost: GhostModel.Visual?, -- maillage porté en humain (sinon personnage translucide)
+	name: BillboardGui?,
 	key: string, -- "espece:variante", "" en humain
 	yaw: number,
 	fall: number, -- vitesse de chute la plus forte depuis le dernier atterrissage
@@ -31,7 +36,7 @@ local onStomp: (Vector3, number) -> () = function() end
 local Bodies = { worn = worn }
 
 local function dress(entry: Worn, item: Instance)
-	local animal = entry.key ~= ""
+	local animal = entry.key ~= "" or entry.ghost ~= nil -- personnage entièrement caché
 	if item:IsA("BasePart") then
 		if entry.hidden[item] or item.Transparency >= 1 then
 			return
@@ -75,6 +80,32 @@ local function restore(entry: Worn)
 		entry.rig = nil
 	end
 	entry.eyes = nil
+	if entry.ghost then
+		GhostModel.give(entry.ghost)
+		entry.ghost = nil
+	end
+	if entry.name then
+		entry.name:Destroy()
+		entry.name = nil
+	end
+end
+
+local function nameTag(player: Player, offset: number): BillboardGui
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromOffset(160, 22)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, offset, 0)
+	gui.MaxDistance = 200
+	gui.AlwaysOnTop = false
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.TextStrokeTransparency = 0.3
+	label.Text = player.DisplayName
+	label.Parent = gui
+	return gui
 end
 
 local function weldTo(root: BasePart, part: Part, offset: CFrame): Weld
@@ -107,21 +138,7 @@ local function mark(entry: Worn, rig: AnimalModel.Rig)
 		pupil.Parent = rig.model
 	end
 
-	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromOffset(160, 22)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, rig.height + 3, 0)
-	gui.MaxDistance = 200
-	gui.AlwaysOnTop = false
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.FredokaOne
-	label.TextScaled = true
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextStrokeTransparency = 0.3
-	label.Text = entry.player.DisplayName
-	label.Parent = gui
-	gui.Parent = rig.root
+	nameTag(entry.player, rig.height + 3).Parent = rig.root
 end
 
 local function apply(entry: Worn)
@@ -160,6 +177,22 @@ local function apply(entry: Worn)
 		if humanoid then
 			humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 		end
+	elseif MeshModels.has("fantome") then
+		local ghost = GhostModel.take(GHOST_RADIUS)
+		entry.ghost = ghost
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		end
+		if entry.player ~= Players.LocalPlayer then
+			local gui = nameTag(entry.player, 3.2)
+			gui.Parent = ghost.root
+			entry.name = gui
+		end
+		local root = character:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			ghost.root.CFrame = root.CFrame
+		end
 	end
 	for _, item in character:GetDescendants() do
 		dress(entry, item)
@@ -174,7 +207,7 @@ local function apply(entry: Worn)
 end
 
 local function add(player: Player)
-	local entry: Worn = { player = player, rig = nil, key = "", yaw = 0, fall = 0, eyes = nil, hidden = {}, connections = {}, character = nil, characterConnection = nil }
+	local entry: Worn = { player = player, rig = nil, ghost = nil, name = nil, key = "", yaw = 0, fall = 0, eyes = nil, hidden = {}, connections = {}, character = nil, characterConnection = nil }
 	worn[player] = entry
 	local function refresh()
 		task.defer(function()
@@ -211,7 +244,21 @@ function Bodies.update(dt: number)
 	local now = workspace:GetServerTimeNow()
 	for player, entry in worn do
 		local rig = entry.rig
+		local ghost = entry.ghost
 		local character = entry.character
+		if ghost and character then
+			local root = character:FindFirstChild("HumanoidRootPart")
+			if root and root:IsA("BasePart") then
+				local look = root.CFrame.LookVector
+				if Vector3.new(look.X, 0, look.Z).Magnitude > 0.01 then
+					entry.yaw = math.atan2(-look.X, -look.Z)
+				end
+				local velocity = root.AssemblyLinearVelocity
+				local trail = math.clamp(Vector3.new(velocity.X, 0, velocity.Z).Magnitude / 20, 0, 1)
+				GhostModel.float(ghost, root.Position, entry.yaw, now, trail)
+			end
+			continue
+		end
 		if not rig or not character then
 			continue
 		end

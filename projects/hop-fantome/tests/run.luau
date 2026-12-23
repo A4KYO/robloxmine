@@ -55,6 +55,8 @@ local function load(module)
 				Vector3 = roblox.Vector3,
 				CFrame = roblox.CFrame,
 				Color3 = roblox.Color3,
+				Enum = roblox.Enum,
+				Instance = roblox.Instance,
 			},
 		})()
 	end
@@ -349,6 +351,78 @@ test("Chaque rang mène au suivant", function()
 	for tier = 0, 6 do
 		assert(rates[tier] >= 0.6, `rang {tier} -> {tier + 1} trop rarement possible`)
 	end
+end)
+
+test("Petits décors et nuages", function()
+	local Dressing = load(Logic.Dressing)
+	local spots = Layout.obstacles(seeded(4207))
+	local items = Dressing.place(seeded(911), spots)
+	eq(#items, Dressing.PER_ZONE * #Zones.List, "nombre de décors")
+	local zones = {}
+	for _, zone in Zones.List do
+		zones[zone.id] = zone
+	end
+	for i, item in items do
+		local zone = zones[item.zone]
+		assert(math.abs(item.x) - item.radius >= 10, "trop près de l'axe")
+		assert(math.abs(item.x) + item.radius <= Zones.HALF_WIDTH, "hors couloir")
+		assert(item.z - item.radius >= zone.z0 and item.z + item.radius <= zone.z1, "hors zone")
+		for _, spot in spots do
+			local d = math.sqrt((spot.x - item.x) ^ 2 + (spot.z - item.z) ^ 2)
+			assert(d >= spot.radius + item.radius, "dans un obstacle")
+		end
+		for j = 1, i - 1 do
+			local d = math.sqrt((items[j].x - item.x) ^ 2 + (items[j].z - item.z) ^ 2)
+			assert(d >= items[j].radius + item.radius, "décors superposés")
+		end
+	end
+	local again = Dressing.place(seeded(911), spots)
+	eq(again[20].x, items[20].x, "placement déterministe")
+	local clouds = Dressing.clouds(seeded(5), -80, 1020)
+	eq(#clouds, Dressing.CLOUDS)
+	for _, cloud in clouds do
+		assert(cloud.y >= 80 and cloud.z >= -80 and cloud.z <= 1020, "nuage hors limites")
+	end
+end)
+
+test("MeshModels avec un faux manifeste", function()
+	local MeshModels = load(replicated.Shared.MeshModels)
+	local folder = roblox.Instance.new("Folder")
+	local function spec(name, size, offset)
+		return { name = name, bone = "body", size = size, offset = offset, color = roblox.Color3.new(1, 0, 0), material = roblox.Enum.Material.Wood }
+	end
+	local manifest = {
+		caisse = {
+			bones = { body = { pivot = Vector3.zero } },
+			parts = {
+				spec("caisse__body__bois", Vector3.new(2, 4, 2), Vector3.new(0, 2, 0)),
+				spec("caisse__body__oeil_noir", Vector3.new(1, 1, 1), Vector3.new(1, 3, -1)),
+			},
+		},
+	}
+	MeshModels.setSource(manifest, folder)
+	eq(MeshModels.has("caisse"), false, "maillages absents")
+	eq(MeshModels.has("inconnu"), false)
+	for _, part in manifest.caisse.parts do
+		local mesh = roblox.Instance.new("MeshPart")
+		mesh.Name = part.name
+		mesh.Parent = folder
+	end
+	eq(MeshModels.has("caisse"), true)
+	eq(MeshModels.isEye("caisse__body__oeil_noir"), true)
+	eq(MeshModels.isEye("caisse__body__bois"), false)
+	local copy = MeshModels.clone(manifest.caisse.parts[1], Vector3.new(2, 1, 3))
+	eq(copy.Size, Vector3.new(4, 4, 6))
+	eq(copy.CanCollide, false)
+	eq(copy.CanQuery, false)
+	eq(copy.CanTouch, false)
+	eq(copy.Material, roblox.Enum.Material.Wood)
+	local placed = MeshModels.placement(manifest.caisse.parts[2], Vector3.one * 2)
+	eq(placed.Position, Vector3.new(2, 6, -2))
+	near(placed.LookVector.Z, 1) -- demi-tour de l'import
+	local low, high = MeshModels.bounds("caisse")
+	eq(low, Vector3.new(-1, 0, -1.5))
+	eq(high, Vector3.new(1.5, 4, 1))
 end)
 
 print(`{total - failures}/{total} tests réussis`)
