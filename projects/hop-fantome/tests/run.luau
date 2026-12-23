@@ -425,5 +425,22 @@ test("MeshModels avec un faux manifeste", function()
 	eq(high, Vector3.new(1.5, 4, 1))
 end)
 
+test("Cadrage des vignettes 3D : la boîte tient dans la vue", function()
+	local Framing = load(node("Framing", nil, root .. "/src/StarterPlayerScripts/Ui/Framing.luau"))
+	local points = {}
+	Framing.corners(Vector3.new(1, 5, -2), Vector3.new(2, 8, 3), points)
+	local target, distance = Framing.fit(points, 28, 12, 25)
+	local right, up, forward = Framing.basis(28, 12)
+	local slope = math.tan(math.rad(25) / 2)
+	local widest = 0
+	for _, point in points do
+		local rel = point - target
+		local depth = distance + rel:Dot(forward)
+		widest = math.max(widest, math.abs(rel:Dot(right)) / (depth * slope), math.abs(rel:Dot(up)) / (depth * slope))
+	end
+	near(widest, 1) -- ni coupé, ni trop loin
+	assert(forward.Z > 0, "la caméra regarde la façade (-Z)")
+end)
+
 print(`{total - failures}/{total} tests réussis`)
 process.exit(if failures > 0 then 1 else 0)

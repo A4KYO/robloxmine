@@ -203,7 +203,7 @@ def luau(models):
 
 
 def main(args):
-    files = {f[:-7]: f"{HERE}/{d}/{f}" for d in ("animaux", "decor") for f in sorted(os.listdir(f"{HERE}/{d}")) if f.endswith(".sculta")}
+    files = {f[:-7]: f"{HERE}/{d}/{f}" for d in ("animaux", "decor", "icones") for f in sorted(os.listdir(f"{HERE}/{d}")) if f.endswith(".sculta")}
     everything = "--tout" in args
     names = list(files) if everything else args
     with ThreadPoolExecutor(2) as pool:

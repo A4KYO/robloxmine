@@ -157,3 +157,16 @@ Les MeshPart doivent garder leurs noms `modele__os__matiere` (n'importe quelle p
 - Dragon redessiné (création originale) : branchies en massue et cornes courtes orange, ventre et bosses roses, ailes en pétales, queue enroulée. Palette de `matieres.json` inchangée.
 - Chaque fichier contient les mêmes aides yeux et pattes (modifier partout si besoin).
 - Défauts restants : presque tous les animaux sont à moins de 600 triangles du plafond ; facettes visibles sur la laine, les orteils et les petites pièces ; taches de la girafe en plaques légèrement en relief. Recouvrement des articulations vérifié sur les coordonnées et les vues fixes, pas en rotation.
+
+## ui-ux-designer (2026-12-23) : icônes 3D et habillage brillant
+- `Ui/Icon3D.luau` (+ `Ui/Framing.luau`, pur et testé) : vignettes 3D tirées des maillages du jeu, emoji de repli si un maillage manque. Animaux cadrés tête et épaules, silhouettes pour l'inconnu et le verrouillé. L'album ne les construit qu'à sa première ouverture (`Window.onFirstOpen`).
+- Style : `Widgets.gloss` (dégradé et reflet), boutons à lèvre qui s'enfoncent, contours colorés.
+- Carte des âmes déplacée en haut à gauche (sous la barre Roblox) ; l'échelle des rangs descend à y = 114 et fait 60 px de large sur téléphone (42 avant).
+- Les modèles `icone_*` ne sont pas encore dans `Models.luau` : emojis en attendant.
+- À vérifier dans Studio : cadrage et lisibilité des têtes à 20 px, éclairage des vignettes, sens de la façade, chevauchements sur 844×390, fluidité de l'ouverture de l'album sur téléphone.
+
+## 3d-artist (icônes) — 2026-12-23
+- 13 icônes d'interface dans `assets/sculta/icones/icone_*.sculta` (os `body`, matières `icone_*`, façade -Y, environ 2 x 2 x 0,6 studs, base à z = 0).
+- `build.py` sur les 13 : toutes « ok », chacune sous 1 200 triangles (maximum : cadenas, 1 188). Aperçus dans `assets/sculta/apercus/`.
+- Flèche, cœur, étoile, éclair et trèfle sont des `loft` à coordonnées écrites en dur (bords ronds calculés hors Sculta) : `bevel` était écrasé sur ces contours.
+- À faire : `--tout` non lancé (GLB et `Models.luau` à régénérer) ; rendu en ViewportFrame non vérifié dans Roblox.

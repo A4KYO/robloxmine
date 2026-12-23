@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
+local Icon3D = require(script.Parent.Icon3D)
 local Icons = require(script.Parent.Icons)
 local Theme = require(script.Parent.Theme)
 local Widgets = require(script.Parent.Widgets)
@@ -16,7 +17,9 @@ function Aim.new(root: Frame)
 	box.BackgroundTransparency = 0.1
 	box.Visible = false
 	local edge = Widgets.stroke(box, Theme.mint, 3)
-	local text = Widgets.label(box, { size = UDim2.new(1, -12, 1, -6), position = UDim2.fromOffset(6, 3), maxSize = 18 })
+	Widgets.gloss(box)
+	local icon = Icon3D.new(box, "fantome", { size = UDim2.fromOffset(40, 40), position = UDim2.fromOffset(4, 3), emoji = "👻" })
+	local text = Widgets.label(box, { size = UDim2.new(1, -54, 1, -6), position = UDim2.fromOffset(48, 3), maxSize = 18 })
 	local scale = Widgets.scale(box)
 	local current: string? = nil
 
@@ -34,9 +37,13 @@ function Aim.new(root: Frame)
 			end
 			edge.Color = if possessable then Theme.mint else Theme.red
 			text.TextColor3 = if possessable then Theme.mint else Theme.text
-			text.Text = if possessable
-				then `✅ {Icons.species[species.id] or ""} {species.name}`
-				else `🔒 Trop fort ! Il te faut un corps de rang {species.tier - 1}`
+			if possessable then
+				icon.set(species.id, Icons.species[species.id])
+				text.Text = `✓ {species.name}`
+			else
+				icon.set("icone_cadenas", "🔒")
+				text.Text = `Trop fort ! Il te faut un corps de rang {species.tier - 1}`
+			end
 		end,
 	}
 end

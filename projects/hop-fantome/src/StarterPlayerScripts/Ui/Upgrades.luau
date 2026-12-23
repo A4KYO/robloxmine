@@ -6,6 +6,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Balance = require(ReplicatedStorage.Config.Balance)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Format = require(script.Parent.Format)
+local Icon3D = require(script.Parent.Icon3D)
+local Icons = require(script.Parent.Icons)
 local Theme = require(script.Parent.Theme)
 local Widgets = require(script.Parent.Widgets)
 local Window = require(script.Parent.Window)
@@ -38,8 +40,12 @@ function Upgrades.new(window: Window.Window, buy: (Types.UpgradeId) -> (boolean,
 	for index, upgrade in Balance.Upgrades do
 		local row = Widgets.frame(window.list, UDim2.new(1, -10, 0, 66), nil, Theme.card)
 		row.LayoutOrder = index
+		Widgets.gloss(row)
+		Widgets.stroke(row, Theme.violet, 2)
+		local look = Icons.upgrades[upgrade.id]
+		Icon3D.new(row, look.model, { size = UDim2.fromOffset(48, 48), position = UDim2.fromOffset(5, 9), emoji = look.emoji })
 		local function line(y: number, height: number, size: number, color: Color3?): TextLabel
-			return Widgets.label(row, { size = UDim2.new(1, -124, 0, height), position = UDim2.fromOffset(8, y), maxSize = size, color = color, alignX = Enum.TextXAlignment.Left })
+			return Widgets.label(row, { size = UDim2.new(1, -174, 0, height), position = UDim2.fromOffset(58, y), maxSize = size, color = color, alignX = Enum.TextXAlignment.Left })
 		end
 		local title = line(3, 22, 18)
 		local info = line(25, 18, 13, Theme.muted)
@@ -62,25 +68,33 @@ function Upgrades.new(window: Window.Window, buy: (Types.UpgradeId) -> (boolean,
 				refresh()
 			end)
 		end)
-		rows[index] = { upgrade = upgrade, title = title, next = next, button = button }
+		local price = Icon3D.new(button.face, "fantome", { size = UDim2.fromOffset(24, 24), position = UDim2.new(0, 3, 0.5, -12), emoji = "👻" })
+		rows[index] = { upgrade = upgrade, title = title, next = next, button = button, price = price }
 	end
 
 	function refresh()
 		local souls = if state then state.souls else 0
-		window.subtitle.Text = `👻 {Format.number(souls)} âmes`
+		window.subtitle.Text = `Tu as {Format.number(souls)} âmes`
 		for _, row in rows do
 			local upgrade = row.upgrade
 			local level = if state then state.upgrades[upgrade.id] or 0 else 0
 			row.title.Text = `{upgrade.name}  ·  Niv. {level}/{upgrade.max}`
 			row.next.Text = effect(upgrade.id, level, upgrade.max)
 			local cost = Balance.Formulas.upgradeCost(upgrade.id, level)
+			local short = pending ~= upgrade.id and cost ~= nil and souls < cost
+			local priced = pending ~= upgrade.id and cost ~= nil
 			if pending == upgrade.id then
-				row.button.setText("⏳ …")
+				row.button.setText("…")
 			elseif not cost then
 				row.button.setText("✓ MAX")
 			else
-				row.button.setText(`{if souls >= cost then "" else "🔒 "}👻 {Format.number(cost)}`)
+				row.button.setText(Format.number(cost))
 			end
+			-- Cadenas : pas assez d'âmes.
+			row.price.set(if short then "icone_cadenas" else "fantome", if short then "🔒" else "👻")
+			row.price.setVisible(priced)
+			row.button.label.Position = UDim2.fromOffset(if priced then 28 else 5, 3)
+			row.button.label.Size = UDim2.new(1, if priced then -31 else -10, 1, -6)
 			row.button.setEnabled(state ~= nil and pending == nil and cost ~= nil and souls >= cost)
 		end
 	end

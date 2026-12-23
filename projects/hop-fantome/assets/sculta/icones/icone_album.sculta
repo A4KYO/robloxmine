@@ -1,0 +1,10 @@
+# Album : couverture violette, pages blanches, petit fantôme.
+# Vu de face (-Y) : profil (x, hauteur centrée) extrudé de d0 (arrière) à d1 (avant), bords arrondis.
+def _P(p, d0, d1, b, s=2) = extrude2d(p, d0, d1) | bevel(all, b, segs=s) | rot(90,0,0) | move(0,0,1)
+def _R(x0,x1,z0,z1,d0,d1,r) = _P(rect2d(x1-x0, z1-z0, at=((x0+x1)/2,(z0+z1)/2-1), r=r, segs=2), d0, d1, 0.07, 1)
+icone_album__body__icone_violet = union([_R(-0.92,0.92,0.0,1.9,-0.34,-0.14,0.14), _R(-0.92,0.66,0.3,2.0,0.1,0.32,0.14)])
+icone_album__body__icone_violet_sombre = _R(-0.94,-0.64,0.02,1.98,-0.31,0.35,0.1)
+_g = [(-0.46,-0.42),(-0.3,-0.27),(-0.15,-0.44),(0,-0.28),(0.15,-0.44),(0.3,-0.27),(0.46,-0.42),(0.46,0.18),(0.4,0.38),(0.23,0.52),(0,0.58),(-0.23,0.52),(-0.4,0.38),(-0.46,0.18)]
+icone_album__body__icone_blanc = union([_R(-0.8,0.84,0.1,1.88,-0.18,0.14,0.04), _P(_g, 0.28, 0.44, 0.04) | move(0.02,0,0.14)])
+def _oeil(x) = sphere(0.5, segs=8, rings=5) | scale(0.19,0.16,0.27) | move(x,-0.44,1.24)
+icone_album__body__icone_sombre = union([_oeil(-0.15), _oeil(0.19)])

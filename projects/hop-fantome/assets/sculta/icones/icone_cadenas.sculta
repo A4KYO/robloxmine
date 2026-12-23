@@ -1,0 +1,8 @@
+# Cadenas : corps or, anse acier, serrure.
+# Vu de face (-Y) : profil (x, hauteur centrée) extrudé de d0 (arrière) à d1 (avant), bords arrondis.
+def _P(p, d0, d1, b, s=2) = extrude2d(p, d0, d1) | bevel(all, b, segs=s) | rot(90,0,0) | move(0,0,1)
+icone_cadenas__body__icone_or = _P(rect2d(1.76,1.28, at=(0,-0.36), r=0.3, segs=4), -0.3, 0.3, 0.14, 3)
+_arc = [(-0.52,0,1.0),(-0.52,0,1.3)] + [(-0.52*cos(pi*i/8),0,1.3+0.52*sin(pi*i/8)) for i in range(1,8)] + [(0.52,0,1.3),(0.52,0,1.0)]
+icone_cadenas__body__icone_acier = sweep(circle2d(0.18, segs=10), _arc, cap="flat")
+_trou = [(-0.11,-0.68),(0.11,-0.68),(0.08,-0.4)] + [(0.22*cos(-pi/3+i*pi*5/3/10), -0.23+0.22*sin(-pi/3+i*pi*5/3/10)) for i in range(11)] + [(-0.08,-0.4)]
+icone_cadenas__body__icone_sombre = _P(_trou, 0.2, 0.39, 0.025, 1)

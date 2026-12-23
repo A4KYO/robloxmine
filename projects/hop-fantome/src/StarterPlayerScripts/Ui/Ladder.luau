@@ -1,9 +1,10 @@
 --!strict
--- Échelle des 7 rangs, à gauche : rang actuel (▶), rang suivant accessible (✓), rangs bloqués (🔒).
+-- Échelle des 7 rangs, à gauche : rang actuel (▶), rang suivant accessible (✓), rangs bloqués (cadenas, silhouettes).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
+local Icon3D = require(script.Parent.Icon3D)
 local Icons = require(script.Parent.Icons)
 local Theme = require(script.Parent.Theme)
 local Widgets = require(script.Parent.Widgets)
@@ -14,41 +15,58 @@ local TIERS = 7
 local ROW = 22
 
 function Ladder.new(root: Frame)
-	local holder = Widgets.frame(root, UDim2.fromOffset(96, TIERS * ROW), UDim2.new(0, 6, 0, 76))
+	local holder = Widgets.frame(root, UDim2.fromOffset(72, TIERS * ROW), UDim2.fromOffset(6, 114))
 	local rows: { Frame } = {}
 	local labels: { TextLabel } = {}
-	local animals: { string } = {}
-	for _, species in Animals.List do
-		animals[species.tier] = (animals[species.tier] or "") .. (Icons.species[species.id] or "")
-	end
+	local locks: { Icon3D.Icon } = {}
+	local heads: { { Icon3D.Icon } } = {}
 	-- Le rang 7 (dragon) est en haut.
 	for tier = 1, TIERS do
 		local row = Widgets.frame(holder, UDim2.new(1, 0, 0, ROW - 2), UDim2.fromOffset(0, (TIERS - tier) * ROW), Theme.panel)
+		Widgets.corner(row, 8)
+		Widgets.gloss(row, 8)
 		rows[tier] = row
-		labels[tier] = Widgets.label(row, { size = UDim2.new(1, -6, 1, 0), position = UDim2.fromOffset(3, 0), maxSize = 14, alignX = Enum.TextXAlignment.Left })
+		labels[tier] = Widgets.label(row, { maxSize = 13, size = UDim2.new(0, 22, 1, 0) })
+		locks[tier] = Icon3D.new(row, "icone_cadenas", { size = UDim2.fromOffset(13, 16), position = UDim2.fromOffset(1, 2), emoji = "🔒" })
+		heads[tier] = {}
+	end
+	for _, species in Animals.List do
+		local list = heads[species.tier]
+		table.insert(list, Icon3D.new(rows[species.tier], species.id, { size = UDim2.fromOffset(20, 20), emoji = Icons.species[species.id] }))
 	end
 
 	local tierNow, compact = 0, false
 
 	local function draw()
-		holder.Size = UDim2.fromOffset(if compact then 42 else 96, TIERS * ROW)
+		local step = if compact then 18 else 23
+		holder.Size = UDim2.fromOffset(24 + step * 2, TIERS * ROW)
 		for tier = 1, TIERS do
-			local mark = if tier == tierNow then "▶" elseif tier == tierNow + 1 then "✓" elseif tier > tierNow then "🔒" else "·"
-			labels[tier].Text = if compact then `{mark} {tier}` else `{mark} {tier} {animals[tier]}`
+			local locked = tier > tierNow + 1
+			local mark = if tier == tierNow then "▶" elseif tier == tierNow + 1 then "✓" else ""
+			labels[tier].Text = `{mark}{tier}`
+			labels[tier].Position = UDim2.fromOffset(if locked then 12 else 1, 0)
+			labels[tier].Size = UDim2.new(0, if locked then 11 else 22, 1, 0)
+			locks[tier].setVisible(locked)
+			for index, head in heads[tier] do
+				head.instance.Position = UDim2.fromOffset(23 + (index - 1) * step, 0)
+				head.setSilhouette(locked)
+			end
 			rows[tier].BackgroundColor3 = if tier == tierNow
 				then Theme.violet
 				elseif tier == tierNow + 1 then Theme.mintDark
-				else Theme.panel
-			rows[tier].BackgroundTransparency = if tier <= tierNow + 1 then 0.1 else 0.5
-			labels[tier].TextColor3 = if tier == tierNow then Theme.gold elseif tier <= tierNow + 1 then Theme.text else Theme.muted
+				else Theme.card
+			rows[tier].BackgroundTransparency = if locked then 0.3 else 0.05
+			labels[tier].TextColor3 = if tier == tierNow then Theme.gold elseif locked then Theme.muted else Theme.text
 		end
 	end
 	draw()
 
 	return {
 		setTier = function(tier: number)
-			tierNow = tier
-			draw()
+			if tier ~= tierNow then
+				tierNow = tier
+				draw()
+			end
 		end,
 		setCompact = function(value: boolean)
 			compact = value

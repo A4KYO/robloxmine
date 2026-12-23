@@ -71,8 +71,8 @@ local fire = if touch
 local function onWindowChanged()
 	refreshRun()
 end
-local upgradeWindow = Window.new(panels, "⬆ Améliorations", onWindowChanged)
-local albumWindow = Window.new(panels, "📖 Album", onWindowChanged)
+local upgradeWindow = Window.new(panels, "Améliorations", onWindowChanged, "icone_fleche", "⬆")
+local albumWindow = Window.new(panels, "Album", onWindowChanged, "icone_album", "📖")
 local upgrades = Upgrades.new(upgradeWindow, function(id)
 	return Net.BuyUpgrade:InvokeServer(id)
 end, function(kind, text)

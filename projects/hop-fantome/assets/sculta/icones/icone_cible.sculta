@@ -1,0 +1,6 @@
+# Cible rouge et blanche, face au joueur.
+# Vu de face (-Y) : profil (x, hauteur centrée) extrudé de d0 (arrière) à d1 (avant), bords arrondis.
+def _P(p, d0, d1, b, s=2) = extrude2d(p, d0, d1) | bevel(all, b, segs=s) | rot(90,0,0) | move(0,0,1)
+def _d(r,d0,d1,n) = cyl(r, d1-d0, segs=n) | move(0,0,(d0+d1)/2) | bevel(top_rim, 0.06) | rot(90,0,0) | move(0,0,1)
+icone_cible__body__icone_rouge = union([_d(1.0,-0.3,0.04,32), _d(0.5,0.0,0.2,24)])
+icone_cible__body__icone_blanc = union([_d(0.76,-0.04,0.12,28), _d(0.24,0.1,0.3,16)])

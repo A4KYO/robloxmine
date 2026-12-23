@@ -670,6 +670,131 @@ local Models: { [string]: Model } = {
 			{ name = "volcan__body__d_fumee", bone = "body", size = Vector3.new(27.785, 26.469, 16.064), offset = Vector3.new(1.019, 92.561, -1.312), color = Color3.fromRGB(176, 164, 190), material = Enum.Material.SmoothPlastic },
 		},
 	},
+	icone_album = {
+		bones = {
+			body = { pivot = Vector3.new(0, 0, 0) },
+		},
+		parts = {
+			{ name = "icone_album__body__icone_violet", bone = "body", size = Vector3.new(1.84, 2, 0.66), offset = Vector3.new(0, 1, 0.01), color = Color3.fromRGB(150, 92, 236), material = Enum.Material.SmoothPlastic },
+			{ name = "icone_album__body__icone_violet_sombre", bone = "body", size = Vector3.new(0.3, 1.96, 0.66), offset = Vector3.new(0.79, 1, -0.02), color = Color3.fromRGB(84, 44, 150), material = Enum.Material.SmoothPlastic },
+			{ name = "icone_album__body__icone_blanc", bone = "body", size = Vector3.new(1.64, 1.78, 0.62), offset = Vector3.new(-0.02, 0.99, -0.13), color = Color3.fromRGB(250, 248, 255), material = Enum.Material.SmoothPlastic },
+			{ name = "icone_album__body__icone_sombre", bone = "body", size = Vector3.new(0.521, 0.27, 0.152), offset = Vector3.new(-0.02, 1.24, -0.44), color = Color3.fromRGB(44, 26, 76), material = Enum.Material.SmoothPlastic },
+		},
+	},
+	icone_cadenas = {
+		bones = {
+			body = { pivot = Vector3.new(0, 0, 0) },
+		},
+		parts = {
+			{ name = "icone_cadenas__body__icone_or", bone = "body", size = Vector3.new(1.76, 1.28, 0.6), offset = Vector3.new(0, 0.64, 0), color = Color3.fromRGB(255, 200, 50), material = Enum.Material.SmoothPlastic },
+			{ name = "icone_cadenas__body__icone_acier", bone = "body", size = Vector3.new(1.382, 0.995, 0.36), offset = Vector3.new(0, 1.497, 0), color = Color3.fromRGB(170, 178, 205), material = Enum.Material.SmoothPlastic },
+			{ name = "icone_cadenas__body__icone_sombre", bone = "body", size = Vector3.new(0.431, 0.666, 0.19), offset = Vector3.new(0, 0.653, -0.295), color = Color3.fromRGB(44, 26, 76), material = Enum.Material.SmoothPlastic },
+		},
+	},
+	icone_cible = {
+		bones = {
+			body = { pivot = Vector3.new(0, 0, 0) },
+		},
+		parts = {
+			{ name = "icone_cible__body__icone_rouge", bone = "body", size = Vector3.new(2, 2, 0.5), offset = Vector3.new(0, 1, 0.05), color = Color3.fromRGB(240, 60, 92), material = Enum.Material.SmoothPlastic },
+			{ name = "icone_cible__body__icone_blanc", bone = "body", size = Vector3.new(1.52, 1.52, 0.34), offset = Vector3.new(0, 1, -0.13), color = Color3.fromRGB(250, 248, 255), material = Enum.Material.SmoothPlastic },
+		},
+	},
+	icone_coeur = {
+		bones = {
+			body = { pivot = Vector3.new(0, 0, 0) },
+		},
+		parts = {
+			{ name = "icone_coeur__body__icone_rouge", bone = "body", size = Vector3.new(2.136, 1.857, 0.6), offset = Vector3.new(0, 0.932, 0), color = Color3.fromRGB(240, 60, 92), material = Enum.Material.SmoothPlastic },
+			{ name = "icone_coeur__body__icone_blanc", bone = "body", size = Vector3.new(0.362, 0.302, 0.14), offset = Vector3.new(0.55, 1.4, -0.3), color = Color3.fromRGB(250, 248, 255), material = Enum.Material.SmoothPlastic },
+		},
+	},
+	icone_couronne = {
+		bones = {
+			body = { pivot = Vector3.new(0, 0, 0) },
+		},
+		parts = {
+			{ name = "icone_couronne__body__icone_or", bone = "body", size = Vector3.new(2.161, 1.64, 0.42), offset = Vector3.new(0, 1.2, 0.01), color = Color3.fromRGB(255, 200, 50), material = Enum.Material.SmoothPlastic },
+			{ name = "icone_couronne__body__icone_or_sombre", bone = "body", size = Vector3.new(1.9, 0.44, 0.6), offset = Vector3.new(0, 0.24, 0), color = Color3.fromRGB(214, 138, 20), material = Enum.Material.SmoothPlastic },
+			{ name = "icone_couronne__body__icone_rouge", bone = "body", size = Vector3.new(0.571, 0.69, 0.342), offset = Vector3.new(0, 0.82, -0.23), color = Color3.fromRGB(240, 60, 92), material = Enum.Material.SmoothPlastic },
+			{ name = "icone_couronne__body__icone_cristal", bone = "body", size = Vector3.new(1.538, 0.506, 0.251), offset = Vector3.new(0, 0.24, -0.31), color = Color3.fromRGB(120, 225, 255), material = Enum.Material.SmoothPlastic },
+			{ name = "icone_couronne__body__icone_vert", bone = "body", size = Vector3.new(0.418, 0.506, 0.251), offset = Vector3.new(0, 0.24, -0.31), color = Color3.fromRGB(74, 200, 90), material = Enum.Material.SmoothPlastic },
+		},
+	},
+	icone_cristal = {
+		bones = {
+			body = { pivot = Vector3.new(0, 0, 0) },
+		},
+		parts = {
+			{ name = "icone_cristal__body__icone_cristal", bone = "body", size = Vector3.new(1.902, 1.909, 0.56), offset = Vector3.new(0, 0.956, 0.02), color = Color3.fromRGB(120, 225, 255), material = Enum.Material.SmoothPlastic },
+			{ name = "icone_cristal__body__icone_cristal_clair", bone = "body", size = Vector3.new(1.58, 1.52, 0.15), offset = Vector3.new(-0.03, 1.01, -0.275), color = Color3.fromRGB(205, 246, 255), material = Enum.Material.SmoothPlastic },
+		},
+	},
+	icone_eclair = {
+		bones = {
+			body = { pivot = Vector3.new(0, 0, 0) },
+		},
+		parts = {
+			{ name = "icone_eclair__body__icone_or", bone = "body", size = Vector3.new(1.412, 2.02, 0.6), offset = Vector3.new(0.002, 1.03, 0), color = Color3.fromRGB(255, 200, 50), material = Enum.Material.SmoothPlastic },
+			{ name = "icone_eclair__body__icone_blanc", bone = "body", size = Vector3.new(0.44, 0.87, 0.11), offset = Vector3.new(0.225, 1.43, -0.3), color = Color3.fromRGB(250, 248, 255), material = Enum.Material.SmoothPlastic },
+		},
+	},
+	icone_etoile = {
+		bones = {
+			body = { pivot = Vector3.new(0, 0, 0) },
+		},
+		parts = {
+			{ name = "icone_etoile__body__icone_or", bone = "body", size = Vector3.new(1.766, 1.698, 0.6), offset = Vector3.new(0, 0.849, 0), color = Color3.fromRGB(255, 200, 50), material = Enum.Material.SmoothPlastic },
+			{ name = "icone_etoile__body__icone_blanc", bone = "body", size = Vector3.new(0.211, 0.316, 0.14), offset = Vector3.new(0.2, 1.24, -0.3), color = Color3.fromRGB(250, 248, 255), material = Enum.Material.SmoothPlastic },
+		},
+	},
+	icone_fleche = {
+		bones = {
+			body = { pivot = Vector3.new(0, 0, 0) },
+		},
+		parts = {
+			{ name = "icone_fleche__body__icone_menthe", bone = "body", size = Vector3.new(1.806, 2.004, 0.6), offset = Vector3.new(0, 1.002, 0), color = Color3.fromRGB(80, 235, 175), material = Enum.Material.SmoothPlastic },
+			{ name = "icone_fleche__body__icone_blanc", bone = "body", size = Vector3.new(0.345, 0.345, 0.14), offset = Vector3.new(0.4, 1.36, -0.3), color = Color3.fromRGB(250, 248, 255), material = Enum.Material.SmoothPlastic },
+		},
+	},
+	icone_lune = {
+		bones = {
+			body = { pivot = Vector3.new(0, 0, 0) },
+		},
+		parts = {
+			{ name = "icone_lune__body__icone_or", bone = "body", size = Vector3.new(1.804, 1.927, 0.601), offset = Vector3.new(0.049, 0.99, 0), color = Color3.fromRGB(255, 200, 50), material = Enum.Material.SmoothPlastic },
+			{ name = "icone_lune__body__icone_blanc", bone = "body", size = Vector3.new(0.217, 0.334, 0.14), offset = Vector3.new(0.66, 1.38, -0.3), color = Color3.fromRGB(250, 248, 255), material = Enum.Material.SmoothPlastic },
+		},
+	},
+	icone_sablier = {
+		bones = {
+			body = { pivot = Vector3.new(0, 0, 0) },
+		},
+		parts = {
+			{ name = "icone_sablier__body__icone_or", bone = "body", size = Vector3.new(1.66, 2, 0.68), offset = Vector3.new(0, 1, 0), color = Color3.fromRGB(255, 200, 50), material = Enum.Material.SmoothPlastic },
+			{ name = "icone_sablier__body__icone_cristal_clair", bone = "body", size = Vector3.new(1.12, 1.2, 0.601), offset = Vector3.new(0, 1.16, 0), color = Color3.fromRGB(205, 246, 255), material = Enum.Material.SmoothPlastic },
+			{ name = "icone_sablier__body__icone_sable", bone = "body", size = Vector3.new(1.12, 1.22, 0.601), offset = Vector3.new(0, 0.85, 0), color = Color3.fromRGB(255, 218, 130), material = Enum.Material.SmoothPlastic },
+		},
+	},
+	icone_trefle = {
+		bones = {
+			body = { pivot = Vector3.new(0, 0, 0) },
+		},
+		parts = {
+			{ name = "icone_trefle__body__icone_vert", bone = "body", size = Vector3.new(1.959, 2.105, 0.44), offset = Vector3.new(0, 1.067, 0), color = Color3.fromRGB(74, 200, 90), material = Enum.Material.SmoothPlastic },
+			{ name = "icone_trefle__body__icone_menthe", bone = "body", size = Vector3.new(1.047, 1.047, 0.18), offset = Vector3.new(0, 1.14, -0.19), color = Color3.fromRGB(80, 235, 175), material = Enum.Material.SmoothPlastic },
+		},
+	},
+	icone_trophee = {
+		bones = {
+			body = { pivot = Vector3.new(0, 0, 0) },
+		},
+		parts = {
+			{ name = "icone_trophee__body__icone_or", bone = "body", size = Vector3.new(2.136, 1.72, 0.814), offset = Vector3.new(0, 1.14, 0), color = Color3.fromRGB(255, 200, 50), material = Enum.Material.SmoothPlastic },
+			{ name = "icone_trophee__body__icone_or_sombre", bone = "body", size = Vector3.new(1.2, 0.36, 0.6), offset = Vector3.new(0, 0.18, 0), color = Color3.fromRGB(214, 138, 20), material = Enum.Material.SmoothPlastic },
+			{ name = "icone_trophee__body__icone_blanc", bone = "body", size = Vector3.new(0.64, 0.609, 0.18), offset = Vector3.new(0, 1.448, -0.37), color = Color3.fromRGB(250, 248, 255), material = Enum.Material.SmoothPlastic },
+		},
+	},
 }
 
 return Models

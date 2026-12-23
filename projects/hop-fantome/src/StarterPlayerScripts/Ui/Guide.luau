@@ -14,6 +14,7 @@ function Guide.new(root: Frame, touch: boolean)
 	box.AnchorPoint = Vector2.new(0.5, 1)
 	box.Visible = false
 	Widgets.stroke(box, Theme.gold, 2)
+	Widgets.gloss(box)
 	local text = Widgets.label(box, { size = UDim2.new(1, -12, 1, -4), position = UDim2.fromOffset(6, 2), maxSize = 15 })
 	local scale = Widgets.scale(box)
 
@@ -24,7 +25,7 @@ function Guide.new(root: Frame, touch: boolean)
 				local species = Animals.ById[body]
 				if not inRun then
 					message = if touch
-						then "Vise un animal et touche 👻 pour y envoyer ton fantôme"
+						then "Vise un animal et touche TIR pour y envoyer ton fantôme"
 						else "Vise un animal et clique pour y envoyer ton fantôme"
 				elseif chain <= 1 and species then
 					local article = if species.id == "souris" then "une" else "un"

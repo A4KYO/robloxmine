@@ -1,0 +1,9 @@
+# Sablier : montants or, verre bleu clair, sable.
+# Vu de face (-Y) : profil (x, hauteur centrée) extrudé de d0 (arrière) à d1 (avant), bords arrondis.
+def _P(p, d0, d1, b, s=2) = extrude2d(p, d0, d1) | bevel(all, b, segs=s) | rot(90,0,0) | move(0,0,1)
+def _rv(p) = revolve(p, segs=14) | scale(1,0.55,1)
+def _cap(z) = _P(rect2d(1.66,0.28, at=(0,z-1), r=0.1, segs=2), -0.34, 0.34, 0.08, 1)
+def _col(x) = cyl(0.09, 1.6, segs=10) | move(x,0,1.0)
+icone_sablier__body__icone_or = union([_cap(0.14), _cap(1.86), _col(-0.71), _col(0.71)])
+icone_sablier__body__icone_cristal_clair = union([_rv([(0,1.46),(0.5,1.46),(0.56,1.62),(0.54,1.76),(0,1.76)]), _rv([(0,0.56),(0.49,0.56),(0.3,0.78),(0.11,0.94),(0,1.0)])])
+icone_sablier__body__icone_sable = union([_rv([(0,0.94),(0.12,1.03),(0.3,1.18),(0.5,1.46),(0,1.46)]), _rv([(0,0.24),(0.54,0.24),(0.56,0.38),(0.49,0.56),(0,0.56)]), cyl(0.07,0.5,segs=8) | move(0,0,0.8)])

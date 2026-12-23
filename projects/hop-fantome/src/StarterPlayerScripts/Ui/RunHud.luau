@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 
 local Animals = require(ReplicatedStorage.Config.Animals)
 local Format = require(script.Parent.Format)
+local Icon3D = require(script.Parent.Icon3D)
 local Icons = require(script.Parent.Icons)
 local Theme = require(script.Parent.Theme)
 local Widgets = require(script.Parent.Widgets)
@@ -23,10 +24,15 @@ function RunHud.new(root: Frame, player: Player)
 	local card = Widgets.frame(holder, UDim2.fromOffset(190, 34), UDim2.new(0.5, -95, 0, 4), Theme.stroke)
 	card.BackgroundTransparency = 0.25
 	local edge = Widgets.stroke(card, Theme.violet, 2)
+	Widgets.gloss(card)
 	local cardScale = Widgets.scale(card)
 	local fill = Widgets.frame(card, UDim2.fromScale(1, 1), nil, Theme.mintDark)
 	fill.BackgroundTransparency = 0.15
-	local name = Widgets.label(card, { size = UDim2.new(1, -62, 1, -6), position = UDim2.fromOffset(8, 3), maxSize = 18, alignX = Enum.TextXAlignment.Left })
+	Widgets.gloss(fill)
+	local head = Icon3D.new(card, "fantome", { size = UDim2.fromOffset(34, 34), emoji = "👻" })
+	local badge = Icon3D.new(card, "icone_etoile", { size = UDim2.fromOffset(15, 15), position = UDim2.fromOffset(23, 20), emoji = "★" })
+	badge.setVisible(false)
+	local name = Widgets.label(card, { size = UDim2.new(1, -96, 1, -6), position = UDim2.fromOffset(40, 3), maxSize = 18, alignX = Enum.TextXAlignment.Left })
 	local seconds = Widgets.label(card, { size = UDim2.new(0, 52, 1, -4), position = UDim2.new(1, -56, 0, 2), maxSize = 20, alignX = Enum.TextXAlignment.Right })
 	-- Pouvoir du corps, affiché quelques secondes à chaque changement.
 	local power = Widgets.label(holder, {
@@ -38,7 +44,9 @@ function RunHud.new(root: Frame, player: Player)
 	local function box(x: number, width: number, anchorX: number): Frame
 		local frame = Widgets.frame(holder, UDim2.fromOffset(width, 34), UDim2.new(0.5, x, 0, 4), Theme.card)
 		frame.AnchorPoint = Vector2.new(anchorX, 0)
-		frame.BackgroundTransparency = 0.25
+		frame.BackgroundTransparency = 0.15
+		Widgets.stroke(frame, Theme.violet, 2)
+		Widgets.gloss(frame)
 		return frame
 	end
 	local chainBox = box(-101, 50, 1)
@@ -46,8 +54,16 @@ function RunHud.new(root: Frame, player: Player)
 	local chainScale = Widgets.scale(chain)
 
 	local potBox = box(101, 92, 0)
-	local pot = Widgets.label(potBox, { size = UDim2.new(1, -6, 0, 18), position = UDim2.fromOffset(3, 1), maxSize = 17, color = Theme.mint })
-	local hearts = Widgets.label(potBox, { size = UDim2.new(1, -6, 0, 14), position = UDim2.fromOffset(3, 19), maxSize = 12 })
+	Icon3D.new(potBox, "fantome", { size = UDim2.fromOffset(18, 18), position = UDim2.fromOffset(3, 1), emoji = "👻" })
+	local pot = Widgets.label(potBox, { size = UDim2.new(1, -25, 0, 18), position = UDim2.fromOffset(22, 1), maxSize = 17, color = Theme.mint })
+	local hearts = Widgets.frame(potBox, UDim2.new(1, -6, 0, 14), UDim2.fromOffset(3, 19))
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.Padding = UDim.new(0, 2)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = hearts
+	local heartIcons: { Icon3D.Icon } = {}
 	local potScale = Widgets.scale(pot)
 	local heartScale = Widgets.scale(hearts)
 
@@ -109,8 +125,15 @@ function RunHud.new(root: Frame, player: Player)
 		local species = if type(body) == "string" then Animals.ById[body] else nil
 		if species then
 			local variant = player:GetAttribute("Variant")
-			local mark = if type(variant) == "string" then Icons.marks[variant] or "" else ""
-			name.Text = `{Icons.species[species.id] or "👻"} {species.name} {mark}`
+			local kind = if type(variant) == "string" then variant else "normal"
+			local model = Icons.markModels[kind]
+			head.set(species.id, Icons.species[species.id] or "👻")
+			head.setTint(kind)
+			badge.setVisible(model ~= nil)
+			if model then
+				badge.set(model, Icons.marks[kind])
+			end
+			name.Text = species.name
 			if body ~= lastBody then
 				power.Text = species.power
 				power.Visible = true
@@ -123,16 +146,26 @@ function RunHud.new(root: Frame, player: Player)
 				end)
 			end
 		else
-			name.Text = "👻 Fantôme"
+			head.set("fantome", "👻")
+			head.setTint(nil)
+			badge.setVisible(false)
+			name.Text = "Fantôme"
 			power.Visible = false
 		end
 		local chainValue, potValue, heartValue = number("Chain"), number("Pot"), number("Hearts")
 		chain.Text = `×{chainValue}`
-		pot.Text = `👻 {Format.number(potValue)}`
+		pot.Text = Format.number(potValue)
 		local total = math.max(maxHearts, heartValue)
-		hearts.Text = if total == 0
-			then ""
-			else string.rep("❤️", heartValue) .. string.rep("🖤", total - heartValue)
+		for index = 1, math.max(total, #heartIcons) do
+			local heart = heartIcons[index]
+			if not heart then
+				heart = Icon3D.new(hearts, "icone_coeur", { size = UDim2.fromOffset(14, 14), emoji = "❤️", unknown = "🖤" })
+				heart.instance.LayoutOrder = index
+				heartIcons[index] = heart
+			end
+			heart.setVisible(index <= total)
+			heart.setSilhouette(index > heartValue)
+		end
 		if chainValue > lastChain or (type(body) == "string" and body ~= lastBody) then
 			Widgets.pop(chainScale, 1.8)
 		end

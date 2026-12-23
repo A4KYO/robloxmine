@@ -1,0 +1,11 @@
+# Couronne à trois pointes et gemmes.
+# Vu de face (-Y) : profil (x, hauteur centrée) extrudé de d0 (arrière) à d1 (avant), bords arrondis.
+def _P(p, d0, d1, b, s=2) = extrude2d(p, d0, d1) | bevel(all, b, segs=s) | rot(90,0,0) | move(0,0,1)
+_c = [(-0.86,-0.62),(0.86,-0.62),(0.92,0.56),(0.46,0.02),(0,0.78),(-0.46,0.02),(-0.92,0.56)]
+def _boule(x,z) = sphere(0.19, segs=8, rings=5) | move(x,0,z)
+icone_couronne__body__icone_or = union([_P(_c, -0.22, 0.2, 0.08), _boule(-0.9,1.62), _boule(0,1.83), _boule(0.9,1.62)])
+icone_couronne__body__icone_or_sombre = _P(rect2d(1.9,0.44, at=(0,-0.76), r=0.1, segs=1), -0.3, 0.3, 0.08, 1)
+def _gem(x,z,r,y) = sphere(r, segs=8, rings=5) | scale(1,0.6,1.15) | move(x,y,z)
+icone_couronne__body__icone_rouge = _gem(0,0.82,0.3,-0.23)
+icone_couronne__body__icone_cristal = union([_gem(-0.56,0.24,0.22,-0.31), _gem(0.56,0.24,0.22,-0.31)])
+icone_couronne__body__icone_vert = _gem(0,0.24,0.22,-0.31)

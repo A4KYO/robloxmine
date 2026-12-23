@@ -5,6 +5,7 @@
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local Icon3D = require(script.Parent.Icon3D)
 local Theme = require(script.Parent.Theme)
 local Widgets = require(script.Parent.Widgets)
 
@@ -23,7 +24,8 @@ function FireButton.new(playerGui: Instance, onDown: (boolean) -> ())
 	button.BackgroundColor3 = Theme.violet
 	button.Parent = gui
 	Widgets.corner(button, 999)
-	Widgets.stroke(button, Theme.mint, 3)
+	Widgets.stroke(button, Theme.mint, 4)
+	Widgets.gloss(button, 999)
 
 	local shade = Widgets.frame(button, UDim2.fromScale(1, 1), nil, Theme.stroke)
 	Widgets.corner(shade, 999)
@@ -38,7 +40,9 @@ function FireButton.new(playerGui: Instance, onDown: (boolean) -> ())
 	gradient.Offset = Vector2.new(0, 0.5)
 	gradient.Parent = shade
 
-	local label = Widgets.label(button, { text = "👻\nTIR", size = UDim2.new(1, -12, 1, -12), position = UDim2.fromOffset(6, 6), maxSize = 26 })
+	local icon = Icon3D.new(button, "fantome", { size = UDim2.fromScale(0.62, 0.62), position = UDim2.fromScale(0.5, 0.04), anchor = Vector2.new(0.5, 0), emoji = "👻" })
+	icon.instance.ZIndex = 3
+	local label = Widgets.label(button, { text = "TIR", size = UDim2.fromScale(0.8, 0.32), position = UDim2.fromScale(0.1, 0.62), maxSize = 26 })
 	label.ZIndex = 3
 	local scale = Widgets.scale(button)
 

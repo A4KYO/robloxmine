@@ -654,5 +654,109 @@
 255
 ],
 "SmoothPlastic"
+],
+"icone_or": [
+[
+255,
+200,
+50
+],
+"SmoothPlastic"
+],
+"icone_or_sombre": [
+[
+214,
+138,
+20
+],
+"SmoothPlastic"
+],
+"icone_menthe": [
+[
+80,
+235,
+175
+],
+"SmoothPlastic"
+],
+"icone_violet": [
+[
+150,
+92,
+236
+],
+"SmoothPlastic"
+],
+"icone_violet_sombre": [
+[
+84,
+44,
+150
+],
+"SmoothPlastic"
+],
+"icone_rouge": [
+[
+240,
+60,
+92
+],
+"SmoothPlastic"
+],
+"icone_blanc": [
+[
+250,
+248,
+255
+],
+"SmoothPlastic"
+],
+"icone_acier": [
+[
+170,
+178,
+205
+],
+"SmoothPlastic"
+],
+"icone_cristal": [
+[
+120,
+225,
+255
+],
+"SmoothPlastic"
+],
+"icone_cristal_clair": [
+[
+205,
+246,
+255
+],
+"SmoothPlastic"
+],
+"icone_vert": [
+[
+74,
+200,
+90
+],
+"SmoothPlastic"
+],
+"icone_sombre": [
+[
+44,
+26,
+76
+],
+"SmoothPlastic"
+],
+"icone_sable": [
+[
+255,
+218,
+130
+],
+"SmoothPlastic"
 ]
 }
