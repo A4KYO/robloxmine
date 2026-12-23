@@ -3,7 +3,10 @@
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {
-      "$path": "src/ReplicatedStorage"
+      "$path": "src/ReplicatedStorage",
+      "GouffreModeles": {
+        "$path": "assets/Gouffre.rbxm"
+      }
     },
     "ServerScriptService": {
       "$path": "src/ServerScriptService"
