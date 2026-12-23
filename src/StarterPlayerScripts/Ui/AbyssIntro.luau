@@ -2,6 +2,7 @@
 -- Entrée du boss : court plan qui le cadre en entier, puis la caméra revient au joueur, tournée
 -- vers lui. Un clic ou un déplacement l'interrompt. Rien n'est envoyé au serveur.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -16,7 +17,7 @@ local AbyssIntro = {}
 -- Le serveur n'autorise aucune attaque pendant 2 s après l'arrivée (Floors, graceUntil) :
 -- on rend la main bien avant.
 local DURATION = 1.4
-local FILL = 0.65 -- part de la hauteur d'écran occupée par le boss
+local FILL = 0.55 -- part de la hauteur d'écran occupée par le boss
 
 local MOVES: { [Enum.KeyCode]: boolean } = {}
 for _, key in { "W", "A", "S", "D", "Z", "Q", "Up", "Down", "Left", "Right", "Space", "LeftShift" } do
@@ -80,6 +81,7 @@ function AbyssIntro.new(toggle: (on: boolean) -> ()): AbyssIntro
 
 		local elapsed = 0
 		local boss: Instance? = nil
+		local hidden: { any } = {}
 		local focus = Vector3.zero -- position lissée du boss
 		local away = Vector3.zAxis -- les joueurs arrivent toujours de ce côté
 
@@ -100,9 +102,21 @@ function AbyssIntro.new(toggle: (on: boolean) -> ()): AbyssIntro
 					end
 				end
 				camera.CameraType = kind
+				for _, item in hidden do
+					item.LocalTransparencyModifier = 0
+				end
+				table.clear(hidden)
 				toggle(false)
 			end
 			camera.CameraType = Enum.CameraType.Scriptable
+			-- Les piliers entre la caméra et le boss s'effacent le temps du plan.
+			for _, item in CollectionService:GetTagged("GouffrePilier") do
+				local gap = if item:IsA("BasePart") then item.Position - focus else nil
+				if gap and gap.Z > -4 and gap.Z < 45 and math.abs(gap.X) < 17 then
+					table.insert(hidden, item)
+					(hidden[#hidden]).LocalTransparencyModifier = 1
+				end
+			end
 			toggle(true)
 		end
 

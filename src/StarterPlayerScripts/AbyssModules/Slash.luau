@@ -6,8 +6,7 @@ local Workspace = game:GetService("Workspace")
 
 local Slash = {}
 
-local PIECES = 8 -- courbes de Bézier mises bout à bout : un arc de cercle lisse
-local FADE = 0.14
+local FADE = 0.16
 
 -- Sens de chaque coup : axe de balayage (x droite, y haut), angles de départ et d'arrivée.
 local SHAPES = {
@@ -35,47 +34,43 @@ local function arc(root: BasePart, direction: Vector3, combo: number)
 	holder.CFrame = CFrame.lookAt(root.Position, root.Position + direction)
 	holder.Parent = folder
 
+	-- Une seule courbe de Bézier par ruban : aucun joint visible. Queue fine, tête large.
 	local axis: Vector3 = shape.axis.Unit
 	local forward = Vector3.new(0, 0, -1)
 	local span = math.rad(shape.to - shape.from)
-	local points: { Attachment } = {}
-	local widths: { number } = {}
-	for index = 0, PIECES do
-		local t = index / PIECES
-		local angle = math.rad(shape.from) + span * t
-		local outward = axis * math.sin(angle) + forward * math.cos(angle)
-		local tangent = axis * math.cos(angle) - forward * math.sin(angle)
-		local point = Instance.new("Attachment")
-		-- L'axe X de l'attache donne la tangente de la courbe.
-		point.CFrame = CFrame.fromMatrix(outward * shape.radius + Vector3.new(0, 0.4, 0), tangent, outward)
-		point.Parent = holder
-		points[index + 1] = point
-		-- Pointu aux deux bouts, large vers la tête du coup.
-		widths[index + 1] = shape.width * 1.35 * math.max(0, math.sin(math.pi * t ^ 0.7))
-	end
-
-	local handle = 4 / 3 * math.tan(span / PIECES / 4) * shape.radius
-	local function alpha(t: number): number
-		return 0.6 - 0.5 * t
-	end
-	for index = 1, PIECES do
+	local function ribbon(radius: number, width: number, color: Color3, transparency: number)
+		local ends: { Attachment } = {}
+		for index, degrees in { shape.from, shape.to } do
+			local angle = math.rad(degrees)
+			local outward = axis * math.sin(angle) + forward * math.cos(angle)
+			local tangent = axis * math.cos(angle) - forward * math.sin(angle)
+			local point = Instance.new("Attachment")
+			-- L'axe X de l'attache donne la tangente de la courbe.
+			point.CFrame = CFrame.fromMatrix(outward * radius + Vector3.new(0, 0.4, 0), tangent, outward)
+			point.Parent = holder
+			ends[index] = point
+		end
 		local beam = Instance.new("Beam")
-		beam.Attachment0, beam.Attachment1 = points[index], points[index + 1]
+		beam.Attachment0, beam.Attachment1 = ends[1], ends[2]
+		local handle = 4 / 3 * math.tan(span / 4) * radius
 		beam.CurveSize0, beam.CurveSize1 = handle, handle
-		beam.Width0, beam.Width1 = widths[index], widths[index + 1]
-		beam.Color = ColorSequence.new(shape.color)
-		beam.Transparency = NumberSequence.new(alpha((index - 1) / PIECES), alpha(index / PIECES))
+		beam.Width0, beam.Width1 = 0, width
+		beam.Color = ColorSequence.new(color)
+		beam.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.6, transparency + 0.15),
+			NumberSequenceKeypoint.new(0.92, transparency),
+			NumberSequenceKeypoint.new(1, 1),
+		})
 		beam.LightEmission = 1
 		beam.LightInfluence = 0
 		beam.FaceCamera = true
-		beam.Segments = 8
+		beam.Segments = 28
 		beam.Parent = holder
-		-- La queue s'efface d'abord.
-		TweenService:Create(beam, TweenInfo.new(FADE * (0.5 + 0.5 * index / PIECES), Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-			Width0 = 0,
-			Width1 = 0,
-		}):Play()
+		TweenService:Create(beam, TweenInfo.new(FADE, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Width1 = 0 }):Play()
 	end
+	ribbon(shape.radius, shape.width * 1.6, shape.color, 0.25)
+	ribbon(shape.radius + shape.width * 0.45, shape.width * 0.35, Color3.new(1, 1, 1), 0)
 	task.delay(FADE, holder.Destroy, holder)
 end
 

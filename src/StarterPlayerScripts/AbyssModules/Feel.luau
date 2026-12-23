@@ -107,6 +107,11 @@ local function show()
 	end
 end
 
+-- Les cartes prennent la place du combo.
+function Feel.endCombo()
+	quiet()
+end
+
 function Feel.swung()
 	lastSwing = os.clock()
 	Feel.play("swing")

@@ -150,7 +150,7 @@ local function spinPortal()
 		local reach = item:GetAttribute("Portee") :: number
 		local angle = (item:GetAttribute("Angle") :: number) + now * (item:GetAttribute("Vitesse") :: number)
 		local x, y = math.cos(angle) * 6 * reach, math.sin(angle) * 7 * reach
-		local tilt = math.atan2(math.cos(angle) * 7, -math.sin(angle) * 6)
+		local tilt = math.atan2(0.115 * 7 * math.sin(angle) + 0.55 * reach * 7 * math.cos(angle), 0.115 * 6 * math.cos(angle) - 0.55 * reach * 6 * math.sin(angle)) -- tangente de la spirale (Portal)
 		table.insert(swirlParts, item)
 		table.insert(swirlFrames, CFrame.new(centre + Vector3.new(x, y, item:GetAttribute("Avance") :: number)) * CFrame.Angles(0, 0, tilt))
 	end

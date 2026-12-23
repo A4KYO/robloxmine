@@ -3,6 +3,7 @@
 -- Les maillages ne remplacent que l'apparence : les collisions restent celles des pièces simples.
 -- Le nombre d'appels à `random` ne dépend pas des maillages présents.
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Abyss = require(ReplicatedStorage.Config.Abyss)
@@ -98,10 +99,16 @@ function Arena.build(parent: Instance, name: string, center: Vector3, biomeIndex
 		local width = random:NextNumber(5, 7)
 		local top = CFrame.new(position + Vector3.new(0, HEIGHT / 2, 0))
 		local pillar = Build.cylinder(model, top, HEIGHT, width, biome.rock, Enum.Material.Rock)
-		if Props.place(model, "grotte_pilier", CFrame.new(position), biome, width / 6) then
+		CollectionService:AddTag(pillar, "GouffrePilier")
+		local panel = Props.place(model, "grotte_pilier", CFrame.new(position), biome, width / 6)
+		if panel then
 			pillar.Transparency = 1
+			for _, part in panel do
+				CollectionService:AddTag(part, "GouffrePilier")
+			end
 			-- Âme cachée dans le maillage : la caméra ne passe pas à travers.
-			Build.cylinder(model, top, HEIGHT, width * 0.5, biome.rock, Enum.Material.Rock)
+			local core = Build.cylinder(model, top, HEIGHT, width * 0.5, biome.rock, Enum.Material.Rock)
+			CollectionService:AddTag(core, "GouffrePilier")
 		end
 		table.insert(pillars, { x = position.X, z = position.Z, r = width / 2 })
 	end

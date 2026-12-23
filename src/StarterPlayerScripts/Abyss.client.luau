@@ -24,6 +24,7 @@ local Toasts = require(Ui.Toasts)
 local modules = script.Parent:WaitForChild("AbyssModules")
 local Ambiance = require(modules.Ambiance)
 local Attack = require(modules.Attack)
+local CaveCamera = require(modules.CaveCamera)
 local Dash = require(modules.Dash)
 local Feel = require(modules.Feel)
 local Fx = require(modules.Fx)
@@ -87,6 +88,7 @@ local function receive(newState: Types.AbyssState?)
 		Feel.reset()
 		Attack.reset()
 		Ambiance.restore()
+		CaveCamera.leave()
 		if previous then
 			ChatWindow.setEnabled(true)
 		end
@@ -104,6 +106,10 @@ local function receive(newState: Types.AbyssState?)
 			Fx.clear()
 		end
 		Ambiance.apply(newState.biome)
+		CaveCamera.enter(newState.center, newState.room == "boss")
+		if newState.phase ~= "play" then
+			Feel.endCombo()
+		end
 		hud.update(newState)
 	end
 	local keep = if table.find(ownedRelics, "corde") then 0.5 else Abyss.KeepOnDeath

@@ -87,8 +87,8 @@ local function torch(model: Model, position: Vector3, inward: Vector3)
 	light.Color = FLAME
 	light.Face = Enum.NormalId.Front
 	light.Angle = 150
-	light.Range = 16
-	light.Brightness = 1.6
+	light.Range = 20
+	light.Brightness = 3
 	light.Shadows = false
 	light.Parent = flame
 	CollectionService:AddTag(light, "Torche")

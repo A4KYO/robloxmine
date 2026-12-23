@@ -40,8 +40,8 @@ local function vortex(parent: Instance, color: Color3)
 			local reach = 0.12 + i * 0.115
 			local angle = arm * 2 * math.pi / 3 + i * 0.55
 			local x, y = math.cos(angle) * 6 * reach, math.sin(angle) * 7 * reach
-			local tilt = math.atan2(math.cos(angle) * 7, -math.sin(angle) * 6)
-			local size = Vector3.new(0.9 + reach * 2.6, 0.25 + reach * 0.45, 0.1)
+			local tilt = math.atan2(0.115 * 7 * math.sin(angle) + 0.55 * reach * 7 * math.cos(angle), 0.115 * 6 * math.cos(angle) - 0.55 * reach * 6 * math.sin(angle))
+			local size = Vector3.new(1.2 + reach * 3.4, 0.25 + reach * 0.45, 0.1)
 			-- Devant le disque, des deux côtés.
 			for _, ahead in { 0.3, -0.3 } do
 				local frame = CFrame.new(centre + Vector3.new(x, y, ahead)) * CFrame.Angles(0, 0, tilt)
@@ -104,6 +104,9 @@ function Portal.build(parent: Instance)
 	Build.ghost(post)
 	local label = Build.sign(parent, POSITION + Vector3.new(11.5, 4.2, 4), 9, 2.6, "LE GOUFFRE\nMarche sur le disque violet")
 	local board = label.Parent
+	local margin = Instance.new("UIPadding")
+	margin.PaddingTop, margin.PaddingBottom = UDim.new(0.08, 0), UDim.new(0.14, 0)
+	margin.Parent = label
 	if board and board:IsA("BillboardGui") then
 		board.MaxDistance = 90
 	end
