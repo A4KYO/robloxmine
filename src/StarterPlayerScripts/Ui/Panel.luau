@@ -6,6 +6,7 @@ local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local Screen = require(script.Parent.Screen)
 local Theme = require(script.Parent.Theme)
 local Widgets = require(script.Parent.Widgets)
 
@@ -47,6 +48,7 @@ function Panel.new(root: Frame, title: string, bodyHeight: number): Panel
 	veil.Selectable = false
 	veil.Visible = false
 	veil.Parent = root
+	Screen.backdrop(veil)
 
 	local window = Widgets.frame(veil, UDim2.new(1, -16, 1, -8), UDim2.fromScale(0.5, 0.5), Theme.wood)
 	window.AnchorPoint = Vector2.new(0.5, 0.5)

@@ -36,7 +36,7 @@ local function floor(model: Model, center: Vector3, biome: Abyss.Biome)
 	inlay(model, center, Vector3.zero, 5, 0.066, biome.floor, Enum.Material.Slate)
 end
 
-local function emitter(part: BasePart, texture: string, color: Color3, rate: number, life: number, size: number, transparency: number, speed: number)
+local function emitter(part: BasePart, texture: string, color: Color3, rate: number, life: number, size: number, transparency: number, speed: number): ParticleEmitter
 	local particles = Instance.new("ParticleEmitter")
 	particles.Texture = `rbxasset://textures/particles/{texture}.dds`
 	particles.Color = ColorSequence.new(color)
@@ -52,6 +52,7 @@ local function emitter(part: BasePart, texture: string, color: Color3, rate: num
 	})
 	particles.RotSpeed = NumberRange.new(-20, 20)
 	particles.Parent = part
+	return particles
 end
 
 local function hidden(model: Model, cf: CFrame, size: Vector3): BasePart
@@ -61,20 +62,34 @@ local function hidden(model: Model, cf: CFrame, size: Vector3): BasePart
 	return part
 end
 
--- Torche sur pied ; la flamme en particules et la lumière vacillante sont au sommet.
+-- Torche sur pied. La lumière est un projecteur tourné vers la paroi : elle n'éclaire pas l'arène.
 local function torch(model: Model, position: Vector3, inward: Vector3)
 	local top = 7
 	if not Props.place(model, "grotte_torche", CFrame.lookAt(position, position + inward)) then
 		top = 5
 		local stick = Build.part(model, CFrame.new(position + Vector3.new(0, 2.4, 0)), Vector3.new(0.6, 4.8, 0.6), Color3.fromRGB(100, 65, 40), Enum.Material.Wood)
 		Build.ghost(stick)
+		-- Noyau incandescent (les maillages ont déjà le leur).
+		local core = Build.part(model, CFrame.new(position + Vector3.new(0, top + 0.4, 0)), Vector3.new(0.9, 1.4, 0.9), Color3.fromRGB(255, 130, 25), Enum.Material.Neon)
+		core.CastShadow = false
+		Build.ghost(core)
+		local round = Instance.new("SpecialMesh")
+		round.MeshType = Enum.MeshType.Sphere
+		round.Parent = core
 	end
-	local flame = hidden(model, CFrame.new(position + Vector3.new(0, top, 0)), Vector3.new(0.6, 0.4, 0.6))
-	emitter(flame, "fire_main", FLAME, 14, 0.6, 1.5, 0.1, 3)
-	local light = Instance.new("PointLight")
+	local at = position + Vector3.new(0, top, 0)
+	local flame = hidden(model, CFrame.lookAt(at, at - inward), Vector3.new(0.8, 0.4, 0.8))
+	local fire = emitter(flame, "fire_main", FLAME, 22, 0.7, 2.4, 0, 3)
+	fire.LightEmission = 0.5
+	fire.EmissionDirection = Enum.NormalId.Top
+	fire.Size = NumberSequence.new(2.4, 0.5)
+	local light = Instance.new("SpotLight")
 	light.Color = FLAME
-	light.Range = 26
-	light.Brightness = 1.1
+	light.Face = Enum.NormalId.Front
+	light.Angle = 150
+	light.Range = 16
+	light.Brightness = 1.6
+	light.Shadows = false
 	light.Parent = flame
 	CollectionService:AddTag(light, "Torche")
 end

@@ -16,11 +16,12 @@ local SEGMENTS = 18
 
 local Arena = {}
 
-local function light(part: BasePart, color: Color3, range: number)
+local function light(part: BasePart, color: Color3, range: number, brightness: number)
 	local point = Instance.new("PointLight")
 	point.Color = color
 	point.Range = range
-	point.Brightness = 1.6
+	point.Brightness = brightness
+	point.Shadows = false
 	point.Parent = part
 end
 
@@ -39,6 +40,8 @@ local function walls(model: Model, center: Vector3, biome: Abyss.Biome, random: 
 		if panel then
 			wall.Transparency = 1
 			-- Derrière le mur : ne change pas les déplacements, mais la caméra peut l'effacer.
+			-- Les maillages de paroi doivent être importés avec CollisionFidelity = Box
+			-- (non modifiable par un script du jeu).
 			for _, part in panel do
 				part.CanCollide = true
 				part.CanQuery = true
@@ -49,6 +52,7 @@ local function walls(model: Model, center: Vector3, biome: Abyss.Biome, random: 
 		local at = center + out * (radius + 0.5) + Vector3.new(0, size * 0.2, 0)
 		local turn = CFrame.Angles(random:NextNumber(0, 6), random:NextNumber(0, 6), 0)
 		local rock = Build.part(model, CFrame.new(at) * turn, Vector3.one * size * 0.7, biome.rock, Enum.Material.Slate)
+		rock.CastShadow = false
 		local base = center + out * (radius - 0.5)
 		if i % 3 == 0 and Props.place(model, "grotte_rochers", CFrame.lookAt(base, center), biome) then
 			rock.Transparency = 1
@@ -64,9 +68,10 @@ local function crystal(model: Model, position: Vector3, center: Vector3, biome: 
 		local cf = CFrame.new(position + Vector3.new(i * 1.2 - 1.8, height / 2 - 0.3, 0)) * tilt
 		local shard = Build.part(model, cf, Vector3.new(1.3, height, 1.3), biome.glow, Enum.Material.Neon)
 		Build.ghost(shard)
+		shard.CastShadow = false
 		shard.Transparency = if meshes then 1 else 0
 		if withLight and i == 1 then
-			light(shard, biome.glow, 40)
+			light(shard, biome.glow, 18, 0.45)
 		end
 	end
 end
@@ -108,7 +113,8 @@ function Arena.build(parent: Instance, name: string, center: Vector3, biomeIndex
 	end
 	local lamp = Build.ball(model, CFrame.new(center + Vector3.new(0, HEIGHT - 3, 0)), 4, biome.glow, Enum.Material.Neon)
 	Build.ghost(lamp)
-	light(lamp, Color3.new(1, 1, 1), 60)
+	lamp.CastShadow = false
+	light(lamp, Color3.new(1, 1, 1), 48, 0.4) -- voir le budget de lumière dans Ambiance
 	Scenery.build(model, center, biome, HEIGHT)
 
 	model.Parent = parent

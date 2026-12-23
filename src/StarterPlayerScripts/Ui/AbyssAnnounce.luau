@@ -65,6 +65,13 @@ function AbyssAnnounce.new(root: Frame): AbyssAnnounce
 			subtitle.Text = if boss then `BOSS · Étage {floor} : {goal}` else `{name} : {goal}`
 			banner.BackgroundColor3 = if boss then Theme.red else Theme.panel
 			stroke.Color = Theme.gold
+			-- Le boss occupe le centre : son nom s'affiche en bas.
+			banner.Position = UDim2.fromScale(0.5, if boss then 0.79 else 0.38)
+			banner.Size = UDim2.fromOffset(360, if boss then 60 else 82)
+			title.Size = UDim2.new(1, -12, 0, if boss then 34 else 44)
+			title.Position = UDim2.fromOffset(6, if boss then 2 else 4)
+			subtitle.Size = UDim2.new(1, -12, 0, if boss then 20 else 26)
+			subtitle.Position = UDim2.fromOffset(6, if boss then 37 else 50)
 			banner.Visible = true
 			if boss then
 				cinema.boss()

@@ -223,22 +223,48 @@ local function think(run: Core.Run, monster: Core.Monster, targets: { Vector3 },
 	end
 end
 
-local function separate(run: Core.Run)
+local SPACING = 0.55 -- distance voulue : cette part de la somme des tailles
+local PUSH_SPEED = 9 -- studs par seconde au plus : les corps s'écartent sans sauter
+
+-- Écarte les corps qui se chevauchent. Ordre fixe (numéro du monstre), donc résultat reproductible.
+-- Un monstre qui prépare un coup ne bouge pas : son cercle reste centré sur lui.
+local function separate(run: Core.Run, dt: number)
 	local list: { Core.Monster } = {}
+	local order: { [Core.Monster]: number } = {}
 	for _, monster in run.monsters do
 		table.insert(list, monster)
+		order[monster] = tonumber(string.sub(monster.id, 2)) or 0
 	end
+	table.sort(list, function(a, b)
+		return order[a] < order[b]
+	end)
+	local shift = table.create(#list, Vector3.zero)
 	for i = 1, #list do
 		for j = i + 1, #list do
 			local a, b = list[i], list[j]
-			local offset = Vector3.new(b.pos.X - a.pos.X, 0, b.pos.Z - a.pos.Z)
-			local minimum = (Monsters.size(a.kind) + Monsters.size(b.kind)) * 0.4
-			local distance = offset.Magnitude
-			if distance < minimum then
-				local push = (if distance > 0.01 then offset.Unit else Vector3.xAxis) * (minimum - distance) / 2
-				a.pos -= push
-				b.pos += push
+			local sizeA, sizeB = Monsters.size(a.kind), Monsters.size(b.kind)
+			local dx, dz = b.pos.X - a.pos.X, b.pos.Z - a.pos.Z
+			local distance = math.sqrt(dx * dx + dz * dz)
+			local overlap = (sizeA + sizeB) * SPACING - distance
+			if overlap <= 0 then
+				continue
 			end
+			-- Le plus gros bouge le moins.
+			local moveA = if a.state == "windup" then 0 else sizeB
+			local moveB = if b.state == "windup" then 0 else sizeA
+			if moveA + moveB == 0 then
+				continue
+			end
+			local away = if distance > 0.01 then Vector3.new(dx / distance, 0, dz / distance) else Vector3.new(math.cos(i + j), 0, math.sin(i + j))
+			shift[i] -= away * (overlap * moveA / (moveA + moveB))
+			shift[j] += away * (overlap * moveB / (moveA + moveB))
+		end
+	end
+	local limit = PUSH_SPEED * dt
+	for i, monster in list do
+		local length = shift[i].Magnitude
+		if length > 0 then
+			monster.pos += shift[i] * (math.min(length, limit) / length)
 		end
 	end
 end
@@ -253,7 +279,7 @@ function Monsters.step(run: Core.Run, targets: { Vector3 }, dt: number, now: num
 		monster.pos += monster.push * dt
 		monster.push *= 0.65
 	end
-	separate(run)
+	separate(run, dt)
 	for _, monster in run.monsters do
 		confine(run, monster, monster.pos, 0)
 		publish(monster)

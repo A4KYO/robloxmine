@@ -84,7 +84,8 @@ function Danger.add(folder: Instance, pos: Vector3, radius: number, start: numbe
 			trail(made, color or MAGIC)
 			local lamp = Instance.new("PointLight")
 			lamp.Color = color or MAGIC
-			lamp.Range = 12
+			lamp.Range = 10
+			lamp.Brightness = 0.5
 			lamp.Parent = made
 			light = lamp
 		end

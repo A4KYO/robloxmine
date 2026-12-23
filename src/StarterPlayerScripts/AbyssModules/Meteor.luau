@@ -25,8 +25,8 @@ function Meteor.fall(pos: Vector3, lands: number)
 	ball.CFrame = CFrame.new(pos + Vector3.new(70, 160, 40))
 	local light = Instance.new("PointLight")
 	light.Color = ORANGE
-	light.Range = 40
-	light.Brightness = 2
+	light.Range = 24
+	light.Brightness = 0.8
 	light.Parent = ball
 	local top, bottom = Instance.new("Attachment"), Instance.new("Attachment")
 	top.Position, bottom.Position = Vector3.new(-4, 0, 0), Vector3.new(4, 0, 0)

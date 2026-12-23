@@ -29,6 +29,7 @@ local SHORT: { [string]: string } = {
 export type AbyssHud = {
 	update: (state: Types.AbyssState) -> (),
 	step: (health: number, maxHealth: number, boss: number?, bossName: string) -> (),
+	cinematic: (on: boolean) -> (),
 }
 
 local function panel(parent: Instance, size: UDim2, position: UDim2, stroke: Color3): Frame
@@ -97,8 +98,17 @@ function AbyssHud.new(root: Frame): AbyssHud
 	local levels: { [string]: number } = {}
 	local bossShown = false
 	local filling = 0
+	local hidden = false
 
 	return {
+		-- Seule la vie reste pendant le plan sur le boss.
+		cinematic = function(on: boolean)
+			hidden = on
+			pot.Visible, top.Visible, chips.Visible = not on, not on, not on
+			if on then
+				bossFrame.Visible = false
+			end
+		end,
 		update = function(state: Types.AbyssState)
 			current = state
 			if state.pot > lastPot then
@@ -164,7 +174,7 @@ function AbyssHud.new(root: Frame): AbyssHud
 			end
 			lastHealth = health
 
-			local visible = boss ~= nil and state.phase == "play"
+			local visible = not hidden and boss ~= nil and state.phase == "play"
 			bossFrame.Visible = visible
 			if not visible then
 				bossShown = false

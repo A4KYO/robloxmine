@@ -31,4 +31,33 @@ function Screen.new(playerGui: Instance, name: string, displayOrder: number): Fr
 	return root
 end
 
+-- Le fond sombre d'un voile couvre tout l'écran, barre du haut et encoche comprises ; le voile
+-- reste à sa place et continue d'absorber les clics.
+function Screen.backdrop(veil: GuiObject)
+	local owner = veil:FindFirstAncestorOfClass("ScreenGui") :: ScreenGui
+	local gui = Instance.new("ScreenGui")
+	gui.Name = owner.Name .. "Fond"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.ScreenInsets = Enum.ScreenInsets.None
+	gui.DisplayOrder = owner.DisplayOrder - 1
+
+	local shade = Instance.new("Frame")
+	shade.Size = UDim2.fromScale(1, 1)
+	shade.BorderSizePixel = 0
+	shade.BackgroundColor3 = veil.BackgroundColor3
+	shade.BackgroundTransparency = veil.BackgroundTransparency
+	shade:SetAttribute("Traversant", true)
+	shade.Parent = gui
+	veil.BackgroundTransparency = 1
+
+	local function sync()
+		gui.Enabled = veil.Visible and owner.Enabled
+	end
+	veil:GetPropertyChangedSignal("Visible"):Connect(sync)
+	owner:GetPropertyChangedSignal("Enabled"):Connect(sync)
+	sync()
+	gui.Parent = owner.Parent
+end
+
 return Screen

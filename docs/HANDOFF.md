@@ -210,3 +210,24 @@ Nouvelle boucle centrale, décrite dans `docs/GOUFFRE.md`.
 - Import dans Studio et création de `assets/Gouffre.rbxm` (MeshPart nommés comme dans le FBX) ; couleur et matière s'appliquent d'après le manifeste.
 - Barre de vie placée à `size * 1.3` : elle tombera dans le chapeau du mage (haut 7,1 contre 5,9) et la tête de la chauve-souris (5,4 contre 3,9).
 - Gabarits plus larges que `size` : golem 11 studs, roi 21 studs (20 de haut). Le relief des parois sort jusqu'à 5,4 studs côté -Z (cristaux).
+
+## tech-developer — 2026-12-22 · correctifs après la partie dans Studio (lumière, portail, torches, butin, boss)
+**Exposition (pièce blanche au centre).** L'atténuation des `PointLight` n'est pas documentée : je la suppose au plus linéaire.
+Ambiante ≤ 0,50 + lampe du plafond 0,4 × (1 − 23/48) = 0,21 (avant : 1,6, portée 60, soit environ 0,96) + lampe du joueur 0,15 × (1 − 8,5/20) = 0,09 → 0,80 ; × 2^−0,2 = 0,70 ; contraste 0,05 → **0,71**.
+`Brightness`, `EnvironmentDiffuseScale` et `EnvironmentSpecularScale` à 0 dans le Gouffre (restaurés à la sortie). Cristaux 40 → 18 studs (0,45). Torches : `SpotLight` 16 studs tourné vers la paroi. Ni torches ni cristaux n'atteignent le centre.
+Le bloom (Intensity 0.4, Threshold 1.6) et la `ColorCorrection` de `World.luau` sont mis de côté par `Ambiance` pendant l'expédition : rien ne se cumule. Selon la doc, `Threshold` 1 ne fait briller que le blanc pur. `LightingStyle`/`Technology` ne sont pas réglés par le code.
+**Non traité :** la lumière du jour de la mine (`World.luau` : `Brightness` 2.4, ambiantes 120-150, échelles d'environnement à 1) peut encore brûler le blanc près du portail. Seules les lueurs du portail sont réduites.
+**Autres :** tourbillon = disque 12 × 14 et lames en spirale (tag `PortailLame`, animées par `Ambiance`) ; arche de repli haute de 14 ; pancarte basse à droite (vue 90 studs) ; torches avec noyau Neon et feu plus gros ; pièces de 0,9 stud avec éclat tournant ; golem et roi translucides (`LocalTransparencyModifier` 0,6) entre la caméra et le joueur ; séparation des monstres à 0,55 × somme des tailles, 9 studs/s au plus, ordre par numéro, monstre en préparation immobile.
+**Avant de créer `assets/Gouffre.rbxm` :** mettre `CollisionFidelity = Box` sur les MeshPart `grotte_paroi_*` (un script du jeu ne peut pas le changer).
+**Vérifié :** types et build sans erreur, 22 tests et poses, simulation serveur graines 1 à 4 (0 erreur, sans maillages), essai jetable de la séparation (14 blobs superposés : écart 4,4, pas ≤ 0,9 par 0,1 s, même résultat quel que soit l'ordre d'insertion).
+**À voir dans Studio :** exposition (centre, parois, cristaux, portail), tourbillon et lueur `portail_arche__lueur` du maillage devant lui, position de la pancarte, torches, pièces, transparence du boss, aucun essai à l'exécution du code client modifié.
+
+## ui-ux-designer — 2026-12-22 · retours de la partie v6 dans Studio
+**Fait**
+- Bras : `PlayerPoses` écrit `joint.Transform` dans PreSimulation (BindToSimulation si `UseFixedSimulation`), composé avec l'Animator, repère converti par l'orientation de C0 / Attachment0. C0 et attaches ne bougent plus. Une AnimationConstraint non cinématique passe en `IsKinematic` le temps de la pose (cause probable des 37° au lieu de 172°, non confirmée).
+- Messages du Gouffre : petite colonne à gauche sous les améliorations ; aide de départ 1,8 s après l'annonce ; cartes resserrées (marges de 130 px). La météorite garde le message en haut.
+- Boss : nouveau `Ui/AbyssIntro` (plan de 1,4 s, encarts masqués, clic ou déplacement pour passer, rien si animations réduites). Serveur : aucune attaque avant 2 s (`graceUntil`), mais le boss avance pendant ce temps. Son nom s'affiche en bas.
+- Voiles : `Screen.backdrop` couvre tout l'écran (Gouffre et fenêtres de la mine). Arc : 8 Beam courbes affinés. Cartes : partent vers le haut en 0,18 s.
+**Portail :** son panneau est un BillboardGui du monde, toujours dessous les boutons d'écran. Côté interface on ne peut que masquer ou réduire les boutons du haut près du portail ; baisser le panneau (`Abyss/Portal.luau`, hauteur 17) est plus simple.
+**Vérifié hors Studio :** `check-repo.sh ui`, `tests/run.py`, `tests/ui/test.luau`, `lune run tests/lune/player_poses.luau` (172° sur R15 Motor6D, AnimationConstraint et R6), essai client sous Lune (services simulés, deux passes dont animations réduites, 0 erreur).
+**À voir dans Studio :** bras levés (sinon : limites des `BallSocketConstraint` de l'épaule), marche pendant le coup, cadrage et piliers devant le boss, caméra rendue, arc, messages et voiles à 797 x 468 et sur téléphone.

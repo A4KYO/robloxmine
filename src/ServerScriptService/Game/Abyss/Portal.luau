@@ -1,6 +1,7 @@
 --!strict
 -- Portail du Gouffre dans la mine : décor, détection et compte à rebours.
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Abyss = require(ReplicatedStorage.Config.Abyss)
@@ -21,59 +22,75 @@ Portal.Beside = CFrame.lookAt(POSITION + Vector3.new(0, 4, 10), POSITION + Vecto
 local disc: BasePart? = nil
 local deadline = 0
 
--- Les particules et leur rotation s'animent chez chaque client, sans trafic.
-local function swirl(part: BasePart, texture: string, color: Color3, rate: number, life: number, size: { number }, spin: number)
-	local particles = Instance.new("ParticleEmitter")
-	particles.Texture = `rbxasset://textures/particles/{texture}.dds`
-	particles.Color = ColorSequence.new(color)
-	particles.Rate = rate
-	particles.Lifetime = NumberRange.new(life)
-	particles.Speed = NumberRange.new(0)
-	particles.LockedToPart = true
-	particles.LightEmission = 0.8
-	particles.Rotation = NumberRange.new(0, 360)
-	particles.RotSpeed = NumberRange.new(spin)
-	particles.Size = NumberSequence.new(size[1], size[2])
-	particles.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.35, 0.2),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	particles.Parent = part
-end
+local ARM_COLORS = { Color3.fromRGB(175, 60, 255), Color3.fromRGB(120, 40, 235), Color3.fromRGB(220, 70, 230) }
 
+-- Disque de 12 x 14 et trois bras en spirale. Les lames tournent chez le client (Ambiance).
 local function vortex(parent: Instance, color: Color3)
-	local heart = Build.part(parent, CFrame.new(POSITION + Vector3.new(0, 6.5, 0)), Vector3.new(1, 1, 0.4), color)
+	local centre = POSITION + Vector3.new(0, 7, 0)
+	local heart = Build.part(parent, CFrame.new(centre), Vector3.new(12, 14, 0.2), Color3.fromRGB(70, 15, 140), Enum.Material.Neon)
 	heart.Name = "Tourbillon"
-	heart.Transparency = 1
+	heart.Transparency = 0.25
+	heart.CastShadow = false
 	Build.ghost(heart)
-	swirl(heart, "explosion01_implosion_main", color, 2.5, 1.6, { 11, 2 }, 140)
-	swirl(heart, "explosion01_shockwave_main", Color3.fromRGB(120, 170, 255), 1.5, 2, { 10, 4 }, -90)
-	swirl(heart, "sparkles_main", Color3.fromRGB(235, 200, 255), 4, 1.4, { 8, 1 }, 220)
+	local round = Instance.new("SpecialMesh")
+	round.MeshType = Enum.MeshType.Sphere
+	round.Parent = heart
+	for arm = 1, 3 do
+		for i = 1, 7 do
+			local reach = 0.12 + i * 0.115
+			local angle = arm * 2 * math.pi / 3 + i * 0.55
+			local x, y = math.cos(angle) * 6 * reach, math.sin(angle) * 7 * reach
+			local tilt = math.atan2(math.cos(angle) * 7, -math.sin(angle) * 6)
+			local size = Vector3.new(0.9 + reach * 2.6, 0.25 + reach * 0.45, 0.1)
+			-- Devant le disque, des deux côtés.
+			for _, ahead in { 0.3, -0.3 } do
+				local frame = CFrame.new(centre + Vector3.new(x, y, ahead)) * CFrame.Angles(0, 0, tilt)
+				local blade = Build.part(parent, frame, size, ARM_COLORS[arm], Enum.Material.Neon)
+				blade.Transparency = 0.3
+				blade.CastShadow = false
+				Build.ghost(blade)
+				blade:SetAttribute("Centre", centre)
+				blade:SetAttribute("Portee", reach)
+				blade:SetAttribute("Angle", angle)
+				blade:SetAttribute("Vitesse", 0.9)
+				blade:SetAttribute("Avance", ahead)
+				CollectionService:AddTag(blade, "PortailLame")
+			end
+		end
+	end
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	sparks.Color = ColorSequence.new(color)
+	sparks.Rate = 4
+	sparks.Lifetime = NumberRange.new(1, 1.6)
+	sparks.Speed = NumberRange.new(0.5, 1.5)
+	sparks.SpreadAngle = Vector2.new(180, 180)
+	sparks.LightEmission = 0.2
+	sparks.Size = NumberSequence.new(0.6, 0)
+	sparks.Parent = heart
 	local light = Instance.new("PointLight")
 	light.Color = color
-	light.Range = 22
-	light.Brightness = 2
+	light.Range = 14
+	light.Brightness = 0.6
+	light.Shadows = false
 	light.Parent = heart
 end
 
 function Portal.build(parent: Instance)
-	local violet = Color3.fromRGB(170, 70, 255)
+	local violet = Color3.fromRGB(150, 50, 245)
 	local rock = Color3.fromRGB(60, 45, 90)
 	local pad = Build.cylinder(parent, CFrame.new(POSITION + Vector3.new(0, 0.3, 0)), 0.4, RADIUS * 2, violet, Enum.Material.Neon)
 	pad.Name = "Portail"
+	pad.Transparency = 0.35
+	pad.CastShadow = false
 	Build.ghost(pad)
 	pad:SetAttribute("Countdown", 0)
 	pad:SetAttribute("Waiting", 0)
-	local light = Instance.new("PointLight")
-	light.Color = violet
-	light.Range = 18
-	light.Parent = pad
 	local frame: { BasePart } = {}
 	for _, x in { -7, 7 } do
-		table.insert(frame, Build.part(parent, CFrame.new(POSITION + Vector3.new(x, 6, 0)), Vector3.new(2, 12, 2), rock, Enum.Material.Rock))
+		table.insert(frame, Build.part(parent, CFrame.new(POSITION + Vector3.new(x, 7, 0)), Vector3.new(2, 14, 2), rock, Enum.Material.Rock))
 	end
-	table.insert(frame, Build.part(parent, CFrame.new(POSITION + Vector3.new(0, 12.5, 0)), Vector3.new(16.5, 1.8, 2.4), rock, Enum.Material.Rock))
+	table.insert(frame, Build.part(parent, CFrame.new(POSITION + Vector3.new(0, 14.9, 0)), Vector3.new(16.5, 1.8, 2.4), rock, Enum.Material.Rock))
 	-- Façade de l'arche tournée vers la mine (+Z).
 	local look: Abyss.Biome = { name = "Portail", rock = rock, floor = rock, glow = violet }
 	if Props.place(parent, "portail_arche", CFrame.new(POSITION) * CFrame.Angles(0, math.pi, 0), look) then
@@ -82,7 +99,14 @@ function Portal.build(parent: Instance)
 		end
 	end
 	vortex(parent, violet)
-	Build.sign(parent, POSITION + Vector3.new(0, 17, 0), 14, 3.5, "LE GOUFFRE\nMarche sur le disque violet")
+	-- Pancarte basse sur le côté : plus haut, elle passe sous les boutons de l'écran.
+	local post = Build.part(parent, CFrame.new(POSITION + Vector3.new(11.5, 1.6, 4)), Vector3.new(0.5, 3.2, 0.5), Color3.fromRGB(100, 65, 40), Enum.Material.Wood)
+	Build.ghost(post)
+	local label = Build.sign(parent, POSITION + Vector3.new(11.5, 4.2, 4), 9, 2.6, "LE GOUFFRE\nMarche sur le disque violet")
+	local board = label.Parent
+	if board and board:IsA("BillboardGui") then
+		board.MaxDistance = 90
+	end
 	disc = pad
 end
 

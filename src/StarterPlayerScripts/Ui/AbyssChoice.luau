@@ -12,6 +12,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local AbyssCards = require(script.Parent.AbyssCards)
 local Format = require(script.Parent.Format)
 local Motion = require(script.Parent.Motion)
+local Screen = require(script.Parent.Screen)
 local Theme = require(script.Parent.Theme)
 local Widgets = require(script.Parent.Widgets)
 
@@ -48,11 +49,13 @@ function AbyssChoice.new(root: Frame, send: (choice: string, index: number?) -> 
 	veil.Selectable = false
 	veil.Visible = false
 	veil.Parent = root
+	Screen.backdrop(veil)
 
-	local box = Widgets.frame(veil, UDim2.new(1, -16, 0, 236), UDim2.fromScale(0.5, 0.5))
+	local box = Widgets.frame(veil, UDim2.new(1, -260, 0, 236), UDim2.fromScale(0.5, 0.5)) -- marges pour les messages
 	box.AnchorPoint = Vector2.new(0.5, 0.5)
 	box.SelectionGroup = true
 	local limit = Instance.new("UISizeConstraint")
+	limit.MinSize = Vector2.new(360, 236)
 	limit.MaxSize = Vector2.new(540, 236)
 	limit.Parent = box
 

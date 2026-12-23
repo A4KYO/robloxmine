@@ -17,9 +17,16 @@ local STYLES: { [string]: { color: Color3, prefix: string } } = {
 
 export type Toasts = { show: (kind: string, text: string) -> () }
 
-function Toasts.new(root: Frame, y: number?): Toasts
-	local list = Widgets.frame(root, UDim2.fromOffset(248, 170), UDim2.new(0.5, 0, 0, y or 70))
-	list.AnchorPoint = Vector2.new(0.5, 0)
+-- `side` : au Gouffre, petite colonne sous les améliorations, à côté des cartes et des annonces.
+function Toasts.new(root: Frame, side: boolean?, y: number?): Toasts
+	local list = Widgets.frame(
+		root,
+		UDim2.fromOffset(if side then 120 else 248, 170),
+		if side then UDim2.fromOffset(4, 178) else UDim2.new(0.5, 0, 0, y or 70)
+	)
+	list.AnchorPoint = Vector2.new(if side then 0 else 0.5, 0)
+	local duration = if side then 5 else DURATION
+	local most = if side then 2 else MAX_VISIBLE
 	local layout = Instance.new("UIListLayout")
 	layout.Padding = UDim.new(0, 4)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
@@ -50,8 +57,8 @@ function Toasts.new(root: Frame, y: number?): Toasts
 			order += 1
 			local label = Widgets.label(list, {
 				text = style.prefix .. text,
-				size = UDim2.new(1, 0, 0, 44),
-				maxSize = 16,
+				size = UDim2.new(1, 0, 0, if side then 58 else 44),
+				maxSize = if side then 14 else 16,
 			})
 			label.LayoutOrder = order
 			label:SetAttribute("Traversant", true)
@@ -61,10 +68,10 @@ function Toasts.new(root: Frame, y: number?): Toasts
 			Widgets.stroke(label, Theme.stroke, 3)
 
 			table.insert(visible, label)
-			if #visible > MAX_VISIBLE then
+			if #visible > most then
 				remove(visible[1])
 			end
-			task.delay(DURATION, remove, label)
+			task.delay(duration, remove, label)
 		end,
 	}
 end

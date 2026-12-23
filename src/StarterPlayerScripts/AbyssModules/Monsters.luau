@@ -77,6 +77,7 @@ local function add(config: Instance)
 		steps = 0,
 		tint = 0,
 		fade = 0,
+		see = 0,
 		bar = bar,
 		fill = fill,
 	}
@@ -186,6 +187,35 @@ function Monsters.boss(): (number?, string)
 	return nil, ""
 end
 
+local SEE_THROUGH = 0.6
+
+-- Un grand monstre entre la caméra et le personnage ?
+local function hides(monster: Monster, eye: Vector3, focus: Vector3): boolean
+	local line = focus - eye
+	local length = line.Magnitude
+	if length < 0.1 then
+		return false
+	end
+	local centre = monster.position + Vector3.new(0, monster.size * 0.5, 0)
+	local along = (centre - eye):Dot(line) / length
+	if along <= 0 or along >= length then
+		return false
+	end
+	return (centre - (eye + line * (along / length))).Magnitude < monster.size * 0.65
+end
+
+-- LocalTransparencyModifier se cumule avec Transparency : le fondu de mort reste intact.
+local function seeThrough(monster: Monster, goal: number, dt: number)
+	if monster.see == goal then
+		return
+	end
+	local see = monster.see + (goal - monster.see) * (1 - math.exp(-10 * dt))
+	monster.see = if math.abs(goal - see) < 0.01 then goal else see
+	for _, piece in monster.rig.pieces do
+		piece.part.LocalTransparencyModifier = monster.see
+	end
+end
+
 local parts: { BasePart } = {}
 local frames: { CFrame } = {}
 
@@ -194,6 +224,9 @@ function Monsters.step(dt: number)
 	local alpha = 1 - math.exp(-14 * dt)
 	table.clear(parts)
 	table.clear(frames)
+	local camera = Workspace.CurrentCamera
+	local character = Players.LocalPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
 	for name, monster in active do
 		if number(monster.config, "Health", 1) <= 0 then
 			remove(name) -- battu : le serveur garde sa fiche un instant pour jouer la mort
@@ -228,6 +261,10 @@ function Monsters.step(dt: number)
 		input.strike = now - monster.strikeAt
 		Motion.footsteps(monster)
 		Motion.animate(monster, now, parts, frames)
+		if monster.kind == "golem" or monster.kind == "roi" then
+			local hidden = camera and root and root:IsA("BasePart") and hides(monster, camera.CFrame.Position, root.Position)
+			seeThrough(monster, if hidden then SEE_THROUGH else 0, dt)
+		end
 
 		local health = number(config, "Health", 1)
 		local maximum = math.max(1, number(config, "MaxHealth", 1))
@@ -243,6 +280,7 @@ function Monsters.step(dt: number)
 		else
 			monster.input.death = since
 			monster.input.windup = -1
+			seeThrough(monster, 0, dt)
 			Motion.animate(monster, now, parts, frames)
 		end
 	end

@@ -10,6 +10,7 @@ local Widgets = require(script.Parent.Widgets)
 local AbyssCards = {}
 
 local HEIGHT = 170
+local BURST = 0.18
 local SHINE = { Theme.stroke, Color3.fromRGB(100, 200, 255), Theme.gold } -- niveau 1, 2, 3 et plus
 
 type Card = {
@@ -106,20 +107,20 @@ function AbyssCards.new(box: Frame, y: number, choose: (index: number) -> ()): A
 		copy.ZIndex = 10
 		local name = text(copy, 50, 60, Theme.text, 24)
 		name.Text = card.name.Text
-		local goal: { [string]: any } = { BackgroundTransparency = 1 }
+		-- Vite et vers le haut : les boutons Remonter et Descendre arrivent juste en dessous.
+		local goal: { [string]: any } = { BackgroundTransparency = 1, Position = copy.Position - UDim2.fromOffset(0, HEIGHT + 40) }
 		if chosen then
-			Motion.tween(Motion.scale(copy), 0.35, { Scale = 1.35 }, Enum.EasingStyle.Back)
+			Motion.tween(Motion.scale(copy), BURST, { Scale = 0.8 })
 		else
-			goal.Position = copy.Position + UDim2.fromOffset(0, 220)
-			goal.Rotation = if index < 2 then -25 else 25
+			goal.Rotation = if index < 2 then -15 else 15
 		end
-		Motion.tween(copy, 0.4, goal, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		Motion.tween(name, 0.4, { TextTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		Motion.tween(copy, BURST, goal)
+		Motion.tween(name, BURST, { TextTransparency = 1 })
 		local outline = name:FindFirstChildOfClass("UIStroke")
 		if outline then
-			Motion.tween(outline, 0.4, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			Motion.tween(outline, BURST, { Transparency = 1 })
 		end
-		task.delay(0.4, copy.Destroy, copy)
+		task.delay(BURST, copy.Destroy, copy)
 	end
 
 	return {

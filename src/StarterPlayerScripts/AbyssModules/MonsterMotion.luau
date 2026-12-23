@@ -30,6 +30,7 @@ export type Monster = {
 	steps: number, -- pas déjà marqués au sol
 	tint: number, -- teinte appliquée (évite de réécrire les couleurs)
 	fade: number,
+	see: number, -- translucidité quand il cache le personnage (hors fondu de mort)
 	bar: BillboardGui,
 	fill: Frame,
 }

@@ -17,6 +17,7 @@ local AbyssAnnounce = require(Ui.AbyssAnnounce)
 local AbyssChoice = require(Ui.AbyssChoice)
 local AbyssEnd = require(Ui.AbyssEnd)
 local AbyssHud = require(Ui.AbyssHud)
+local AbyssIntro = require(Ui.AbyssIntro)
 local Screen = require(Ui.Screen)
 local Toasts = require(Ui.Toasts)
 
@@ -42,7 +43,10 @@ local choice = AbyssChoice.new(overlay, function(kind: string, index: number?)
 	Net.AbyssChoose:FireServer(kind, index)
 end)
 local summary = AbyssEnd.new(overlay)
-local toasts = Toasts.new(Screen.new(playerGui, "GouffreMessages", 21), 122)
+local messages = Screen.new(playerGui, "GouffreMessages", 21)
+local toasts = Toasts.new(messages, true)
+local news = Toasts.new(messages, false, 122) -- dans la mine : sous les messages du jeu
+local intro = AbyssIntro.new(hud.cinematic)
 
 local state: Types.AbyssState? = nil
 local ownedRelics: { string } = {}
@@ -77,6 +81,7 @@ local function receive(newState: Types.AbyssState?)
 	local previous = state
 	state = newState
 	if not newState then
+		intro.stop()
 		Monsters.clear()
 		Fx.clear()
 		Feel.reset()
@@ -159,9 +164,17 @@ local handlers: { [string]: (any) -> () } = {
 		summary.hide()
 		announce.floor(data.floor, data.name, data.goal, data.boss == true)
 		if data.floor == 1 then
-			toasts.show("info", attackHelp())
+			-- Après le volet d'étage et son titre.
+			task.delay(1.8, function()
+				if state and state.floor == 1 then
+					toasts.show("info", attackHelp())
+				end
+			end)
 		end
 		if data.boss then
+			if state then
+				intro.play(state.runId)
+			end
 			Feel.shake(1)
 			Feel.play("boom")
 		end
@@ -176,7 +189,7 @@ local handlers: { [string]: (any) -> () } = {
 	end,
 	Meteor = function(data)
 		if player:GetAttribute("InAbyss") ~= true then
-			toasts.show("info", "Météorite en vue ! Cassez-la tous ensemble dans la mine.")
+			news.show("info", "Météorite en vue ! Cassez-la tous ensemble dans la mine.")
 			Meteor.fall(data.pos, data.lands)
 		end
 	end,

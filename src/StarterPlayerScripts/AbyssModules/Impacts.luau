@@ -20,6 +20,8 @@ local BOLT = Color3.fromRGB(150, 230, 255)
 
 type Coin = { part: BasePart, velocity: Vector3, age: number, floor: number }
 
+local SHINE = Color3.fromRGB(255, 244, 170)
+
 local Impacts = {}
 
 local folder = Instance.new("Folder")
@@ -148,7 +150,8 @@ end
 -- Butin : les pièces jaillissent puis volent vers le joueur.
 function Impacts.coins(pos: Vector3, count: number)
 	for _ = 1, math.min(count, MAX_COINS - #coins) do
-		local part = Models.part(folder, Vector3.new(0.22, 1.1, 1.1), GOLD, "disc", Enum.Material.Neon)
+		local part = Models.part(folder, Vector3.new(0.12, 0.9, 0.9), GOLD, "disc")
+		part.Reflectance = 0.15
 		local angle = math.random() * math.pi * 2
 		local speed = 6 + math.random() * 9
 		part.CFrame = CFrame.new(pos)
@@ -197,7 +200,9 @@ function Impacts.step()
 			coin.part:Destroy()
 			table.remove(coins, index)
 		else
-			coin.part.CFrame = CFrame.new(position) * CFrame.Angles(0, coin.age * 12, 0)
+			local spin = coin.age * 12
+			coin.part.CFrame = CFrame.new(position) * CFrame.Angles(0, spin, 0.25)
+			coin.part.Color = GOLD:Lerp(SHINE, math.max(0, math.sin(spin)) ^ 6) -- éclat à chaque tour
 		end
 	end
 end
