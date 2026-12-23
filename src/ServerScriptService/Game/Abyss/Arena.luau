@@ -106,6 +106,8 @@ function Arena.build(parent: Instance, name: string, center: Vector3, biomeIndex
 		if panel then
 			pillar.Transparency = 1
 			for _, part in panel do
+				-- Interrogeable, pour que la caméra l'efface devant le joueur.
+				part.CanQuery = true
 				CollectionService:AddTag(part, "GouffrePilier")
 			end
 			-- Âme cachée dans le maillage : la caméra ne passe pas à travers.

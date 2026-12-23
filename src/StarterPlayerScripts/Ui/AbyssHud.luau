@@ -148,6 +148,10 @@ function AbyssHud.new(root: Frame): AbyssHud
 					name, objective = room.name, room.goal
 				end
 			end
+			-- Roi vaincu avant ses blobs : il reste la salle à vider.
+			if state.room == "boss" and boss == nil then
+				objective = "Bats les derniers monstres"
+			end
 			title.Text = `Étage {state.floor} · {name}`
 			local left = math.max(0, math.ceil(state.endsAt - Workspace:GetServerTimeNow()))
 			if state.phase == "choice" then
