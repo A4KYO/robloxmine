@@ -102,6 +102,20 @@ local function seeded(seed)
 	end
 end
 
+test("Aim : horloge réelle, recharge et valeurs truquées", function()
+	local Aim = load(Logic.Aim)
+	local now = 1798030000.25 -- GetServerTimeNow dépasse le milliard
+	local context = { now = now, rootPosition = Vector3.zero, lastFiredAt = now - 1, cooldown = 0.5 }
+	local origin, way = Vector3.new(0, 1.5, 0), Vector3.new(0, 0, 1)
+	assert(Aim.check(origin, way, now - 0.05, context), "un tir normal doit passer")
+	eq(Aim.check(origin, way, 0 / 0, context), nil)
+	eq(Aim.check(origin, way, math.huge, context), nil)
+	eq(Aim.check(origin, way * 3, now, context), nil)
+	eq(Aim.check(Vector3.new(500, 0, 0), way, now, context), nil)
+	context.lastFiredAt = now - 0.1
+	eq(Aim.check(origin, way, now, context), nil)
+end)
+
 test("Motion", function()
 	local leg = { from = Vector3.new(0, 0, 0), to = Vector3.new(10, 0, 0), t0 = 0, t1 = 2 }
 	near(Motion.position(leg, 1).X, 5)
@@ -123,14 +137,16 @@ test("Formules", function()
 	eq(F.upgradeCost("inconnu", 0), nil)
 	near(F.ghostRange(0, 2), 170)
 	near(F.ghostSpeed(10), 216)
-	near(F.bodyTime("souris", 1, 0), 12)
-	near(F.bodyTime("souris", 100, 0), 5)
-	near(F.bodyTime("dragon", 9, 1), 20.6)
+	near(F.bodyTime("souris", 1, 0, 0, 0), 12)
+	near(F.bodyTime("souris", 100, 0, 0, 0), 5)
+	near(F.bodyTime("ours", 1, 0, 1, 0), 8.4)
+	near(F.bodyTime("ours", 1, 0, 20, 5), 1.5)
+	near(F.bodyTime("dragon", 9, 1, 3, 9), 20.6)
 	near(F.chainMultiplier(3), 1.24)
 end)
 
 test("Gain", function()
-	local base = { value = 100, variant = "normal", chain = 1, repeated = false, albumBonus = 1, fromDragon = false }
+	local base = { value = 100, variant = "normal", chain = 1, repeated = false, albumBonus = 1, crownBonus = 1 }
 	local function with(changes)
 		local input = table.clone(base)
 		for key, value in changes do
@@ -142,7 +158,7 @@ test("Gain", function()
 	eq(with({ variant = "dore" }), 300)
 	eq(with({ chain = 2 }), 112)
 	eq(with({ repeated = true }), 35)
-	eq(with({ fromDragon = true }), 200)
+	eq(with({ crownBonus = 1.5 }), 150)
 	eq(with({ albumBonus = 1.1 }), 110)
 	eq(with({ value = 0 }), 1, "minimum")
 	eq(Gain.swap(3), 45)
@@ -307,7 +323,7 @@ test("Chaque rang mène au suivant", function()
 							position = animal.position,
 							speed = s.walkSpeed,
 							range = s.range,
-							time = Balance.Formulas.bodyTime(s.id, tier, 0),
+							time = Balance.Formulas.bodyTime(s.id, tier, 0, 0, 0),
 						})
 					end
 				end

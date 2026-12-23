@@ -98,6 +98,26 @@ function Herd.freeze(center: Vector3, radius: number, duration: number)
 	end
 end
 
+-- Les animaux proches s'enfuient.
+function Herd.scare(center: Vector3)
+	local now = workspace:GetServerTimeNow()
+	for id, animal in animals do
+		if animal.state.frozenUntil > 0 then
+			continue
+		end
+		local from = Herd.position(animal, now)
+		if Vector3.new(from.X - center.X, 0, from.Z - center.Z).Magnitude > Balance.Values.SCARE_RADIUS then
+			continue
+		end
+		local leg = Wander.fleeLeg(animal.zone, from, center, animal.species.wander * Balance.Values.SCARE_SPEED, now, obstacles)
+		if leg then
+			animal.state.leg = leg
+			animal.restUntil = leg.t1
+			dirty[id] = true
+		end
+	end
+end
+
 -- Au moins `minimum` animaux présents sont rares (début de pleine lune).
 function Herd.ensureRare(minimum: number)
 	local normals: { number } = {}

@@ -51,19 +51,21 @@ export type ShotInfo = {
 
 export type ShotResult = {
 	userId: number,
-	result: "touche" | "rate" | "echange" | "tropfort",
+	result: "touche" | "rate" | "echange" | "tropfort" | "devore",
 	position: Vector3,
 	animalId: number?,
 	species: string?,
 	variant: VariantId?,
 	gain: number?, -- âmes ajoutées à la cagnotte
 	chain: number?,
+	count: number?, -- "devore" : animaux dévorés
 	partnerId: number?, -- échange : UserId de l'autre joueur
 }
 
 export type PlayerState = {
 	souls: number,
 	bestChain: number,
+	crowns: number, -- règnes de dragon terminés
 	runs: number,
 	upgrades: { [UpgradeId]: number },
 	album: { [string]: number }, -- clé "espece:variante" -> nombre de possessions
@@ -77,7 +79,7 @@ export type RunSummary = {
 	souls: number,
 	species: { { species: string, variant: VariantId } }, -- dans l'ordre
 	newEntries: number,
-	reason: "rate" | "temps" | "chute",
+	reason: "rate" | "temps" | "chute" | "sacre",
 }
 
 return nil

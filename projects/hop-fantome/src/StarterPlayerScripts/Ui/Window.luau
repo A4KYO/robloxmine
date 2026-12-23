@@ -57,7 +57,7 @@ function Window.new(root: Frame, title: string, onChanged: () -> ()): Window
 			onChanged()
 		end
 	end
-	Widgets.button(panel, "✕", Theme.red, UDim2.fromOffset(46, 46), UDim2.new(1, -52, 0, 6), function()
+	Widgets.button(panel, "X", Theme.red, UDim2.fromOffset(46, 46), UDim2.new(1, -52, 0, 6), function()
 		set(false)
 	end)
 

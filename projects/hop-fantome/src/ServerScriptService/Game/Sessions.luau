@@ -16,7 +16,8 @@ export type Run = {
 	hearts: number,
 	pot: number,
 	list: { { species: string, variant: Types.VariantId } },
-	seen: { [string]: boolean },
+	seen: { [string]: number }, -- possessions par espèce
+	reign: boolean, -- règne du dragon en cours
 	swapped: { [number]: boolean },
 	newEntries: number,
 }

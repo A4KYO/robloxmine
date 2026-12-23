@@ -12,7 +12,7 @@ export type Input = {
 	chain: number, -- maillon obtenu par cette possession
 	repeated: boolean, -- espèce déjà dans la série
 	albumBonus: number,
-	fromDragon: boolean,
+	crownBonus: number,
 }
 
 local function whole(amount: number): number
@@ -35,9 +35,7 @@ function Gain.possession(input: Input): number
 		amount *= Balance.Values.REPEAT_FACTOR
 	end
 	amount *= input.albumBonus
-	if input.fromDragon then
-		amount *= 2
-	end
+	amount *= input.crownBonus
 	return whole(amount)
 end
 

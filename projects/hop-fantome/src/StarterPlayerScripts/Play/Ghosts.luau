@@ -228,6 +228,16 @@ local function onShotEnd(result: Types.ShotResult)
 				Sounds.play("boum")
 			end
 		end
+	elseif result.result == "devore" then
+		Effects.flash(at, Color3.fromRGB(255, 150, 40), 40)
+		Effects.puff(at, Color3.fromRGB(255, 90, 30), 8)
+		Effects.swirl(at, Color3.fromRGB(255, 220, 90), 8)
+		Camera.shakeAt(at, 1)
+		if mine then
+			Camera.kick(6)
+			Sounds.play("boum", 1.2)
+			Sounds.play("touche", 1 + math.min(result.count or 1, 8) * 0.1)
+		end
 	elseif result.result == "echange" then
 		if result.partnerId then
 			Targets.markSwap(result.userId, result.partnerId)

@@ -17,6 +17,7 @@ local MAX_ICONS = 14
 local REASONS: { [string]: string } = {
 	rate = "💨 Tir raté !",
 	temps = "⌛ Trop longtemps dans le même corps !",
+	sacre = "👑 Fin du règne : +1 couronne, cagnotte ×1,5 !",
 	chute = "🕳 Tu es tombé !",
 }
 

@@ -17,7 +17,7 @@ local STYLES: { [string]: { color: Color3, prefix: string } } = {
 }
 
 function Toasts.new(root: Frame)
-	local list = Widgets.frame(root, UDim2.fromOffset(290, 84), UDim2.new(0.5, -145, 0, 118))
+	local list = Widgets.frame(root, UDim2.fromOffset(290, 84), UDim2.new(0.5, -145, 0, 76))
 	local layout = Instance.new("UIListLayout")
 	layout.Padding = UDim.new(0, 4)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder

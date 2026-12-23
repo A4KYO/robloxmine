@@ -104,6 +104,18 @@ function Wander.nextLeg(rng: Rng, zone: Zones.Zone, from: Vector3, speed: number
 	return { from = from, to = to, t0 = now, t1 = now + duration }
 end
 
+-- Fuite en ligne droite loin de `danger` ; nil si le passage est bloqué.
+function Wander.fleeLeg(zone: Zones.Zone, from: Vector3, danger: Vector3, speed: number, now: number, obstacles: { Obstacle }): Types.Leg?
+	local x0, x1, z0, z1 = bounds(zone)
+	local away = Vector3.new(from.X - danger.X, 0, from.Z - danger.Z)
+	local way = if away.Magnitude > 0.1 then away.Unit else Vector3.zAxis
+	local to = Vector3.new(math.clamp(from.X + way.X * 32, x0, x1), from.Y, math.clamp(from.Z + way.Z * 32, z0, z1))
+	if (to - from).Magnitude < 4 or (from.Y == 0 and blocked(from, to, obstacles)) then
+		return nil
+	end
+	return { from = from, to = to, t0 = now, t1 = now + (to - from).Magnitude / math.max(speed, 0.1) }
+end
+
 -- Trajet immobile à la position actuelle (animal figé).
 function Wander.stopLeg(leg: Types.Leg, now: number): Types.Leg
 	local here = Motion.position(leg, now)

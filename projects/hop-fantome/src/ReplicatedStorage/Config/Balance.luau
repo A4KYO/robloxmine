@@ -26,6 +26,19 @@ local Balance = {
 	BODY_TIME_LOSS = 0.4, -- secondes perdues à chaque possession
 	BODY_TIME_MIN = 5,
 	DRAGON_TIME = 20,
+	REPEAT_TIME = 0.7, -- temps dans une espèce déjà possédée, à chaque répétition
+	REPEAT_TIME_MIN = 1.5,
+	SCARE_FROM_CHAIN = 3, -- à partir de ce maillon, ton arrivée fait fuir les voisins
+	SCARE_RADIUS = 32,
+	SCARE_SPEED = 1.7,
+
+	-- Règne du dragon : chaque tir dévore tous les animaux autour de l'impact
+	DEVOUR_RADIUS = 24,
+	CROWN_POT = 1.5, -- cagnotte multipliée à la fin du règne
+	CROWN_BONUS = 0.1, -- +10 % d'âmes par couronne
+	CROWN_TIME = 0.95, -- chaque couronne raccourcit le temps dans les corps
+	CROWN_TIME_MIN = 0.6,
+	CROWN_MAX = 20,
 	CHAIN_BONUS = 0.12, -- +12 % d'âmes par maillon
 	REPEAT_FACTOR = 0.35, -- espèce déjà possédée dans la série
 	SWAP_GAIN = 15, -- âmes de base par maillon pour un échange avec un ami
@@ -84,12 +97,19 @@ function Formulas.ghostSpeed(level: number): number
 end
 
 -- Temps dans un corps ; `chain` compte la possession en cours (1 = première).
-function Formulas.bodyTime(speciesId: string, chain: number, level: number): number
+-- `repeats` : fois où l'espèce a déjà été possédée dans la série.
+function Formulas.bodyTime(speciesId: string, chain: number, level: number, repeats: number, crowns: number): number
 	local bonus = 0.6 * level
 	if speciesId == "dragon" then
 		return Balance.DRAGON_TIME + bonus
 	end
-	return math.max(Balance.BODY_TIME_MIN, Balance.BODY_TIME - Balance.BODY_TIME_LOSS * (chain - 1)) + bonus
+	local base = math.max(Balance.BODY_TIME_MIN, Balance.BODY_TIME - Balance.BODY_TIME_LOSS * (chain - 1)) + bonus
+	local pressure = math.max(Balance.CROWN_TIME_MIN, Balance.CROWN_TIME ^ crowns)
+	return math.max(Balance.REPEAT_TIME_MIN, base * pressure * Balance.REPEAT_TIME ^ repeats)
+end
+
+function Formulas.crownBonus(crowns: number): number
+	return 1 + Balance.CROWN_BONUS * math.min(crowns, Balance.CROWN_MAX)
 end
 
 function Formulas.chainMultiplier(chain: number): number

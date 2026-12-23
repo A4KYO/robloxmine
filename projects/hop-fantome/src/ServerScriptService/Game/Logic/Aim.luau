@@ -24,7 +24,7 @@ function Aim.check(origin: unknown, direction: unknown, firedAt: unknown, contex
 		return nil
 	end
 	local from, aim, at = origin :: Vector3, direction :: Vector3, firedAt :: number
-	if not finiteVector(from) or not finiteVector(aim) or not finite(at) then
+	if not finiteVector(from) or not finiteVector(aim) or at ~= at or math.abs(at) == math.huge then
 		return nil
 	end
 	if math.abs(aim.Magnitude - 1) > 0.05 then

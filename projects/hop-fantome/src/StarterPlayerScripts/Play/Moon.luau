@@ -23,11 +23,11 @@ local function apply()
 		tint.Parent = Lighting
 		TweenService:Create(Lighting, INFO, {
 			ClockTime = 24,
-			Ambient = Color3.fromRGB(110, 100, 170),
-			OutdoorAmbient = Color3.fromRGB(120, 130, 210),
+			Ambient = Color3.fromRGB(165, 165, 200),
+			OutdoorAmbient = Color3.fromRGB(175, 180, 220),
 			Brightness = 2,
 		}):Play()
-		TweenService:Create(tint, INFO, { TintColor = Color3.fromRGB(205, 205, 255), Saturation = 0.2, Contrast = 0.1 }):Play()
+		TweenService:Create(tint, INFO, { TintColor = Color3.fromRGB(228, 228, 255), Saturation = 0.2, Contrast = 0.1 }):Play()
 		Sounds.play("boum", 0.8)
 	elseif saved then
 		TweenService:Create(Lighting, INFO, saved):Play()

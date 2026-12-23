@@ -29,12 +29,12 @@ function Popups.new(root: Frame)
 		end
 		local label = Widgets.label(root, {
 			text = text, color = color, maxSize = 30,
-			size = UDim2.fromOffset(340, 64), position = UDim2.fromScale(0.5, 0.38), anchor = Vector2.new(0.5, 0.5),
+			size = UDim2.fromOffset(340, 64), position = UDim2.fromScale(0.5, 0.3), anchor = Vector2.new(0.5, 0.5),
 		})
 		live = label
 		Widgets.pop(Widgets.scale(label), 1.6)
 		local info = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.8)
-		TweenService:Create(label, info, { Position = UDim2.fromScale(0.5, 0.3), TextTransparency = 1 }):Play()
+		TweenService:Create(label, info, { Position = UDim2.fromScale(0.5, 0.22), TextTransparency = 1 }):Play()
 		local outline = label:FindFirstChildOfClass("UIStroke")
 		if outline then
 			TweenService:Create(outline, info, { Transparency = 1 }):Play()
@@ -51,6 +51,9 @@ function Popups.new(root: Frame)
 				show("💨 Raté !", Theme.muted)
 			elseif result.result == "tropfort" then
 				show("🔒 Trop fort !", Theme.red)
+			elseif result.result == "devore" then
+				local count = result.count or 1
+				show(if count > 1 then `🔥 {gain}\n{count} animaux d'un coup !` else `🔥 {gain}`, Theme.gold)
 			elseif result.result == "echange" then
 				local other = partnerName(result.partnerId)
 				show(`🔄 {if other then `Échange avec {other} !` else "Échange de corps !"}\n{gain}`, Theme.gold)

@@ -19,9 +19,9 @@ function MenuHud.new(root: Frame, onUpgrades: () -> (), onAlbum: () -> ())
 	Widgets.button(buttons, "📖 Album", Theme.mintDark, UDim2.new(1, 0, 0, 46), UDim2.fromOffset(0, 52), onAlbum)
 
 	return {
-		setStats = function(total: number, best: number)
+		setStats = function(total: number, best: number, crowns: number)
 			souls.Text = `👻 {Format.number(total)} âmes`
-			record.Text = `🏆 Record : {best} maillon{if best > 1 then "s" else ""}`
+			record.Text = `🏆 Record : {best} maillon{if best > 1 then "s" else ""}{if crowns > 0 then `  👑 {crowns}` else ""}`
 		end,
 		setVisible = function(visible: boolean)
 			card.Visible = visible

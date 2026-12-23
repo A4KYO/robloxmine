@@ -8,6 +8,8 @@ function Screen.new(playerGui: Instance, name: string, displayOrder: number): Fr
 	gui.Name = name
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = displayOrder
+	-- Monte dans la barre du haut (vide au centre) pour dégager l'horizon.
+	gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
 	local root = Instance.new("Frame")

@@ -10,7 +10,7 @@ local Moon = {}
 local ACTIVE = Color3.fromRGB(176, 122, 20)
 
 function Moon.new(root: Frame)
-	local pill = Widgets.frame(root, UDim2.fromOffset(220, 24), UDim2.new(0.5, -110, 0, 90), Theme.panel)
+	local pill = Widgets.frame(root, UDim2.fromOffset(220, 24), UDim2.new(0.5, -110, 0, 44), Theme.panel)
 	pill.Visible = false
 	local edge = Widgets.stroke(pill, Theme.stroke, 2)
 	local text = Widgets.label(pill, { size = UDim2.new(1, -8, 1, -2), position = UDim2.fromOffset(4, 1), maxSize = 15 })
@@ -20,7 +20,8 @@ function Moon.new(root: Frame)
 	local function refresh()
 		local full = workspace:GetAttribute("PleineLune") == true
 		local change = workspace:GetAttribute("PleineLuneChange")
-		pill.Visible = type(change) == "number"
+		-- Hors pleine lune, le compte à rebours n'apparaît que dans les dernières secondes.
+		pill.Visible = type(change) == "number" and (full or change - workspace:GetServerTimeNow() <= 10)
 		if type(change) ~= "number" then
 			return
 		end

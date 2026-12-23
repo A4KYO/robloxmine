@@ -18,6 +18,7 @@ function Economy.state(session: Sessions.Session): Types.PlayerState
 		souls = profile.souls,
 		bestChain = profile.bestChain,
 		runs = profile.runs,
+		crowns = profile.crowns,
 		upgrades = table.clone(profile.upgrades),
 		album = table.clone(profile.album),
 		albumBonus = Gain.albumBonus(profile.album),
@@ -50,6 +51,7 @@ function Economy.push(session: Sessions.Session)
 		folder = created
 	end
 	stat(folder :: Instance, "Record").Value = session.profile.bestChain
+	stat(folder :: Instance, "Couronnes").Value = session.profile.crowns
 	stat(folder :: Instance, "Âmes").Value = session.profile.souls
 	Net.State:FireClient(player, Economy.state(session))
 end

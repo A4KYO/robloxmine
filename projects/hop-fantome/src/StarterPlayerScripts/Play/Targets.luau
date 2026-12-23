@@ -42,7 +42,7 @@ function Targets.each(shooterId: number, visit: (Target) -> ())
 	local body = if shooter then Animals.ById[(shooter:GetAttribute("Body") or "") :: string] else nil
 	local tier = if body then body.tier else 0
 	local already = swapped[shooterId]
-	local canSwap = shooter ~= nil and shooter:GetAttribute("InRun") == true
+	local canSwap = shooter ~= nil and shooter:GetAttribute("InRun") == true and shooter:GetAttribute("Body") ~= "dragon"
 	for _, entry in HerdView.entries do
 		local rig = entry.rig
 		if not rig then
@@ -68,7 +68,7 @@ function Targets.each(shooterId: number, visit: (Target) -> ())
 	end
 	for player, worn in Bodies.worn do
 		local rig = worn.rig
-		if canSwap and player ~= shooter and not (already and already[player.UserId]) and rig and player:GetAttribute("InRun") then
+		if canSwap and player ~= shooter and not (already and already[player.UserId]) and rig and player:GetAttribute("InRun") and player:GetAttribute("Body") ~= "dragon" then
 			visit({
 				species = rig.species,
 				radius = rig.species.radius * (rig.height / rig.species.height),

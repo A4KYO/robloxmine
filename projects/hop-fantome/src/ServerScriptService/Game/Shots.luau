@@ -150,7 +150,7 @@ local function spheresFor(shot: Shot, time: number): { Flight.Sphere }
 	end
 	for player, other in Sessions.all() do
 		local theirs = other.run
-		if other == shot.session or not theirs or not Chain.canSwap(true, true, run.swapped[player.UserId] == true) then
+		if other == shot.session or not theirs or run.reign or theirs.reign or not Chain.canSwap(true, true, run.swapped[player.UserId] == true) then
 			continue
 		end
 		local feet = Bodies.feet(player)
@@ -184,7 +184,13 @@ local function succeed(shot: Shot, hit: Flight.Hit)
 		result.animalId = animalId
 		result.species = animal.species.id
 		result.variant = animal.state.variant
-		result.gain, result.chain = Runs.possess(session, animal, shot.fromSpecies)
+		if shot.run and shot.run.reign then
+			result.result = "devore"
+			result.gain, result.count = Runs.devour(session, animal)
+			result.chain = shot.run.chain
+		else
+			result.gain, result.chain = Runs.possess(session, animal, shot.fromSpecies)
+		end
 	elseif userId then
 		local player = Players:GetPlayerByUserId(userId)
 		local target = if player then Sessions.get(player) else nil

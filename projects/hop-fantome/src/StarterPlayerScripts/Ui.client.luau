@@ -75,7 +75,11 @@ local upgradeWindow = Window.new(panels, "⬆ Améliorations", onWindowChanged)
 local albumWindow = Window.new(panels, "📖 Album", onWindowChanged)
 local upgrades = Upgrades.new(upgradeWindow, function(id)
 	return Net.BuyUpgrade:InvokeServer(id)
-end, toasts.show)
+end, function(kind, text)
+	if kind ~= "bien" then -- un achat réussi se voit déjà dans la ligne
+		toasts.show(kind, text)
+	end
+end)
 local album = Album.new(albumWindow)
 local menu = MenuHud.new(hud, function()
 	endCard.close()
@@ -125,7 +129,7 @@ end
 
 local function applyState(value: Types.PlayerState)
 	state = value
-	menu.setStats(value.souls, value.bestChain)
+	menu.setStats(value.souls, value.bestChain, value.crowns)
 	upgrades.setState(value)
 	album.setState(value)
 	runHud.setMaxHearts(value.upgrades.coeur or 0)

@@ -12,6 +12,7 @@ export type Profile = {
 	souls: number,
 	bestChain: number,
 	runs: number,
+	crowns: number,
 	upgrades: { [Types.UpgradeId]: number },
 	album: { [string]: number },
 }
@@ -52,6 +53,7 @@ function SaveData.sanitize(raw: unknown): Profile
 		souls = count(source.souls, MAX_NUMBER),
 		bestChain = count(source.bestChain, MAX_NUMBER),
 		runs = count(source.runs, MAX_NUMBER),
+		crowns = count(source.crowns, MAX_NUMBER),
 		upgrades = upgrades,
 		album = album,
 	}
@@ -64,6 +66,7 @@ function SaveData.serialize(profile: Profile): { [string]: any }
 		souls = profile.souls,
 		bestChain = profile.bestChain,
 		runs = profile.runs,
+		crowns = profile.crowns,
 		upgrades = table.clone(profile.upgrades),
 		album = table.clone(profile.album),
 	}

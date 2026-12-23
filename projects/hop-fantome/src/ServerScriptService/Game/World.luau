@@ -52,7 +52,7 @@ local function column(height: number, diameter: number, base: Vector3, color: Co
 end
 
 local function ground(name: string, z0: number, z1: number, color: Color3)
-	box("Sol_" .. name, Vector3.new(WIDTH, 4, z1 - z0), Vector3.new(0, -2, (z0 + z1) / 2), color, Enum.Material.Grass)
+	box("Sol_" .. name, Vector3.new(WIDTH, 4, z1 - z0), Vector3.new(0, -2, (z0 + z1) / 2), color)
 end
 
 local function hills(rng: Random, z0: number, z1: number, color: Color3)
@@ -65,10 +65,10 @@ local function hills(rng: Random, z0: number, z1: number, color: Color3)
 				"Colline",
 				Vector3.new(44, height, depth),
 				Vector3.new(side * (Zones.HALF_WIDTH + 30), height / 2, z + depth / 2),
-				color:Lerp(rgb(30, 20, 50), 0.35),
-				Enum.Material.Slate
+				color:Lerp(rgb(70, 50, 110), 0.25),
+				Enum.Material.SmoothPlastic
 			)
-			ball(depth * 0.7, Vector3.new(side * (Zones.HALF_WIDTH + 24), height, z + depth / 2), color:Lerp(rgb(30, 20, 50), 0.2))
+			ball(depth * 0.7, Vector3.new(side * (Zones.HALF_WIDTH + 24), height, z + depth / 2), color:Lerp(rgb(255, 255, 255), 0.12))
 			z += depth
 		end
 	end
@@ -204,17 +204,18 @@ local function invisibleWalls(z0: number, z1: number)
 end
 
 local function ambiance()
-	Lighting.ClockTime = 18.2
-	Lighting.Brightness = 2
-	Lighting.Ambient = rgb(120, 95, 160)
-	Lighting.OutdoorAmbient = rgb(150, 120, 185)
+	Lighting.ClockTime = 15.5
+	Lighting.Brightness = 2.6
+	Lighting.Ambient = rgb(165, 155, 180)
+	Lighting.OutdoorAmbient = rgb(185, 180, 200)
+	Lighting.EnvironmentDiffuseScale = 0.4
 	local atmosphere = Instance.new("Atmosphere")
-	atmosphere.Density = 0.28
+	atmosphere.Density = 0.22
 	atmosphere.Offset = 0.1
-	atmosphere.Color = rgb(190, 150, 220)
-	atmosphere.Decay = rgb(110, 70, 130)
+	atmosphere.Color = rgb(225, 205, 245)
+	atmosphere.Decay = rgb(170, 140, 200)
 	atmosphere.Glare = 0.2
-	atmosphere.Haze = 1.5
+	atmosphere.Haze = 1
 	atmosphere.Parent = Lighting
 end
 

@@ -12,7 +12,7 @@ Textes visibles et commentaires en français. `--!strict` partout. Modules court
 - On possède un animal de rang <= rang actuel + 1. Sinon résultat `tropfort` : le fantôme rebondit, compté comme un tir raté.
 - Tir raté en série : consomme un cœur (`coeur`), sinon fin (`rate`). Le triple tir n'est raté que si les 3 ratent ; première touche seulement. En humain, rien.
 - Temps écoulé dans un corps : fin (`temps`), sans utiliser de cœur. Un fantôme en vol au moment où le temps expire est résolu d'abord. Mort ou chute : fin (`chute`).
-- Gain = valeur x variante x chainMultiplier x (REPEAT_FACTOR si l'espèce est déjà dans la série) x albumBonus x (2 si tir fait depuis un dragon), arrondi, minimum 1. Mis en cagnotte et versé à la fin de la série, toujours en entier.
+- Gain = valeur x variante x chainMultiplier x (REPEAT_FACTOR si l'espèce est déjà dans la série) x albumBonus x bonus de couronnes, arrondi, minimum 1. Mis en cagnotte et versé à la fin de la série, toujours en entier.
 - Échange : toucher un autre joueur en série échange corps et positions ; les deux repartent avec un temps plein, le tireur gagne un maillon et SWAP_GAIN x maillon. Une seule fois par paire et par série du tireur ; ensuite le fantôme traverse ce joueur. Un joueur humain est traversé.
 - "rebond" : un rebond sur le décor. "perce" : ignore le décor. "onde" : à l'arrivée d'une possession tirée depuis un éléphant, ou en entrant dans un éléphant, fige les animaux proches. "guide" : tourne vers la cible possédable la plus proche de l'axe.
 - Fin de série : retour à l'autel après RESTART_DELAY, humain.
@@ -35,3 +35,9 @@ Le client affiche tout de suite son fantôme et envoie `Fire`. Le serveur valide
 - Jeu client : `src/StarterPlayerScripts/Play.client.luau` et `Play/*.luau`
 - Interface : `src/StarterPlayerScripts/Ui.client.luau` et `Ui/*.luau`
 - Un seul lien client -> interface : `src/StarterPlayerScripts/Shared/Signals.luau` (BindableEvents : `AimTarget(species: string?, possessable: boolean)`, `Fired(cooldown: number)`, `FireButton(down: boolean)` émis par l'interface tactile).
+
+## Règne du dragon et anti-répétition
+- Posséder un dragon ouvre le règne (`run.reign`) : DRAGON_TIME secondes, on reste dragon, chaque tir dévore tous les animaux à DEVOUR_RADIUS de l'impact (`devore`, avec `count`), rater ne coûte rien, pas d'échange possible.
+- À la fin du règne : fin `sacre`, cagnotte x CROWN_POT et une couronne. Chaque couronne donne +10 % d'âmes et raccourcit le temps dans les corps.
+- Reprendre une espèce déjà possédée dans la série divise aussi le temps (REPEAT_TIME par répétition).
+- À partir du maillon SCARE_FROM_CHAIN, l'arrivée dans un corps fait fuir les voisins.
