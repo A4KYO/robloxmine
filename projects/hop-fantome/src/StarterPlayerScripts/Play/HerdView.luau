@@ -95,6 +95,7 @@ local function upsert(state: Types.AnimalState, announce: boolean)
 	end
 end
 
+-- Retire un animal (aussi appelé dès que mon tir l'a pris, sans attendre la mise à jour du troupeau).
 local function remove(id: number)
 	local entry = entries[id]
 	if not entry then
@@ -107,6 +108,8 @@ local function remove(id: number)
 	release(entry)
 	entries[id] = nil
 end
+
+HerdView.remove = remove
 
 function HerdView.start()
 	folder.Parent = workspace

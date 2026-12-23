@@ -425,7 +425,7 @@ test("MeshModels avec un faux manifeste", function()
 	eq(copy.Material, roblox.Enum.Material.Wood)
 	local placed = MeshModels.placement(manifest.caisse.parts[2], Vector3.one * 2)
 	eq(placed.Position, Vector3.new(2, 6, -2))
-	near(placed.LookVector.Z, 1) -- demi-tour de l'import
+	near(placed.LookVector.Z, -1) -- l'import ne tourne pas les maillages
 	local low, high = MeshModels.bounds("caisse")
 	eq(low, Vector3.new(-1, 0, -1.5))
 	eq(high, Vector3.new(1.5, 4, 1))

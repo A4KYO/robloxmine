@@ -27,9 +27,10 @@ function Window.new(root: Frame, title: string, onChanged: () -> (), model: stri
 	veil.Visible = false
 	veil.Parent = root
 
-	-- Ancré en bas, sous les boutons de Roblox.
-	local panel = Widgets.frame(veil, UDim2.new(0.92, 0, 1, -68), UDim2.new(0.5, 0, 1, -6), Theme.panel)
-	panel.AnchorPoint = Vector2.new(0.5, 1)
+	-- Centré dans la place libre sous les boutons de Roblox.
+	local area = Widgets.frame(veil, UDim2.new(1, 0, 1, -68), UDim2.fromOffset(0, 62))
+	local panel = Widgets.frame(area, UDim2.fromScale(0.92, 1), UDim2.fromScale(0.5, 0.5), Theme.panel)
+	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Active = true
 	Widgets.stroke(panel, Theme.stroke, 5)
 	Widgets.gloss(panel, 14, false)

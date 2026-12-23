@@ -47,7 +47,6 @@ function FireButton.new(root: Frame, touch: boolean, onDown: (boolean) -> ())
 		maxSize = 28,
 	})
 	label.ZIndex = 2
-	label.TextWrapped = false
 	if not touch then
 		local key = Widgets.frame(face, UDim2.fromOffset(30, 30), UDim2.new(1, -38, 0.5, -15), Color3.fromRGB(92, 66, 20))
 		Widgets.corner(key, 8)

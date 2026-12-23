@@ -50,9 +50,6 @@ local function buildMesh(): Visual
 	for _, spec in if model then model.parts else {} do
 		local part = MeshModels.clone(spec, Vector3.one)
 		if part then
-			if not MeshModels.isEye(spec.name) then
-				part.Transparency = 0.12
-			end
 			part.CFrame = pose(spec, 1)
 			local weld = Instance.new("Weld")
 			weld.Part0 = root

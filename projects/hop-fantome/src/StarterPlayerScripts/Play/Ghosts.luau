@@ -11,12 +11,14 @@ local Balance = require(ReplicatedStorage.Config.Balance)
 local Signals = require(script.Parent.Parent:WaitForChild("Shared"):WaitForChild("Signals"))
 local Me = require(script.Parent.Me)
 local Targets = require(script.Parent.Targets)
+local HerdView = require(script.Parent.HerdView)
 local Effects = require(script.Parent.Effects)
 local Camera = require(script.Parent.Camera)
 local Sounds = require(script.Parent.Sounds)
 local GhostModel = require(script.Parent.GhostModel)
 
 local WHITE = Color3.fromRGB(225, 240, 255)
+local SETTLE = 0.35 -- le temps que la caméra et le personnage arrivent
 local LOCAL_ID = Players.LocalPlayer.UserId
 
 type Ghost = {
@@ -43,6 +45,7 @@ decor.FilterType = Enum.RaycastFilterType.Include
 local readyAt = 0
 local inFlightUntil = 0 -- 0 : aucun tir à moi en vol
 local lastOrigin = Vector3.zero
+local settledAt = 0 -- fin de l'arrivée dans un nouveau corps
 
 local Ghosts = {}
 
@@ -142,7 +145,7 @@ end
 -- Tire vers `point` si la recharge le permet et qu'aucun fantôme à moi n'est en vol.
 function Ghosts.fire(point: Vector3)
 	local now = os.clock()
-	if now < readyAt or inFlightUntil > now then
+	if now < readyAt or now < settledAt or inFlightUntil > now then
 		return
 	end
 	local character = Players.LocalPlayer.Character
@@ -205,6 +208,13 @@ local function onShotEnd(result: Types.ShotResult)
 	clear(result.userId)
 	if mine then
 		inFlightUntil = 0
+	end
+	if result.animalId and (result.result == "touche" or result.result == "devore") then
+		-- Sinon la visée accroche encore l'animal où l'on vient d'entrer.
+		HerdView.remove(result.animalId)
+	end
+	if mine and (result.result == "touche" or result.result == "echange") then
+		settledAt = os.clock() + SETTLE
 	end
 	local at = result.position
 	local chain = result.chain or 1

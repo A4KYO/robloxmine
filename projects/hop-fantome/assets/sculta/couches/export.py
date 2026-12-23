@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 ICI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(ICI)); sys.dont_write_bytecode = True
 import build
+TEINTES = {'autel__body__peint': [190, 184, 210]}  # pierre claire : éblouissante en plein jour dans Roblox
 S = os.environ.get('SORTIE', '/tmp/couches')
 ANIMAUX = [*build.HEIGHTS]
 DECOR = re.findall(r'"(\w+)"', re.search(r'NOMS\s*=\s*\[(.*?)\]', open(ICI + '/../../blender/decor.py').read(), re.S)[1]) + ['dalle']
@@ -55,7 +56,7 @@ def main():
         parts, piv = decoupe(nom, nom in ANIMAUX); info = dict(bones={o: (p, build.parent(o)) for o, p in piv.items()}, parts=[]); n = 0
         for p, o, mat, P, N, I, C, moy in parts:
             ajoute(p, P, N, I, C); n += len(I); lo, hi = P.min(0), P.max(0)
-            build.MATS[p] = ([int(v) for v in moy.round()], 'Neon') if C is None else ([255, 255, 255], 'SmoothPlastic')
+            build.MATS[p] = ([int(v) for v in moy.round()], 'Neon') if C is None else (TEINTES.get(p, [255, 255, 255]), 'SmoothPlastic')
             info['parts'].append((p, o, np.maximum(hi - lo, .01).round(3).tolist(), (((hi + lo) / 2).round(3) + 0).tolist(), p))
             if len(I) >= 20000: sys.exit(f'{p} : {len(I)} triangles')
         total += n; modeles.append((nom, info))

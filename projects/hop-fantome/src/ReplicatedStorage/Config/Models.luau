@@ -318,7 +318,7 @@ local Models: { [string]: Model } = {
 			body = { pivot = Vector3.new(0, 0, 0) },
 		},
 		parts = {
-			{ name = "autel__body__peint", bone = "body", size = Vector3.new(16, 0.55, 16.044), offset = Vector3.new(0, 0.275, 0), color = Color3.fromRGB(255, 255, 255), material = Enum.Material.SmoothPlastic },
+			{ name = "autel__body__peint", bone = "body", size = Vector3.new(16, 0.55, 16.044), offset = Vector3.new(0, 0.275, 0), color = Color3.fromRGB(190, 184, 210), material = Enum.Material.SmoothPlastic },
 			{ name = "autel__body__lueur", bone = "body", size = Vector3.new(9.42, 0.13, 9.42), offset = Vector3.new(0, 0.365, 0), color = Color3.fromRGB(125, 254, 224), material = Enum.Material.Neon },
 			{ name = "autel__body__eclat", bone = "body", size = Vector3.new(2.9, 0.17, 2.9), offset = Vector3.new(0, 0.385, 0), color = Color3.fromRGB(236, 255, 250), material = Enum.Material.Neon },
 		},

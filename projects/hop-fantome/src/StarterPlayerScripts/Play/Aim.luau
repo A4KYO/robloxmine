@@ -174,9 +174,15 @@ function Aim.target(): Instance?
 end
 
 function Aim.update()
-	-- Bouton tactile maintenu : on retire dès que la recharge le permet.
+	-- Bouton maintenu : on retire tout seul, mais seulement sur une proie possible (un raté finit la série).
 	if holding then
-		shootCentre()
+		local ray = centreRay()
+		if ray then
+			local prey, point = pick(ray, CENTRE_CONE)
+			if prey and prey.possessable and point then
+				Ghosts.fire(point)
+			end
+		end
 	end
 	local mouse = UserInputService.MouseEnabled and UserInputService:GetLastInputType().Name ~= "Touch" and not string.find(UserInputService:GetLastInputType().Name, "Gamepad")
 	local ray = if mouse then mouseRay() else centreRay()

@@ -23,7 +23,6 @@ export type Worn = {
 	key: string, -- "espece:variante", "" en humain
 	yaw: number,
 	fall: number, -- vitesse de chute la plus forte depuis le dernier atterrissage
-	eyes: Weld?,
 	hidden: { [Instance]: { transparency: number, color: Color3? } },
 	connections: { RBXScriptConnection },
 	character: Model?,
@@ -79,7 +78,6 @@ local function restore(entry: Worn)
 		entry.rig.model:Destroy()
 		entry.rig = nil
 	end
-	entry.eyes = nil
 	if entry.ghost then
 		GhostModel.give(entry.ghost)
 		entry.ghost = nil
@@ -108,39 +106,6 @@ local function nameTag(player: Player, offset: number): BillboardGui
 	return gui
 end
 
-local function weldTo(root: BasePart, part: Part, offset: CFrame): Weld
-	local weld = Instance.new("Weld")
-	weld.Part0 = root
-	weld.Part1 = part
-	weld.C0 = offset
-	part.Parent = root.Parent
-	weld.Parent = part
-	return weld
-end
-
--- Deux petits yeux fantômes et le pseudo : on distingue les joueurs des animaux sauvages.
-local function mark(entry: Worn, rig: AnimalModel.Rig)
-	local holder: Part = AnimalModel.part("Fantome", Vector3.one * 0.2, GHOST_TINT)
-	holder.Transparency = 1
-	entry.eyes = weldTo(rig.root, holder, CFrame.new(0, rig.height + 1.4, 0))
-	for side = -1, 1, 2 do
-		local white: Part = AnimalModel.part("Oeil", Vector3.new(0.8, 1, 0.5), Color3.new(1, 1, 1))
-		white.Shape = Enum.PartType.Block
-		white.Material = Enum.Material.Neon
-		local mesh = Instance.new("SpecialMesh")
-		mesh.MeshType = Enum.MeshType.Sphere
-		mesh.Parent = white
-		weldTo(holder, white, CFrame.new(side * 0.55, 0, 0))
-		white.Parent = rig.model
-		local pupil: Part = AnimalModel.part("Pupille", Vector3.one * 0.35, Color3.fromRGB(20, 18, 40))
-		pupil.Shape = Enum.PartType.Ball
-		weldTo(holder, pupil, CFrame.new(side * 0.55, -0.05, -0.28))
-		pupil.Parent = rig.model
-	end
-
-	nameTag(entry.player, rig.height + 3).Parent = rig.root
-end
-
 local function apply(entry: Worn)
 	local character = entry.player.Character
 	local body = entry.player:GetAttribute("Body")
@@ -163,7 +128,9 @@ local function apply(entry: Worn)
 		local rig = AnimalModel.build(speciesId, variantId)
 		if rig then
 			entry.rig = rig
-			mark(entry, rig)
+			if entry.player ~= Players.LocalPlayer then
+				nameTag(entry.player, rig.height + 2).Parent = rig.root
+			end
 			local root = character:FindFirstChild("HumanoidRootPart")
 			if root and root:IsA("BasePart") then
 				rig.root.CFrame = root.CFrame
@@ -207,7 +174,7 @@ local function apply(entry: Worn)
 end
 
 local function add(player: Player)
-	local entry: Worn = { player = player, rig = nil, ghost = nil, name = nil, key = "", yaw = 0, fall = 0, eyes = nil, hidden = {}, connections = {}, character = nil, characterConnection = nil }
+	local entry: Worn = { player = player, rig = nil, ghost = nil, name = nil, key = "", yaw = 0, fall = 0, hidden = {}, connections = {}, character = nil, characterConnection = nil }
 	worn[player] = entry
 	local function refresh()
 		task.defer(function()
@@ -242,7 +209,7 @@ end
 
 function Bodies.update(dt: number)
 	local now = workspace:GetServerTimeNow()
-	for player, entry in worn do
+	for _, entry in worn do
 		local rig = entry.rig
 		local ghost = entry.ghost
 		local character = entry.character
@@ -290,9 +257,6 @@ function Bodies.update(dt: number)
 		end
 		local offset = Rig.animate(rig, dt, now, speed, airborne)
 		rig.root.CFrame = CFrame.new(feet) * CFrame.Angles(0, entry.yaw, 0) * offset
-		if entry.eyes then
-			entry.eyes.C0 = CFrame.new(0, rig.height + 1.4 + math.sin(now * 3 + player.UserId % 7) * 0.3, 0)
-		end
 	end
 end
 

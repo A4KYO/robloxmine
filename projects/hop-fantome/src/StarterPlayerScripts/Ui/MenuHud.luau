@@ -30,7 +30,6 @@ local function tile(parent: Instance, text: string, top: Color3, bottom: Color3,
 	local icon = Icon3D.new(button, model, { size = UDim2.fromOffset(TILE + 6, TILE + 2), position = UDim2.fromOffset(-3, -10), emoji = emoji })
 	icon.instance.ZIndex = 2
 	local label = Widgets.label(button, { text = text, size = UDim2.new(1, 14, 0, 20), position = UDim2.new(0, -7, 1, -15), maxSize = 15 })
-	label.TextWrapped = false
 	label.ZIndex = 3
 	local scale = Widgets.scale(button)
 	local function grow(value: number)

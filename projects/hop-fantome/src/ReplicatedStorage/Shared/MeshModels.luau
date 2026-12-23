@@ -8,8 +8,8 @@ local Models = require(ReplicatedStorage.Config.Models)
 
 local MeshModels = {}
 
--- L'import de Roblox Studio tourne chaque maillage d'un demi-tour sur lui-même.
-MeshModels.IMPORT = CFrame.Angles(0, math.pi, 0)
+-- Rotation propre à l'import : aucune (vérifié dans Studio, l'avant des maillages reste vers -Z).
+MeshModels.IMPORT = CFrame.identity
 
 local data: { [string]: Models.Model } = Models
 local override: Instance? = nil
