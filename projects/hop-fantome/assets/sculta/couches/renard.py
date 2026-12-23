@@ -1,63 +1,55 @@
 from forge import *
 from math import sin, cos, pi, radians as R
-F, FT = [(150,38,14),(222,84,20),(255,138,36),(255,196,84)], [(196,60,16),(246,116,26),(255,176,62),(255,226,130)]
-B_ = [(206,168,176),(246,232,232),(255,255,252)]
-N = [(38,18,44),(74,38,72),(122,72,112)]
-m = Modele('''
-corps = B(0,0.10,0.37,0.36,0.52,0.36) | smooth_add(B(0,-0.10,0.41,0.38,0.32,0.40), 0.07, voxel_size=0.018) | smooth_add(B(0,-0.17,0.56,0.27,0.24,0.28), 0.06, voxel_size=0.018) | decimate(faces=900) | smooth(80)
-tete = B(0,-0.30,0.70,0.42,0.36,0.34) | smooth_add(B(0,-0.40,0.645,0.40,0.22,0.19), 0.07, voxel_size=0.014) | smooth_add(T([(0,-0.42,0.66),(0,-0.53,0.645),(0,-0.62,0.632)], 0.1, [1,0.72,0.42]), 0.05, voxel_size=0.014) | decimate(faces=1300) | smooth(80)
-museau = T([(0,-0.44,0.612),(0,-0.53,0.606),(0,-0.606,0.606)], 0.088, [1,0.74,0.46]) | smooth(80)
-truffe = BR(0,-0.632,0.655,0.085,0.062,0.056,-15,0,0,16) | smooth(80)
-queue = T([(0,0.30,0.42),(0.02,0.46,0.42),(0.06,0.60,0.52),(0.08,0.64,0.68)], 0.1, [0.5,0.9,1.25,0.9]) | smooth(80)
-''' + ''.join(f'''
-{n} = T([({s*.7*x:.3f},{y+dy},0.36),({s*x:.3f},{y+dy*.4},0.2),({s*x:.3f},{y},0.08)], {r}, [1.1,0.92,0.95], 14) | smooth_add(B({s*x:.3f},{y-.035},0.062,0.17,0.21,0.125), 0.03, voxel_size=0.014) | decimate(faces=380) | smooth(80)
-''' for n,s,x,y,dy,r in (('legFL',1,.135,-.15,.02,.078),('legFR',-1,.135,-.15,.02,.078),('legBL',1,.15,.27,-.04,.088),('legBR',-1,.15,.27,-.04,.088))))
-m.base('corps','body',F[:3]); m.base('tete','head',F[1:],lo=.5,hi=.95); m.base('museau','head',B_,lo=.5,hi=.66); m.base('truffe','head',N); m.base('queue','tail',F[:3])
-for l in ('legFL','legFR','legBL','legBR'):
-    m.base(l,l,[N[0],N[1],F[0],F[1],F[2]],lo=0,hi=.42)
-    p=m.core[l][0]; s=1 if l[-1]=='L' else -1; yy=-.15 if l[3]=='F' else .27; x=s*(.135 if l[3]=='F' else .15)
-    for dx in(-.052,0,.052): # doigts et griffes
-        m.meche(l,(x+dx,yy-.1,.062),(dx*2,-1,-.35),(0,0,1),.1,.075,.085,[N[1],N[2]],-.1)
-        m.meche(l,(x+dx*1.15,yy-.135,.045),(dx*2,-1,-.38),(0,0,1),.085,.036,.05,[(214,190,205),(255,250,245)],-.25,forme='fine')
-    # manchettes de poils
-    for k in range(7):
-        a=2*pi*k/7+.3; d=V(cos(a),sin(a),0); m.meche(l,V(x,yy,.225)+d*.055,d*.35+V(0,0,-1),d,.115,.085,.05,[F[1],F[2],F[3]] if 0 else F[:3],.12)
-# dos et flancs : rangs qui partent vers l'arrière
-for r,(y,L) in enumerate(((.36,.15),(.26,.17),(.15,.18),(.04,.18),(-.06,.17))):
-    A=[R(a+(9 if r%2 else 0)) for a in range(-105,106,19)]
-    m.rang('body','corps',(0,y,.39),A,lambda a:(sin(a),0,cos(a)),lambda a:(sin(a)*.22,1,-.22+.1*cos(a)),L,.12,.05,FT if r%2 else F,.16)
-# plastron blanc en trois rangs
-for r,(z,L,w) in enumerate(((.27,.13,.09),(.35,.15,.1),(.44,.17,.11),(.53,.17,.105))):
-    m.rang('body','corps',(0,-.1,z),[R(a+(8 if r%2 else 0)) for a in range(-64,65,16)],lambda a:(sin(a),-cos(a),0),lambda a:(sin(a)*.35,-.28*cos(a),-1),L,w,.05,B_,.12)
-# crinière : trois rangs couchés vers l'arrière, du sommet du crâne aux épaules
-for r,(y,z,L,sp) in enumerate(((-.12,.6,.22,140),(-.2,.68,.24,150),(-.27,.69,.22,150))):
-    m.rang('head' if r else 'body','tete' if r else 'corps',(0,y,z),[R(a) for a in range(-sp,sp+1,20 if r else 24)],lambda a:(sin(a),.25 if r else 0,cos(a)),lambda a:(sin(a)*.5,1,cos(a)*.35-.3),L,.135,.05,[F,FT,F][r],.2,**({'dos':True} if r==2 else {}))
-# joues : éventail blanc puis roux
-for s in(1,-1):
-    for r,(col,L,off) in enumerate(((F[1:],.21,.03),(B_,.18,0))):
-        for k in range(6):
-            a=R(28-k*24); h=m.out('tete',(0,-.33,.665),(s*cos(a),-.42+.18*r*-1,sin(a)*.8)); 
-            if h: m.meche('head',h[0]-h[1]*.012,(s*cos(a),.42,sin(a)-.12),h[1]+V(0,-.5,0),L*(1-.05*abs(k-2)),.1,.045,col,.08,dos=True)
-    # oreilles : grande lame, intérieur sombre, touffes
-    m.meche('head',(s*.11,-.27,.80),(s*.36,.06,1),(s*.25,-1,.1),.36,.24,.1,[F[1],F[2],F[1],N[1],N[0]],-.1,cote=.12*s,dos=True)
-    m.meche('head',(s*.118,-.318,.83),(s*.36,.06,1),(s*.25,-1,.1),.25,.13,.03,[(120,30,60),(214,84,92),(255,170,140)],-.08,cote=-.12*s*-1)
-    for k in range(2): m.meche('head',(s*(.09+.035*k),-.33,.815-.012*k),(s*(.2+.25*k),-.12,1),(0,-1,.2),.13-.02*k,.06,.03,B_,.08,forme='fine')
-    # yeux : orbite sombre, iris lumineux, pupille ; sourcil massif
-    c=V(s*.112,-1,.725); p,n=m.hit('tete',c,(0,1,0)); d=V(s*.92,.42,.4); 
-    st=p-unit(d-n*(d@n))*.075
-    m.meche('head',st-n*.006,d,n,.17,.1,.04,[(30,8,40),(40,10,50)],0,cote=.1*s)
-    m.meche('head',st+unit(d)*.028+n*.006,d,n,.118,.058,.036,[(255,240,120),(255,214,40),(255,150,10)],0,glow=1,cote=.1*s)
-    m.meche('head',st+unit(d)*.052+n*.016,d,n,.045,.026,.02,[(255,255,255),(255,255,240)],0,glow=1)
-    q,nb=m.hit('tete',(s*.055,-1,.752),(0,1,0)); m.meche('head',q-nb*.004,(s*.95,.35,.62),nb+V(0,0,.3),.2,.062,.07,F[:3],.05,cote=.06*s,dos=True)
-# houppe
-for k,(x,L,t) in enumerate(((0,.22,0),(.05,.18,.3),(-.05,.18,-.3),(.025,.15,.12),(-.025,.15,-.12))):
-    h=m.out('tete',(x,-.34,.70),(x*2,-.35+.1*(k>2),1)); m.meche('head',h[0]-h[1]*.02,(t,.75,.62-.1*(k>2)),h[1]+V(0,-.3,0),L,.1,.06,FT,.28,dos=True)
-# queue en flamme
-cu=lambda t: (1-t)**3*V(0,.32,.42)+3*(1-t)**2*t*V(.02,.52,.38)+3*(1-t)*t*t*V(.09,.68,.5)+t**3*V(.08,.66,.78)
-for r in range(8):
-    t=r/7*.98; c=cu(t); T_=unit(cu(t+.02)-cu(t-.02)); u=unit(np.cross(T_,V(1,0,0))); v=np.cross(T_,u); rad=.05+.075*sin(pi*min(1,t*.8+.12)); w=t>.62
-    for k in range(9 if r<7 else 6):
-        a=2*pi*(k+.5*(r%2))/(9 if r<7 else 6); d=u*cos(a)+v*sin(a)
-        m.meche('tail',c+d*rad,T_*1+d*(.42-.2*t),d,.2+.07*t,.14,.055,B_ if w else [F,FT][r%2],-.12)
-m.meche('tail',cu(.97),cu(1)-cu(.95),(0,-1,0),.3,.14,.12,B_,.1)
-print('renard',m.tris(),'triangles'); m.json('renard.json')
+O0,O1,O2=(196,62,18),(245,118,30),(255,160,62); BL,BO=(255,250,244),(238,214,214); N0,N1=(44,22,48),(86,48,84)
+m=Modele('''
+corps = B(0,0.10,0.375,0.35,0.52,0.35) | smooth_add(B(0,-0.10,0.41,0.37,0.32,0.40), 0.09, voxel_size=0.014) | smooth_add(T([(0,-0.12,0.46),(0,-0.18,0.56),(0,-0.22,0.64)], 0.135, [1,0.95,0.9]), 0.08, voxel_size=0.014) | decimate(faces=1700) | smooth(89)
+tete = B(0,-0.29,0.715,0.44,0.37,0.36) | smooth_add(B(0,-0.37,0.65,0.43,0.24,0.2), 0.08, voxel_size=0.012) | smooth_add(T([(0,-0.42,0.665),(0,-0.53,0.648),(0,-0.615,0.636)], 0.1, [1,0.72,0.46]), 0.06, voxel_size=0.012) | decimate(faces=2300) | smooth(89)
+truffe = B(0,-0.65,0.665,0.09,0.062,0.062,18) | smooth(89)
+poitrail = BR(0,-0.225,0.41,0.27,0.17,0.36,-10,0,0,28) | smooth(89)
+queue = T([(0,0.28,0.40),(0,0.38,0.385),(0.01,0.48,0.40),(0.03,0.58,0.46),(0.055,0.65,0.56),(0.07,0.67,0.67),(0.07,0.655,0.79),(0.05,0.6,0.9)], 0.13, [0.42,0.56,0.8,1.02,1.12,1.0,0.7,0.2], 22) | smooth(89)
+'''+''.join(f'''
+{n} = T([({s*.75*x:.3f},{y+dy},0.38),({s*x:.3f},{y+dy*.4},0.2),({s*x:.3f},{y},0.07)], {r}, [1.15,0.9,0.95], 18) | smooth_add(B({s*x:.3f},{y-.04},0.06,0.165,0.21,0.12), 0.035, voxel_size=0.012) | decimate(faces=560) | smooth(89)
+''' for n,s,x,y,dy,r in (('legFL',1,.13,-.15,.02,.074),('legFR',-1,.13,-.15,.02,.074),('legBL',1,.145,.27,-.04,.09),('legBR',-1,.145,.27,-.04,.09)))
++''.join(f'''
+or{n} = T([({s*.115},-0.25,0.80),({s*.165},-0.245,0.93),({s*.215},-0.235,1.07)], 0.1, [1.0,0.78,0.1], 20) | move(0,0.245,0) | scale(1,0.5,1) | move(0,-0.245,0) | smooth(89)
+in{n} = T([({s*.122},-0.292,0.845),({s*.165},-0.282,0.93),({s*.2},-0.258,1.015)], 0.056, [1.0,0.8,0.12], 16) | move(0,0.28,0) | scale(1,0.4,1) | move(0,-0.28,0) | smooth(89)
+''' for n,s in(('L',1),('R',-1))))
+orange=lambda p,n: mix(mix(O0,O1,sm(p[:,2],.2,.48)),O2,sm(n[:,2],.35,1)*.75)
+m.peint('corps','body',orange); m.peint('poitrail','body',lambda p,n:mix(BO,BL,sm(p[:,2],.24,.5)))
+def tete(p,n):
+    c=mix(mix(O0,O1,sm(p[:,2],.52,.7)),O2,sm(n[:,2],.3,1)*.8)
+    b=np.maximum(sm(-p[:,2]-.10*np.abs(p[:,0])*-1,-.655,-.625), 0)            # bas du visage
+    return mix(c,BL,b)
+m.peint('tete','head',tete); m.base('truffe','head',[N0,N1])
+m.peint('queue','tail',lambda p,n:mix(orange(p,n)*0+np.array(O1),BL,sm(p[:,2],.6,.66)))
+for l in('legFL','legFR','legBL','legBR'):
+    m.peint(l,l,lambda p,n:mix(mix(N0,N1,sm(n[:,2],.2,1)),orange(p,n),sm(p[:,2],.15,.23)))
+for l,x,y in(('legFL',.13,-.15),('legFR',-.13,-.15),('legBL',.145,.27),('legBR',-.145,.27)):
+    for dx in(-.05,0,.05):
+        m.meche(l,(x+dx,y-.075,.068),(dx*1.6,-1,-.42),(0,0,1),.105,.078,.08,[N0,N1,N1],-.12,forme='douce')
+        m.meche(l,(x+dx*1.12,y-.148,.03),(dx*1.6,-1,-.3),(0,0,1),.05,.03,.034,[(220,200,214),(255,252,248)],-.2,forme='douce')
+for s,k in((1,'L'),(-1,'R')):
+    m.peint('or'+k,'head',lambda p,n:mix(orange(p,n)*0+np.array(O1),N0,sm(p[:,2],.93,1.02))); m.base('in'+k,'head',[(255,176,150),(214,92,104)])
+    # joues : collerette rousse dessous, blanche dessus, couchée vers l'arrière
+    for col,off,L0,A in(([O1,O2,(255,200,112)],.035,.185,(22,-8,-38,-64)),([BO,BL,BL],0,.165,(12,-18,-46))):
+        for j,a in enumerate(A):
+            a=R(a); h=m.out('tete',(0,-.30+off,.675),(s*cos(a),-.2,sin(a)*.8)); m.meche('head',h[0]-h[1]*.022-V(0,.02,0),(s*cos(a)*.9,.62,sin(a)*.95-.12),h[1]+V(0,-.45,0),L0*(1-.06*abs(j-1.5)),.14,.06,col,.0,dos=True)
+    # œil : orbite, iris lumineux, éclat ; arcade sculptée au-dessus
+    p,n=m.hit('tete',(s*.112,-1,.735),(0,1,0)); d=V(s*.92,.42,.36); st=p-unit(d-n*(d@n))*.075
+    m.meche('head',st-n*.004,d,n,.168,.098,.03,[N0,N0],0,'douce',.08*s)
+    m.meche('head',st+unit(d)*.026+n*.006,d,n,.118,.06,.028,[(255,240,120),(255,210,40),(255,150,20)],0,'large',.08*s,glow=1)
+    m.meche('head',st+unit(d)*.046+n*.0165,d,n,.05,.028,.014,[(255,255,255),(255,255,235)],0,'douce',glow=1)
+    q,nb=m.hit('tete',(s*.05,-1,.757),(0,1,0)); m.meche('head',q-nb*.012,(s*.93,.36,.5),nb+V(0,-.1,.35),.2,.06,.07,[O0,O1,O2],.02,'douce',.08*s,dos=True)
+# houppe : cinq mèches qui coulent vers l'arrière
+for x,y,L in((.05,-.33,.2),(-.05,-.33,.2),(0,-.37,.26)):
+    h=m.out('tete',(x,y,.72),(x*1.2,-.12,1)); m.meche('head',h[0]-h[1]*.022,(x*2,1,.42),h[1],L,.12,.075,[O1,O2,(255,206,124)],.12,'douce',dos=True)
+# poitrail : trois rangs bien à plat
+for r,(z,L,sp) in enumerate(((.32,.15,40),(.41,.16,46),(.5,.16,50))):
+    m.rang('body','corps',(0,-.12,z),[R(a) for a in np.arange(-sp,sp+1,sp/(2.5 if r%2 else 2))],lambda a:(sin(a),-cos(a),0),lambda a:(sin(a)*.12,-.12,-1),L,.115,.05,[BO,BL,BL],.0,enf=.012,var=.04)
+# queue : rangs couchés, blanc au bout
+C_=[V(0,.38,.385),V(.01,.48,.40),V(.03,.58,.46),V(.055,.65,.56),V(.07,.67,.67),V(.07,.655,.79)]; Q=[.073,.104,.133,.146,.13,.091]
+for r in range(6):
+    T_=unit(C_[min(r+1,5)]-C_[max(r-1,0)]) if r<5 else V(-.1,-.35,1); T_=unit(T_); u=unit(np.cross(T_,V(1,0,0))); v=np.cross(T_,u); nn=(6,7,8,8,7,5)[r]
+    for k in range(nn):
+        a=2*pi*(k+.5*(r%2))/nn; d=u*cos(a)+v*sin(a); m.meche('tail',C_[r]+d*(Q[r]-.02),T_+d*.16*(r<4),d,(.16,.17,.18,.19,.2,.2)[r],.15 if r<5 else .11,.05,[BO,BL,BL] if r>3 else [O0 if r<2 else O1,O2,(255,190,96)],-.05,dos=r>3)
+print('renard2',m.tris(),'triangles',{l:sum(len(x[3]) for x in m.parts if x[0]==l) for l in {x[0] for x in m.parts}}); m.json('renard.json')

@@ -23,11 +23,15 @@ def T(p, r, k, n=16) = sweep(circle2d(r, segs=n), p, scales=k, cap="round")
 _M = sculta('''
 def S(w, d) = [(0, -d), (0.5*w, -0.35*d), (w, 0.25*d), (0, 0.45*d), (-w, 0.25*d), (-0.5*w, -0.35*d)]
 large = loft([(0, S(0.32,0.4)), (0.36, S(0.5,0.5)), (0.72, S(0.35,0.32)), (1, S(0.012,0.012))]) | smooth(38)
+douce = loft([(0, S(0.4,0.42)), (0.2, S(0.49,0.5)), (0.45, S(0.5,0.5)), (0.68, S(0.4,0.42)), (0.86, S(0.22,0.26)), (0.96, S(0.08,0.12)), (1, S(0.015,0.02))]) | smooth(85)
 fine = loft([(0, S(0.4,0.5)), (0.3, S(0.5,0.5)), (1, S(0.01,0.01))]) | smooth(38)
 ''')
 _P = dict(_M)
 for _k, (_p, _n, _i) in _M.items(): # dessous caché : retiré, sauf la tranche
     _f = unit(np.cross(_p[_i[:, 1]] - _p[_i[:, 0]], _p[_i[:, 2]] - _p[_i[:, 0]])); _M[_k] = (_p, _n, _i[(_f[:, 1] < .25) & (abs(_f[:, 2]) < .95)])
+def sm(x, a, b):
+    t = np.clip((x - a) / (b - a), 0, 1); return (t * t * (3 - 2 * t))[:, None]
+def mix(a, b, t): return np.array(a, float) * (1 - t) + np.array(b, float) * t
 def ramp(c, t):
     c = np.array(c, float); t = np.clip(t, 0, 1) * (len(c) - 1); i = np.minimum(t.astype(int), len(c) - 2); f = (t - i)[:, None]
     return c[i] * (1 - f) + c[i + 1] * f
@@ -39,6 +43,8 @@ class Modele:
         p, n, i = s.core[name]; t = p[:, axis]; lo = t.min() if lo is None else lo; hi = t.max() if hi is None else hi
         c = ramp(col, (t - lo) / (hi - lo)) * (0.86 + 0.14 * np.clip(n[:, 2:3] * .5 + .5, 0, 1) * 1.3)
         s.add(os, p, n, i, c, glow)
+    def peint(s, name, os, fn, glow=0):
+        p, n, i = s.core[name]; s.add(os, p, n, i, fn(p, n) * (0.9 + 0.13 * n[:, 2:3]), glow)
     def hit(s, name, o, d):
         """premier point touché depuis l'extérieur : rayon o + t d ; renvoie point, normale"""
         p, n, i = s.core[name]; o, d = V(*o), unit(V(*d)); a, b, c = p[i[:, 0]], p[i[:, 1]], p[i[:, 2]]
