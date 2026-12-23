@@ -86,5 +86,6 @@ Ce choix évite la répétition pour trois raisons :
 | M2 | Défi quotidien (un objectif par jour, récompense en âmes) | Idée |
 | M2 | Nouvelles zones après le Volcan | Idée |
 | M2 | Vrais modèles 3D (Blender) à la place des formes construites par code | Idée |
+| M1 | Bases des joueurs : voir `BASES.md` | En cours |
 
 **Point de réglage (M1) :** le coût total pour tout améliorer est d'environ 73 000 âmes. Les coûts de « Seconde chance » (x6 par niveau : 150, 900, 5 400) et d'« Emprise » et « Chance » (croissance 1,75 et 1,9) montent trop vite pour une session de 10 minutes. Voir `HANDOFF.md` pour les valeurs proposées. À valider en playtest avec des joueurs de 8 à 14 ans, car le gain par session n'est pas encore mesuré.
