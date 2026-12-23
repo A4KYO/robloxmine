@@ -13,7 +13,7 @@ local Window = require(script.Parent.Window)
 
 local Album = {}
 
-local NAMES: { [string]: string } = { normal = "Normal", dore = "★ Doré", geant = "⬆ Géant", cristal = "💎 Cristal" }
+local NAMES: { [string]: string } = { normal = "Normal", dore = "★ En or", geant = "⬆ XXL", cristal = "💎 Cristal" }
 
 function Album.new(window: Window.Window)
 	local cells: { [string]: { frame: Frame, label: TextLabel, variant: string } } = {}
