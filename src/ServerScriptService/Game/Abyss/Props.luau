@@ -7,6 +7,9 @@ local Abyss = require(ReplicatedStorage.Config.Abyss)
 
 local Props = {}
 
+-- L'import de Roblox Studio tourne chaque maillage d'un demi-tour sur lui-même.
+local IMPORT = CFrame.Angles(0, math.pi, 0)
+
 local data: any = nil
 do
 	local config = ReplicatedStorage:FindFirstChild("Config")
@@ -78,7 +81,7 @@ function Props.place(parent: Instance, model: string, origin: CFrame, biome: Aby
 		part.CanQuery = false
 		part.CastShadow = false
 		part.Size = Vector3.new(spec.size.X * w, spec.size.Y, spec.size.Z * w)
-		part.CFrame = origin * CFrame.new(spec.offset.X * w, spec.offset.Y, spec.offset.Z * w)
+		part.CFrame = origin * CFrame.new(spec.offset.X * w, spec.offset.Y, spec.offset.Z * w) * IMPORT
 		local tint, bright = spec.color, string.match(spec.name, "__lueur$") ~= nil
 		if biome then
 			tint, bright = color(spec.name, spec.color, biome)

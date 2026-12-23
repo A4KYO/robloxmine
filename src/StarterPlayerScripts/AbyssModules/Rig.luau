@@ -35,6 +35,9 @@ do
 	end
 end
 
+-- L'import de Roblox Studio tourne chaque maillage d'un demi-tour sur lui-même.
+local IMPORT = CFrame.Angles(0, math.pi, 0)
+
 local templates: { [string]: MeshPart } = {}
 local warned: { [string]: boolean } = {}
 
@@ -85,7 +88,7 @@ local function meshes(parent: Instance, kind: string, s: number, glow: Color3): 
 		part.Material = if bright then Enum.Material.Neon else spec.material
 		part.Transparency = 0
 		part.Parent = parent
-		table.insert(pieces, { part = part, offset = CFrame.new(spec.offset), size = spec.size, color = color, bone = spec.bone })
+		table.insert(pieces, { part = part, offset = CFrame.new(spec.offset) * IMPORT, size = spec.size, color = color, bone = spec.bone })
 	end
 	-- Les modèles générés sont en studs, à la taille réelle.
 	local bones: Models.Bones = { body = { pivot = Vector3.zero } }

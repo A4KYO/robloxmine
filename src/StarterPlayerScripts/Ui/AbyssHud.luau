@@ -65,7 +65,7 @@ function AbyssHud.new(root: Frame): AbyssHud
 	local title = line(top, 3, 22, Theme.text, 19)
 	local goal = line(top, 26, 18, Theme.muted, 15)
 
-	local bossFrame = panel(root, UDim2.fromOffset(240, 24), UDim2.new(0.5, -120, 0, 58), Theme.stroke)
+	local bossFrame = panel(root, UDim2.fromOffset(250, 26), UDim2.new(0.5, -125, 0, 4), Theme.stroke)
 	local bossFill, bossText = bar(bossFrame, Theme.purple)
 
 	local healthFrame = panel(root, UDim2.fromOffset(220, 30), UDim2.new(0.5, -110, 1, -36), Theme.stroke)
@@ -175,11 +175,13 @@ function AbyssHud.new(root: Frame): AbyssHud
 			lastHealth = health
 
 			local visible = not hidden and boss ~= nil and state.phase == "play"
+			-- La barre du boss remplace l'encart d'étage : son visage reste visible.
 			bossFrame.Visible = visible
+			top.Visible = not hidden and not visible
 			if not visible then
 				bossShown = false
 			elseif boss then
-				bossText.Text = bossName
+				bossText.Text = `Étage {state.floor} · {bossName}`
 				if not bossShown then
 					-- La barre du boss se remplit à son entrée.
 					bossShown = true

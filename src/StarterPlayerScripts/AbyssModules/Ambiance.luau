@@ -64,7 +64,7 @@ function Ambiance.apply(biomeIndex: number)
 		grading.Saturation = look.saturation
 		grading.Brightness = 0
 	end
-	local ambient = biome.glow:Lerp(Color3.new(0.34, 0.34, 0.38), 0.8)
+	local ambient = biome.glow:Lerp(Color3.new(0.4, 0.4, 0.45), 0.8)
 	Lighting.Ambient = ambient
 	Lighting.OutdoorAmbient = ambient
 	Lighting.Brightness = 0 -- salle fermée : ni soleil, ni lune, ni reflets du ciel

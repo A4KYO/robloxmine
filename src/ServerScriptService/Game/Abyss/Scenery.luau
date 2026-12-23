@@ -102,16 +102,17 @@ function Scenery.build(model: Model, center: Vector3, biome: Abyss.Biome, ceilin
 		local out = Vector3.new(math.cos(angle), 0, math.sin(angle))
 		return center + out * distance + Vector3.new(0, height, 0), -out
 	end
-	for i = 1, 4 do
-		torch(model, around(i, 4, 0.8, radius - 2, 0))
+	-- Angles choisis entre les cristaux et les rochers d'Arena (17° et 0° modulo 60°).
+	for i = 1, 6 do
+		torch(model, around(i, 6, math.rad(34), radius - 2, 0))
 	end
 	-- Tout ce qui suit reste contre les parois ou au plafond, loin du combat.
 	for i = 1, 8 do
 		local position, inward = around(i, 8, 0.15, 24 + (i % 2) * 14, ceiling)
 		Props.place(model, "grotte_stalactites", CFrame.lookAt(position, position + inward), biome)
 	end
-	for i = 1, 4 do
-		local position, inward = around(i, 4, 0.3, radius - 3, 0)
+	for i = 1, 3 do
+		local position, inward = around(i, 3, math.rad(47), radius - 3, 0)
 		Props.place(model, "grotte_champignons", CFrame.lookAt(position, position + inward), biome)
 	end
 	-- Brume rasante près des parois et poussière dans l'air.
