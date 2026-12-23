@@ -12,13 +12,15 @@ local player = Players.LocalPlayer
 
 local LIMIT = Abyss.Radius - 2
 local TOP = 27 -- sous le plafond
-local BOSS_ZOOM = 24
+local BOSS_ZOOM = 27
 local STEP = "GouffreCamera"
 
 local CaveCamera = {}
 
 local center: Vector3? = nil
-local savedZoom: number? = nil
+local savedZoom: { min: number, distance: number }? = nil
+local raw: CFrame? = nil -- caméra de Roblox avant correction
+local written = CFrame.identity
 
 -- Recule de `eye` vers `focus` jusqu'à rentrer dans le cylindre de la salle.
 function CaveCamera.clamp(focus: Vector3, eye: Vector3, middle: Vector3): Vector3
@@ -26,8 +28,10 @@ function CaveCamera.clamp(focus: Vector3, eye: Vector3, middle: Vector3): Vector
 	local ray = eye - focus
 	local flat = ray * Vector3.new(1, 0, 1)
 	local t = 1
-	local a, b, c = flat:Dot(flat), 2 * from:Dot(flat), from:Dot(from) - LIMIT * LIMIT
-	if a > 1e-4 and c < 0 then
+	-- Dos à la paroi, le joueur dépasse lui-même la limite.
+	local limit = math.max(LIMIT, from.Magnitude + 0.4)
+	local a, b, c = flat:Dot(flat), 2 * from:Dot(flat), from:Dot(from) - limit * limit
+	if a > 1e-4 then
 		t = math.min(t, (-b + math.sqrt(b * b - 4 * a * c)) / (2 * a))
 	end
 	local top = middle.Y + TOP
@@ -35,6 +39,15 @@ function CaveCamera.clamp(focus: Vector3, eye: Vector3, middle: Vector3): Vector
 		t = math.min(t, (top - focus.Y) / ray.Y)
 	end
 	return focus + ray * t
+end
+
+-- Le script de Roblox repart de l'orientation de la caméra : on lui rend la sienne avant son calcul.
+local function before()
+	local camera = Workspace.CurrentCamera
+	if raw and camera and camera.CFrame == written then
+		camera.CFrame = raw
+	end
+	raw = nil
 end
 
 local function step()
@@ -49,18 +62,26 @@ local function step()
 	end
 	local eye = camera.CFrame.Position
 	local inside = CaveCamera.clamp(focus, eye, middle)
-	if (inside - eye).Magnitude > 0.05 then
-		camera.CFrame = camera.CFrame.Rotation + inside
+	local lost = (inside - eye).Magnitude
+	if lost > 0.05 then
+		-- La distance perdue contre la paroi est reprise en hauteur : on voit le combat de haut.
+		local height = math.min(inside.Y + lost * 0.8, middle.Y + TOP)
+		raw = camera.CFrame
+		camera.CFrame = CFrame.lookAt(Vector3.new(inside.X, height, inside.Z), focus)
+		written = camera.CFrame
 	end
 end
 
 function CaveCamera.enter(middle: Vector3, boss: boolean)
 	if not center then
+		RunService:BindToRenderStep(STEP .. "Avant", Enum.RenderPriority.Camera.Value - 1, before)
 		RunService:BindToRenderStep(STEP, Enum.RenderPriority.Camera.Value + 1, step)
 	end
 	center = middle
 	if boss and not savedZoom then
-		savedZoom = player.CameraMinZoomDistance
+		local camera = Workspace.CurrentCamera
+		local distance = if camera then ((raw or camera.CFrame).Position - camera.Focus.Position).Magnitude else 13
+		savedZoom = { min = player.CameraMinZoomDistance, distance = distance }
 		player.CameraMinZoomDistance = math.min(BOSS_ZOOM, player.CameraMaxZoomDistance)
 	elseif not boss then
 		CaveCamera.unzoom()
@@ -68,16 +89,26 @@ function CaveCamera.enter(middle: Vector3, boss: boolean)
 end
 
 function CaveCamera.unzoom()
-	if savedZoom then
-		player.CameraMinZoomDistance = savedZoom
-		savedZoom = nil
+	local saved = savedZoom
+	if not saved then
+		return
 	end
+	savedZoom = nil
+	player.CameraMinZoomDistance = saved.min
+	-- Un maximum bref ramène la caméra à la distance choisie par le joueur.
+	local maximum = player.CameraMaxZoomDistance
+	player.CameraMaxZoomDistance = math.clamp(saved.distance, math.max(saved.min, 8), maximum)
+	task.delay(0.25, function()
+		player.CameraMaxZoomDistance = maximum
+	end)
 end
 
 function CaveCamera.leave()
 	if center then
 		center = nil
 		RunService:UnbindFromRenderStep(STEP)
+		RunService:UnbindFromRenderStep(STEP .. "Avant")
+		before()
 	end
 	CaveCamera.unzoom()
 end

@@ -81,7 +81,7 @@ function AbyssIntro.new(toggle: (on: boolean) -> ()): AbyssIntro
 
 		local elapsed = 0
 		local boss: Instance? = nil
-		local hidden: { any } = {}
+		local hidden: { BasePart } = {}
 		local focus = Vector3.zero -- position lissée du boss
 		local away = Vector3.zAxis -- les joueurs arrivent toujours de ce côté
 
@@ -111,10 +111,13 @@ function AbyssIntro.new(toggle: (on: boolean) -> ()): AbyssIntro
 			camera.CameraType = Enum.CameraType.Scriptable
 			-- Les piliers entre la caméra et le boss s'effacent le temps du plan.
 			for _, item in CollectionService:GetTagged("GouffrePilier") do
-				local gap = if item:IsA("BasePart") then item.Position - focus else nil
-				if gap and gap.Z > -4 and gap.Z < 45 and math.abs(gap.X) < 17 then
+				if not item:IsA("BasePart") then
+					continue
+				end
+				local gap = item.Position - focus
+				if gap.Z > -4 and gap.Z < 45 and math.abs(gap.X) < 17 then
+					item.LocalTransparencyModifier = 1
 					table.insert(hidden, item)
-					(hidden[#hidden]).LocalTransparencyModifier = 1
 				end
 			end
 			toggle(true)

@@ -102,10 +102,11 @@ function Portal.build(parent: Instance)
 	-- Pancarte basse sur le côté : plus haut, elle passe sous les boutons de l'écran.
 	local post = Build.part(parent, CFrame.new(POSITION + Vector3.new(11.5, 1.6, 4)), Vector3.new(0.5, 3.2, 0.5), Color3.fromRGB(100, 65, 40), Enum.Material.Wood)
 	Build.ghost(post)
-	local label = Build.sign(parent, POSITION + Vector3.new(11.5, 4.2, 4), 9, 2.6, "LE GOUFFRE\nMarche sur le disque violet")
+	local label = Build.sign(parent, POSITION + Vector3.new(11.5, 4.2, 4), 9, 2.6, "LE GOUFFRE\nEntre dans le portail")
 	local board = label.Parent
 	local margin = Instance.new("UIPadding")
 	margin.PaddingTop, margin.PaddingBottom = UDim.new(0.08, 0), UDim.new(0.14, 0)
+	margin.PaddingLeft, margin.PaddingRight = UDim.new(0.06, 0), UDim.new(0.06, 0)
 	margin.Parent = label
 	if board and board:IsA("BillboardGui") then
 		board.MaxDistance = 90

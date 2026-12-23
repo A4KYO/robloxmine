@@ -71,7 +71,7 @@ function Ambiance.apply(biomeIndex: number)
 	Lighting.EnvironmentDiffuseScale = 0
 	Lighting.EnvironmentSpecularScale = 0
 	Lighting.ClockTime = 0
-	Lighting.ExposureCompensation = -0.2
+	Lighting.ExposureCompensation = -0.1
 	Lighting.FogColor = biome.rock:Lerp(biome.glow, 0.12):Lerp(Color3.new(0, 0, 0), 0.55)
 	Lighting.FogStart = look.start
 	Lighting.FogEnd = look.stop
