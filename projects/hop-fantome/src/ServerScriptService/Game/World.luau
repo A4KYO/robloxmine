@@ -1,0 +1,250 @@
+--!strict
+-- Construit le décor dans workspace.Carte et règle l'ambiance. Tout est ancré.
+
+local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Zones = require(ReplicatedStorage.Config.Zones)
+local Layout = require(script.Parent.Logic.Layout)
+
+local World = {}
+
+local SEED = 4207
+local rgb = Color3.fromRGB
+local WIDTH = Zones.HALF_WIDTH * 2 + 120
+
+local map: Folder
+
+local function part(name: string, size: Vector3, cframe: CFrame, color: Color3, material: Enum.Material?): Part
+	local block = Instance.new("Part")
+	block.Name = name
+	block.Anchored = true
+	block.Size = size
+	block.CFrame = cframe
+	block.Color = color
+	block.Material = material or Enum.Material.SmoothPlastic
+	block.TopSurface = Enum.SurfaceType.Smooth
+	block.BottomSurface = Enum.SurfaceType.Smooth
+	block.Parent = map
+	return block
+end
+
+local function box(name: string, size: Vector3, position: Vector3, color: Color3, material: Enum.Material?): Part
+	return part(name, size, CFrame.new(position), color, material)
+end
+
+local function ball(diameter: number, position: Vector3, color: Color3, material: Enum.Material?): Part
+	local sphere = box("Boule", Vector3.one * diameter, position, color, material)
+	sphere.Shape = Enum.PartType.Ball
+	return sphere
+end
+
+-- Cylindre debout.
+local function column(height: number, diameter: number, base: Vector3, color: Color3, material: Enum.Material?): Part
+	local cylinder = part(
+		"Colonne",
+		Vector3.new(height, diameter, diameter),
+		CFrame.new(base + Vector3.new(0, height / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		color,
+		material
+	)
+	cylinder.Shape = Enum.PartType.Cylinder
+	return cylinder
+end
+
+local function ground(name: string, z0: number, z1: number, color: Color3)
+	box("Sol_" .. name, Vector3.new(WIDTH, 4, z1 - z0), Vector3.new(0, -2, (z0 + z1) / 2), color, Enum.Material.Grass)
+end
+
+local function hills(rng: Random, z0: number, z1: number, color: Color3)
+	for _, side in { -1, 1 } do
+		local z = z0
+		while z < z1 - 1 do
+			local depth = math.min(34, z1 - z)
+			local height = rng:NextInteger(14, 36)
+			box(
+				"Colline",
+				Vector3.new(44, height, depth),
+				Vector3.new(side * (Zones.HALF_WIDTH + 30), height / 2, z + depth / 2),
+				color:Lerp(rgb(30, 20, 50), 0.35),
+				Enum.Material.Slate
+			)
+			ball(depth * 0.7, Vector3.new(side * (Zones.HALF_WIDTH + 24), height, z + depth / 2), color:Lerp(rgb(30, 20, 50), 0.2))
+			z += depth
+		end
+	end
+end
+
+local function obstacle(spot: Layout.Spot)
+	local base = Vector3.new(spot.x, 0, spot.z)
+	local r, s = spot.radius, spot.size
+	local zone = spot.zone
+	if zone == "prairie" or zone == "foret" or zone == "jungle" then
+		local tall = (if zone == "jungle" then 13 elseif zone == "foret" then 10 else 7) * s
+		column(tall, r * 0.7, base, rgb(120, 80, 55), Enum.Material.Wood)
+		local leaves = if zone == "prairie" then rgb(150, 215, 110) elseif zone == "foret" then rgb(45, 115, 70) else rgb(30, 150, 100)
+		ball(r * 2, base + Vector3.new(0, tall, 0), leaves, Enum.Material.Grass)
+		ball(r * 1.4, base + Vector3.new(0, tall + r, 0), leaves:Lerp(rgb(255, 255, 255), 0.12), Enum.Material.Grass)
+	elseif zone == "banquise" then
+		local ice = rgb(170, 225, 255)
+		local spike = part("Glace", Vector3.new(r * 1.4, 9 * s, r * 1.4), CFrame.new(base + Vector3.new(0, 4 * s, 0)) * CFrame.Angles(0, spot.z, math.rad(8)), ice, Enum.Material.Ice)
+		spike.Transparency = 0.2
+		box("Neige", Vector3.new(r * 2, 2, r * 2), base + Vector3.new(0, 1, 0), rgb(245, 250, 255), Enum.Material.Snow)
+	elseif zone == "savane" then
+		ball(r * 2, base + Vector3.new(0, r * 0.6, 0), rgb(175, 120, 80), Enum.Material.Sandstone)
+		ball(r * 1.2, base + Vector3.new(r * 0.5, r * 1.6, 0), rgb(195, 140, 90), Enum.Material.Sandstone)
+	else
+		ball(r * 2, base + Vector3.new(0, r * 0.6, 0), rgb(45, 35, 45), Enum.Material.Basalt)
+		part("Pointe", Vector3.new(r, 8 * s, r), CFrame.new(base + Vector3.new(0, 4 * s, 0)) * CFrame.Angles(math.rad(6), spot.x, 0), rgb(60, 45, 55), Enum.Material.Basalt)
+		ball(r * 0.7, base + Vector3.new(0, 8 * s, 0), rgb(255, 120, 30), Enum.Material.Neon)
+	end
+end
+
+local function archway(zone: Zones.Zone)
+	local z = zone.z0 + 1
+	local wood = rgb(85, 60, 100)
+	for _, x in { -30, 30 } do
+		column(22, 3, Vector3.new(x, 0, z), wood, Enum.Material.Wood)
+		ball(4, Vector3.new(x, 23, z), rgb(255, 190, 90), Enum.Material.Neon)
+	end
+	local beam = box("Arche_" .. zone.id, Vector3.new(58, 6, 2), Vector3.new(0, 23, z), wood, Enum.Material.Wood)
+	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = face
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 20
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 1
+		label.Font = Enum.Font.FredokaOne
+		label.TextScaled = true
+		label.TextColor3 = rgb(255, 240, 200)
+		label.Text = zone.name
+		label.Parent = gui
+		gui.Parent = beam
+	end
+end
+
+local function manor()
+	local wall, roof, glow = rgb(95, 80, 125), rgb(50, 35, 70), rgb(255, 210, 110)
+	-- corps central, derrière l'autel : rien devant les tirs
+	box("Manoir", Vector3.new(44, 22, 14), Vector3.new(0, 11, -66), wall, Enum.Material.WoodPlanks)
+	box("Toit", Vector3.new(48, 3, 18), Vector3.new(0, 23.5, -66), roof, Enum.Material.Slate)
+	box("Toit2", Vector3.new(32, 4, 12), Vector3.new(0, 27, -66), roof, Enum.Material.Slate)
+	box("Porte", Vector3.new(8, 11, 0.6), Vector3.new(0, 5.5, -58.8), rgb(60, 35, 35), Enum.Material.Wood)
+	ball(1.2, Vector3.new(2.5, 5, -58.4), glow, Enum.Material.Neon)
+	for _, x in { -16, -8, 8, 16 } do
+		for _, y in { 7, 16 } do
+			box("Fenetre", Vector3.new(4, 5, 0.5), Vector3.new(x, y, -58.8), glow, Enum.Material.Neon)
+		end
+	end
+	for _, x in { -28, 28 } do
+		column(34, 12, Vector3.new(x, 0, -64), wall, Enum.Material.Brick)
+		ball(13, Vector3.new(x, 34, -64), roof, Enum.Material.Slate)
+		column(6, 1, Vector3.new(x, 39, -64), roof)
+		box("Fenetre", Vector3.new(3, 5, 0.5), Vector3.new(x, 24, -57.8), glow, Enum.Material.Neon)
+	end
+	for _, side in { -1, 1 } do
+		for index = 0, 4 do
+			local x = side * (24 + index * 4)
+			box("Cloture", Vector3.new(0.6, 5, 0.6), Vector3.new(x, 2.5, -20), roof, Enum.Material.Metal)
+		end
+		box("Barre", Vector3.new(17, 0.5, 0.4), Vector3.new(side * 32, 4, -20), roof, Enum.Material.Metal)
+		for _, z in { -46, -34 } do
+			box("Tombe", Vector3.new(4, 5, 1.2), Vector3.new(side * 40, 2.5, z), rgb(150, 150, 170), Enum.Material.Slate)
+		end
+		column(8, 1, Vector3.new(side * 12, 0, -20), roof, Enum.Material.Metal)
+		local lamp = ball(2.4, Vector3.new(side * 12, 9, -20), glow, Enum.Material.Neon)
+		local light = Instance.new("PointLight")
+		light.Color = glow
+		light.Range = 22
+		light.Parent = lamp
+		ball(5, Vector3.new(side * 19, 2.3, -52), rgb(255, 130, 40))
+	end
+end
+
+local function altar()
+	local spawn = Zones.SPAWN
+	column(0.3, 16, Vector3.new(spawn.X, 0, spawn.Z), rgb(70, 50, 100), Enum.Material.Slate)
+	local rune = column(0.4, 11, Vector3.new(spawn.X, 0, spawn.Z), rgb(130, 255, 220), Enum.Material.Neon)
+	rune.Transparency = 0.35
+	local light = Instance.new("PointLight")
+	light.Color = rune.Color
+	light.Range = 20
+	light.Parent = rune
+
+	local point = Instance.new("SpawnLocation")
+	point.Name = "Autel"
+	point.Anchored = true
+	point.Size = Vector3.new(8, 0.4, 8)
+	point.CFrame = CFrame.lookAt(Vector3.new(spawn.X, 0.3, spawn.Z), Vector3.new(spawn.X, 0.3, spawn.Z + 1))
+	point.Transparency = 1
+	point.CanCollide = false
+	point.Neutral = true
+	point.Duration = 0
+	point.Parent = map
+end
+
+-- Murs hors de `Carte` : ils retiennent les joueurs sans arrêter les fantômes
+-- (Roblox ignore CanQuery = false sur une pièce solide).
+local function invisibleWalls(z0: number, z1: number)
+	local limits = Instance.new("Folder")
+	limits.Name = "Limites"
+	local function wall(size: Vector3, position: Vector3)
+		local block = box("Mur", size, position, rgb(255, 255, 255))
+		block.Transparency = 1
+		block.CanTouch = false
+		block.Parent = limits
+	end
+	for _, side in { -1, 1 } do
+		wall(Vector3.new(2, 300, z1 - z0), Vector3.new(side * (Zones.HALF_WIDTH + 1), 150, (z0 + z1) / 2))
+	end
+	wall(Vector3.new(WIDTH, 300, 2), Vector3.new(0, 150, z0 - 1))
+	wall(Vector3.new(WIDTH, 300, 2), Vector3.new(0, 150, z1 + 1))
+	limits.Parent = workspace
+end
+
+local function ambiance()
+	Lighting.ClockTime = 18.2
+	Lighting.Brightness = 2
+	Lighting.Ambient = rgb(120, 95, 160)
+	Lighting.OutdoorAmbient = rgb(150, 120, 185)
+	local atmosphere = Instance.new("Atmosphere")
+	atmosphere.Density = 0.28
+	atmosphere.Offset = 0.1
+	atmosphere.Color = rgb(190, 150, 220)
+	atmosphere.Decay = rgb(110, 70, 130)
+	atmosphere.Glare = 0.2
+	atmosphere.Haze = 1.5
+	atmosphere.Parent = Lighting
+end
+
+-- Renvoie le dossier du décor et les obstacles (pour les trajets du troupeau).
+function World.build(): (Folder, { Layout.Spot })
+	map = Instance.new("Folder")
+	map.Name = "Carte"
+	local rng = Random.new(SEED)
+	local first, last = -Zones.MANOR_DEPTH, Zones.List[#Zones.List].z1
+
+	ground("manoir", first, 0, rgb(80, 95, 100))
+	hills(rng, first, 0, rgb(80, 95, 100))
+	for _, zone in Zones.List do
+		ground(zone.id, zone.z0, zone.z1, zone.ground)
+		hills(rng, zone.z0, zone.z1, zone.ground)
+		archway(zone)
+	end
+	local layoutRng = Random.new(SEED)
+	local spots = Layout.obstacles(function()
+		return layoutRng:NextNumber()
+	end)
+	for _, spot in spots do
+		obstacle(spot)
+	end
+	manor()
+	altar()
+	invisibleWalls(first, last)
+	ambiance()
+	map.Parent = workspace
+	return map, spots
+end
+
+return World

@@ -14,7 +14,7 @@ Textes visibles et commentaires en français. `--!strict` partout. Modules court
 - Temps écoulé dans un corps : fin (`temps`), sans utiliser de cœur. Un fantôme en vol au moment où le temps expire est résolu d'abord. Mort ou chute : fin (`chute`).
 - Gain = valeur x variante x chainMultiplier x (REPEAT_FACTOR si l'espèce est déjà dans la série) x albumBonus x (2 si tir fait depuis un dragon), arrondi, minimum 1. Mis en cagnotte et versé à la fin de la série, toujours en entier.
 - Échange : toucher un autre joueur en série échange corps et positions ; les deux repartent avec un temps plein, le tireur gagne un maillon et SWAP_GAIN x maillon. Une seule fois par paire et par série du tireur ; ensuite le fantôme traverse ce joueur. Un joueur humain est traversé.
-- "rebond" : un rebond sur le décor. "perce" : ignore le décor. "onde" : à l'arrivée d'une possession tirée depuis l'éléphant ET en entrant dans un éléphant, fige les animaux proches. "guide" : tourne vers la cible possédable la plus proche de l'axe.
+- "rebond" : un rebond sur le décor. "perce" : ignore le décor. "onde" : à l'arrivée d'une possession tirée depuis un éléphant, ou en entrant dans un éléphant, fige les animaux proches. "guide" : tourne vers la cible possédable la plus proche de l'axe.
 - Fin de série : retour à l'autel après RESTART_DELAY, humain.
 - Pleine lune : toutes les MOON_EVERY s, `workspace` attribut `PleineLune` (bool) et `PleineLuneChange` (heure serveur du prochain changement). À son début, au moins 3 animaux présents deviennent rares.
 

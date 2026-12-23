@@ -50,9 +50,9 @@ local Variants: { Variant } = {
 local Upgrades: { Upgrade } = {
 	{ id = "portee", name = "Portée", info = "Ton fantôme va plus loin", max = 10, cost = 40, growth = 1.7 },
 	{ id = "vitesse", name = "Vitesse", info = "Ton fantôme vole plus vite", max = 10, cost = 40, growth = 1.7 },
-	{ id = "duree", name = "Emprise", info = "Tu restes plus longtemps dans un corps", max = 10, cost = 60, growth = 1.75 },
-	{ id = "coeur", name = "Seconde chance", info = "Un tir raté pardonné par série", max = 3, cost = 150, growth = 6 },
-	{ id = "chance", name = "Chance", info = "Plus d'animaux dorés, géants et de cristal", max = 8, cost = 120, growth = 1.9 },
+	{ id = "duree", name = "Emprise", info = "Tu restes plus longtemps dans un corps", max = 10, cost = 60, growth = 1.5 },
+	{ id = "coeur", name = "Seconde chance", info = "Un tir raté pardonné par série", max = 3, cost = 150, growth = 3 },
+	{ id = "chance", name = "Chance", info = "Plus d'animaux dorés, géants et de cristal", max = 8, cost = 120, growth = 1.6 },
 }
 
 local variantById: { [string]: Variant } = {}
