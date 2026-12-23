@@ -194,3 +194,9 @@ Les MeshPart doivent garder leurs noms `modele__os__matiere` (n'importe quelle p
 - Lumière : 14 h, ColorCorrection `HopJour`, Bloom `HopEclat`, atmosphère bleue légère. Contour noir sur les noms d'arche et pseudos.
 - Hitbox inchangées. Girafe : vignette cadrée sur le haut de la tête.
 - `check.sh` : types=0, tests=0, build=0. Rien vu dans Studio. À vérifier : couleurs de sommet importées, rendu doré/cristal, scintillement du sol, contours (fantôme translucide), bloom sur les yeux, fluidité sur téléphone (~39 dalles à plots).
+
+## 23 décembre 2026 : tests de la v2 dans Studio
+- Import vérifié : 197 maillages, couleurs par sommet conservées, aucune rotation à l'import (`MeshModels.IMPORT = identity`).
+- Tir maintenu : ne part que sur une proie possible, assez proche et dégagée ; 0,35 s d'attente à l'arrivée dans un corps.
+- Tactile : caméra « Classic » imposée dans `Play/Camera` (la « suiveuse » se retournait vers le manoir).
+- Non testé : vrai téléphone, plusieurs joueurs, sauvegarde.

@@ -46,8 +46,44 @@ local function originPoint(): Vector3?
 	return if root and root:IsA("BasePart") then root.Position + Vector3.new(0, 1.5, 0) else nil
 end
 
--- Meilleure cible autour du rayon, avec son point d'interception.
-local function pick(ray: Ray, cone: number): (Targets.Target?, Vector3?)
+-- Point d'interception : où sera la cible quand le fantôme l'atteindra.
+local function intercept(target: Targets.Target, origin: Vector3, speed: number): Vector3
+	local lead = target.center(0)
+	for _ = 1, 3 do
+		lead = target.center((lead - origin).Magnitude / speed)
+	end
+	return lead
+end
+
+-- Tir automatique sûr : proie assez proche, ni décor ni animal trop fort sur le trajet.
+local function safe(prey: Targets.Target, point: Vector3): boolean
+	local origin = originPoint()
+	if not origin or not prey.possessable then
+		return false
+	end
+	local kind, range, _, radius = Me.shot()
+	local path = point - origin
+	-- Depuis l'autel, un raté ne coûte rien : toute la portée est permise.
+	if path.Magnitude > range * (if Me.species() then AUTO_RANGE else 1) then
+		return false
+	end
+	if kind ~= "perce" then
+		local hit = workspace:Raycast(origin, path, params)
+		if hit and hit.Distance < path.Magnitude - prey.radius - radius then
+			return false
+		end
+	end
+	local free = true
+	Targets.each(Players.LocalPlayer.UserId, function(target)
+		if not target.possessable and Motion.segmentSphere(origin, point, target.center(0), target.radius + radius) then
+			free = false
+		end
+	end)
+	return free
+end
+
+-- Meilleure cible autour du rayon, avec son point d'interception. `auto` : seulement les tirs sûrs.
+local function pick(ray: Ray, cone: number, auto: boolean?): (Targets.Target?, Vector3?)
 	local origin = originPoint()
 	if not origin then
 		return nil, nil
@@ -70,7 +106,7 @@ local function pick(ray: Ray, cone: number): (Targets.Target?, Vector3?)
 		end
 		-- On préfère ce qui est bien centré, proche et possédable.
 		local score = miss / allowed + along / 400 + (if target.possessable then 0 else 0.35)
-		if score < bestScore then
+		if score < bestScore and (not auto or safe(target, intercept(target, origin, speed))) then
 			bestScore = score
 			best = target
 		end
@@ -79,11 +115,7 @@ local function pick(ray: Ray, cone: number): (Targets.Target?, Vector3?)
 		return nil, nil
 	end
 	local target: Targets.Target = best
-	local lead = target.center(0)
-	for _ = 1, 3 do
-		lead = target.center((lead - origin).Magnitude / speed)
-	end
-	return target, lead
+	return target, intercept(target, origin, speed)
 end
 
 local function freePoint(ray: Ray): Vector3
@@ -99,32 +131,6 @@ end
 local function shootAt(ray: Ray, cone: number)
 	local _, point = pick(ray, cone)
 	Ghosts.fire(point or freePoint(ray))
-end
-
--- Tir automatique sûr : proie assez proche, ni décor ni animal trop fort sur le trajet.
-local function safe(prey: Targets.Target, point: Vector3): boolean
-	local origin = originPoint()
-	if not origin then
-		return false
-	end
-	local kind, range, _, radius = Me.shot()
-	local path = point - origin
-	if path.Magnitude > range * AUTO_RANGE then
-		return false
-	end
-	if kind ~= "perce" then
-		local hit = workspace:Raycast(origin, path, params)
-		if hit and hit.Distance < path.Magnitude - prey.radius - radius then
-			return false
-		end
-	end
-	local free = true
-	Targets.each(Players.LocalPlayer.UserId, function(target)
-		if not target.possessable and Motion.segmentSphere(origin, point, target.center(0), target.radius + radius) then
-			free = false
-		end
-	end)
-	return free
 end
 
 local function mouseRay(): Ray?
@@ -207,8 +213,8 @@ function Aim.update()
 	if holding then
 		local ray = centreRay()
 		if ray then
-			local prey, point = pick(ray, CENTRE_CONE)
-			if prey and prey.possessable and point and safe(prey, point) then
+			local _, point = pick(ray, CENTRE_CONE, true)
+			if point then
 				Ghosts.fire(point)
 			end
 		end

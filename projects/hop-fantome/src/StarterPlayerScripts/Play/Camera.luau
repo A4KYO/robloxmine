@@ -73,6 +73,8 @@ function Camera.fly()
 end
 
 function Camera.start()
+	-- La caméra « suiveuse » du tactile se retourne vers le manoir à chaque retour à l'autel.
+	player.DevTouchCameraMode = Enum.DevTouchCameraMovementMode.Classic
 	player:GetAttributeChangedSignal("Body"):Connect(function()
 		faceTime = if player:GetAttribute("Body") == "" then FACE_TIME else 0
 		task.defer(retarget)
