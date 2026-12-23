@@ -22,8 +22,8 @@ function RunHud.new(root: Frame, player: Player)
 
 	-- Une seule ligne fine : maillons, corps et temps, cagnotte et cœurs.
 	local card = Widgets.frame(holder, UDim2.fromOffset(190, 34), UDim2.new(0.5, -95, 0, 4), Theme.stroke)
-	card.BackgroundTransparency = 0.25
-	local edge = Widgets.stroke(card, Theme.violet, 2)
+	card.BackgroundTransparency = 0.2
+	local edge = Widgets.stroke(card, Theme.stroke, 3)
 	Widgets.gloss(card)
 	local cardScale = Widgets.scale(card)
 	local fill = Widgets.frame(card, UDim2.fromScale(1, 1), nil, Theme.mintDark)
@@ -36,8 +36,9 @@ function RunHud.new(root: Frame, player: Player)
 	local seconds = Widgets.label(card, { size = UDim2.new(0, 52, 1, -4), position = UDim2.new(1, -56, 0, 2), maxSize = 20, alignX = Enum.TextXAlignment.Right })
 	-- Pouvoir du corps, affiché quelques secondes à chaque changement.
 	local power = Widgets.label(holder, {
-		size = UDim2.fromOffset(290, 36), position = UDim2.new(0.5, -145, 1, -150), -- deux lignes au besoin maxSize = 17, color = Theme.gold,
+		size = UDim2.fromOffset(300, 32), position = UDim2.new(0.5, -150, 0, 108), maxSize = 16, -- deux lignes au besoin
 	})
+	Widgets.tint(power, Theme.gold)
 	power.Visible = false
 	local powerToken = 0
 
@@ -45,17 +46,19 @@ function RunHud.new(root: Frame, player: Player)
 		local frame = Widgets.frame(holder, UDim2.fromOffset(width, 34), UDim2.new(0.5, x, 0, 4), Theme.card)
 		frame.AnchorPoint = Vector2.new(anchorX, 0)
 		frame.BackgroundTransparency = 0.15
-		Widgets.stroke(frame, Theme.violet, 2)
+		Widgets.stroke(frame, Theme.stroke, 3)
 		Widgets.gloss(frame)
 		return frame
 	end
 	local chainBox = box(-101, 50, 1)
-	local chain = Widgets.label(chainBox, { size = UDim2.new(1, -4, 1, -4), position = UDim2.fromOffset(2, 2), maxSize = 26, color = Theme.gold })
+	local chain = Widgets.label(chainBox, { size = UDim2.new(1, -4, 1, -4), position = UDim2.fromOffset(2, 2), maxSize = 26 })
+	Widgets.tint(chain, Theme.gold)
 	local chainScale = Widgets.scale(chain)
 
 	local potBox = box(101, 92, 0)
 	Icon3D.new(potBox, "fantome", { size = UDim2.fromOffset(18, 18), position = UDim2.fromOffset(3, 1), emoji = "👻" })
-	local pot = Widgets.label(potBox, { size = UDim2.new(1, -25, 0, 18), position = UDim2.fromOffset(22, 1), maxSize = 17, color = Theme.mint })
+	local pot = Widgets.label(potBox, { size = UDim2.new(1, -25, 0, 18), position = UDim2.fromOffset(22, 1), maxSize = 17 })
+	Widgets.tint(pot, Theme.cyan)
 	local hearts = Widgets.frame(potBox, UDim2.new(1, -6, 0, 14), UDim2.fromOffset(3, 19))
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Horizontal
@@ -80,7 +83,7 @@ function RunHud.new(root: Frame, player: Player)
 		if nowUrgent ~= urgent then
 			urgent = nowUrgent
 			fill.BackgroundColor3 = if urgent then Theme.red else Theme.mintDark
-			edge.Color = if urgent then Theme.red else Theme.violet
+			edge.Color = if urgent then Theme.red else Theme.stroke
 			cardScale.Scale = 1
 			lastShown = -1
 		end

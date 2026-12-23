@@ -272,6 +272,16 @@ local function onShotEnd(result: Types.ShotResult)
 	end
 end
 
+-- Mon fantôme en vol (pour son contour).
+function Ghosts.localModel(): Model?
+	for _, ghost in ghosts do
+		if ghost.userId == LOCAL_ID then
+			return ghost.visual.model
+		end
+	end
+	return nil
+end
+
 function Ghosts.start()
 	task.spawn(function()
 		decor.FilterDescendantsInstances = { workspace:WaitForChild("Carte") }

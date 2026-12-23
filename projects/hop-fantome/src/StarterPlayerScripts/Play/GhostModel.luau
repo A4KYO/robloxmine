@@ -11,7 +11,8 @@ local MESH_HEIGHT = 2
 local CENTER = Vector3.new(0, MESH_HEIGHT / 2, 0)
 
 type Piece = { part: BasePart, weld: Weld, spec: Models.Part }
-export type Visual = { root: Part, size: number, pieces: { Piece }? }
+-- `model` contient la racine et ses pièces (contour : Highlight sur un Model).
+export type Visual = { model: Model, root: Part, size: number, pieces: { Piece }? }
 
 local free: { Visual } = {}
 local HIDDEN = CFrame.new(0, -500, 0)
@@ -29,6 +30,14 @@ local function pose(spec: Models.Part, scale: number, turn: CFrame?): CFrame
 		return CFrame.new((bone.pivot - CENTER) * scale) * turn * CFrame.new((spec.offset - bone.pivot) * scale) * MeshModels.IMPORT
 	end
 	return CFrame.new((spec.offset - CENTER) * scale) * MeshModels.IMPORT
+end
+
+local function wrap(root: Part, size: number, pieces: { Piece }?): Visual
+	local model = Instance.new("Model")
+	model.Name = "HopFantome"
+	root.Parent = model
+	model.PrimaryPart = root
+	return { model = model, root = root, size = size, pieces = pieces }
 end
 
 local function buildMesh(): Visual
@@ -54,7 +63,7 @@ local function buildMesh(): Visual
 			table.insert(pieces, { part = part, weld = weld, spec = spec })
 		end
 	end
-	return { root = root, size = MESH_HEIGHT, pieces = pieces }
+	return wrap(root, MESH_HEIGHT, pieces)
 end
 
 local function build(): Visual
@@ -87,7 +96,7 @@ local function build(): Visual
 	end
 	piece(Vector3.new(0.16, 0.2, 0.1), Vector3.new(0, -0.18, -0.47), Color3.fromRGB(30, 30, 60), 0)
 	piece(Vector3.new(0.7, 0.6, 0.9), Vector3.new(0, -0.15, 0.45), white, 0.5)
-	return { root = root, size = 1 }
+	return wrap(root, 1, nil)
 end
 
 -- La taille est fixée à la sortie de la réserve : les bouts soudés sont replacés à l'échelle.
@@ -124,13 +133,13 @@ end
 function GhostModel.take(radius: number): Visual
 	local visual = table.remove(free) or build()
 	visual.root.CFrame = HIDDEN
-	visual.root.Parent = workspace
+	visual.model.Parent = workspace
 	resize(visual, math.clamp(radius * 1.6, 2, 9))
 	return visual
 end
 
 function GhostModel.give(visual: Visual)
-	visual.root.Parent = nil
+	visual.model.Parent = nil
 	table.insert(free, visual)
 end
 

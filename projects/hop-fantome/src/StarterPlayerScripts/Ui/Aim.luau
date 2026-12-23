@@ -12,14 +12,14 @@ local Widgets = require(script.Parent.Widgets)
 local Aim = {}
 
 function Aim.new(root: Frame)
-	local box = Widgets.frame(root, UDim2.fromOffset(270, 46), UDim2.new(0.5, 0, 1, -20), Theme.panel)
+	local box = Widgets.frame(root, UDim2.fromOffset(270, 36), UDim2.new(0.5, 0, 1, -122), Theme.panel)
 	box.AnchorPoint = Vector2.new(0.5, 1)
-	box.BackgroundTransparency = 0.1
+	box.BackgroundTransparency = 0.15
 	box.Visible = false
 	local edge = Widgets.stroke(box, Theme.mint, 3)
 	Widgets.gloss(box)
-	local icon = Icon3D.new(box, "fantome", { size = UDim2.fromOffset(40, 40), position = UDim2.fromOffset(4, 3), emoji = "👻" })
-	local text = Widgets.label(box, { size = UDim2.new(1, -54, 1, -6), position = UDim2.fromOffset(48, 3), maxSize = 18 })
+	local icon = Icon3D.new(box, "fantome", { size = UDim2.fromOffset(42, 42), position = UDim2.fromOffset(2, -5), emoji = "👻" })
+	local text = Widgets.label(box, { size = UDim2.new(1, -52, 1, -4), position = UDim2.fromOffset(46, 2), maxSize = 18 })
 	local scale = Widgets.scale(box)
 	local current: string? = nil
 

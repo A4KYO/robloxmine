@@ -37,8 +37,8 @@ local FOV = 25
 local SILHOUETTE = Color3.fromRGB(22, 10, 44)
 -- Mêmes teintes que Play/AnimalModel.
 local TINTS: { [string]: { color: Color3, keep: number } } = {
-	dore = { color = Color3.fromRGB(255, 196, 40), keep = 0.12 },
-	cristal = { color = Color3.fromRGB(90, 235, 255), keep = 0.15 },
+	dore = { color = Color3.fromRGB(255, 205, 45), keep = 0.12 },
+	cristal = { color = Color3.fromRGB(120, 235, 255), keep = 0.15 },
 }
 local HEAD = { head = true, earL = true, earR = true, trunk = true }
 
@@ -63,7 +63,12 @@ local function build(viewport: ViewportFrame, camera: Camera, name: string, zoom
 			table.insert(pieces, { part = part, color = spec.color, material = spec.material })
 			Framing.corners(spec.offset, spec.size, all)
 			if animal and HEAD[spec.bone] then
-				Framing.corners(spec.offset, spec.size, head)
+				if name == "girafe" and spec.bone == "head" then
+					-- La tête de la girafe comprend le cou : on ne cadre que le haut.
+					Framing.corners(spec.offset + Vector3.new(0, spec.size.Y * 0.22, 0), spec.size * Vector3.new(1, 0.55, 1), head)
+				else
+					Framing.corners(spec.offset, spec.size, head)
+				end
 			end
 		end
 	end
@@ -149,7 +154,7 @@ function Icon3D.new(parent: Instance, model: string, props: Props): Icon
 				local text = Instance.new("TextLabel")
 				text.BackgroundTransparency = 1
 				text.Size = UDim2.fromScale(1, 1)
-				text.Font = Theme.font
+				text.FontFace = Theme.face
 				text.TextColor3 = Theme.text
 				text.TextScaled = true
 				text.Parent = holder

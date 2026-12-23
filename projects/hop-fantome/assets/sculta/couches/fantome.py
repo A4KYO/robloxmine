@@ -1,3 +1,6 @@
+#os body 0 0 0.5
+#os armL 0.14 0 0.55
+#os armR -0.14 0 0.55
 from forge import *
 from math import sin, cos, pi, radians as R
 W,P,I,D=(196,232,255),(138,170,255),(98,84,240),(48,28,150); N0,N1=(16,8,48),(50,28,120); G=[(30,190,240),(110,250,245),(240,255,255)]
@@ -24,4 +27,4 @@ for r,(z,L,n) in enumerate(((.33,.25,8),(.47,.22,9))):
 # mains : trois griffes lumineuses courtes
 for n,s in(('armL',1),('armR',-1)):
     for k in(-1,0,1): m.meche(n,(s*.335+k*.042,-.262,.462),(k*.2,-1,-.2),(0,0,1),.095,.05,.05,G,-.3,'douce',glow=1)
-print('fantome3',m.tris(),'triangles'); m.json('fantome.json')
+print('fantome',m.tris(),'triangles'); m.json('fantome.json')

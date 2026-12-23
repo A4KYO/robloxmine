@@ -13,7 +13,7 @@ local ACTIVE = Color3.fromRGB(176, 122, 20)
 function Moon.new(root: Frame)
 	local pill = Widgets.frame(root, UDim2.fromOffset(220, 24), UDim2.new(0.5, -110, 0, 44), Theme.panel)
 	pill.Visible = false
-	local edge = Widgets.stroke(pill, Theme.stroke, 2)
+	local edge = Widgets.stroke(pill, Theme.stroke, 3)
 	Widgets.gloss(pill)
 	local icon = Icon3D.new(pill, "icone_lune", { size = UDim2.fromOffset(28, 28), position = UDim2.fromOffset(2, -2), emoji = "🌙" })
 	local text = Widgets.label(pill, { size = UDim2.new(1, -36, 1, -2), position = UDim2.fromOffset(32, 1), maxSize = 15 })

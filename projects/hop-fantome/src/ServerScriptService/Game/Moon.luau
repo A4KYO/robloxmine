@@ -20,7 +20,7 @@ local function set(on: boolean, duration: number)
 	active = on
 	workspace:SetAttribute("PleineLune", on)
 	workspace:SetAttribute("PleineLuneChange", workspace:GetServerTimeNow() + duration)
-	Lighting.ClockTime = if on then 0 else 15.5
+	Lighting.ClockTime = if on then 0 else 14
 end
 
 function Moon.start()

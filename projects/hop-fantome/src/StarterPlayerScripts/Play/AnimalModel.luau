@@ -43,8 +43,9 @@ export type Rig = {
 	lagSpeed: number,
 }
 
-local GOLD = Color3.fromRGB(255, 196, 40)
-local CRYSTAL = Color3.fromRGB(90, 235, 255)
+-- La couleur d'une pièce peinte multiplie ses couleurs de sommet : teintes claires pour rester lisibles.
+local GOLD = Color3.fromRGB(255, 205, 45)
+local CRYSTAL = Color3.fromRGB(120, 235, 255)
 
 local AnimalModel = {}
 
@@ -129,9 +130,19 @@ local function blank(species: Types.Species, variant: Types.VariantId, h: number
 	}
 end
 
-local function recolor(part: BasePart, variant: Types.VariantId, group: string)
+local function recolor(part: BasePart, variant: Types.VariantId, group: string, painted: boolean)
 	local color = part.Color
-	if variant == "dore" then
+	if painted then
+		-- SmoothPlastic + reflet : Metal, Glass et Neon abîment les couleurs de sommet.
+		if variant == "dore" then
+			part.Color = GOLD
+			part.Reflectance = 0.18
+		elseif variant == "cristal" then
+			part.Color = CRYSTAL
+			part.Reflectance = 0.3
+			part.Transparency = 0.15
+		end
+	elseif variant == "dore" then
 		part.Color = GOLD:Lerp(color, 0.12)
 		part.Material = Enum.Material.Metal
 		part.Reflectance = 0.25
@@ -189,6 +200,11 @@ end
 
 local function addEffects(rig: Rig)
 	if rig.variant == "dore" then
+		local light = Instance.new("PointLight")
+		light.Color = GOLD
+		light.Range = math.clamp(rig.height * 2, 6, 24)
+		light.Brightness = 1.2
+		light.Parent = rig.body
 		local sparkles = Instance.new("Sparkles")
 		sparkles.SparkleColor = Color3.fromRGB(255, 230, 120)
 		sparkles.Parent = rig.body
@@ -238,11 +254,10 @@ local function fromMeshes(rig: Rig, scale: number)
 			local part = MeshModels.clone(spec, all)
 			assert(part, "maillage absent")
 			part.CFrame = MeshModels.placement(spec, all)
-			local matter = MeshModels.matter(spec.name)
 			if not MeshModels.isEye(spec.name) then
-				recolor(part, rig.variant, group)
-			else
-				table.insert(rig.eyes, { part = part, size = part.Size, reflect = matter == "reflet" })
+				recolor(part, rig.variant, group, true)
+			elseif MeshModels.blinks(spec.name, spec.bone) then
+				table.insert(rig.eyes, { part = part, size = part.Size, reflect = MeshModels.matter(spec.name) == "eclat" })
 			end
 			attach(rig, primaries, group, part, if bone then bone.pivot * scale else nil)
 		end
@@ -267,7 +282,7 @@ local function fromPieces(rig: Rig, plan: Specs.Plan)
 			part.CFrame = CFrame.new(piece.pos * h) * CFrame.fromOrientation(rot.X, rot.Y, rot.Z)
 			local eye = piece.color == "k" or (piece.color == "w" and group == "head")
 			if not eye then
-				recolor(part, rig.variant, group)
+				recolor(part, rig.variant, group, false)
 			end
 			local pivot = plan.pivots[group]
 			attach(rig, primaries, group, part, if pivot then pivot * h else nil)

@@ -396,7 +396,7 @@ test("MeshModels avec un faux manifeste", function()
 			bones = { body = { pivot = Vector3.zero } },
 			parts = {
 				spec("caisse__body__bois", Vector3.new(2, 4, 2), Vector3.new(0, 2, 0)),
-				spec("caisse__body__oeil_noir", Vector3.new(1, 1, 1), Vector3.new(1, 3, -1)),
+				spec("caisse__body__lueur", Vector3.new(1, 1, 1), Vector3.new(1, 3, -1)),
 			},
 		},
 	}
@@ -409,7 +409,13 @@ test("MeshModels avec un faux manifeste", function()
 		mesh.Parent = folder
 	end
 	eq(MeshModels.has("caisse"), true)
-	eq(MeshModels.isEye("caisse__body__oeil_noir"), true)
+	eq(MeshModels.isEye("caisse__body__lueur"), true)
+	eq(MeshModels.isEye("caisse__head__eclat"), true)
+	eq(MeshModels.blinks("souris__head__lueur", "head"), true)
+	eq(MeshModels.blinks("fantome__body__eclat", "body"), true)
+	eq(MeshModels.blinks("dragon__legFL__lueur", "legFL"), false)
+	eq(MeshModels.blinks("dragon__body__lueur", "body"), false)
+	eq(MeshModels.blinks("souris__head__peint", "head"), false)
 	eq(MeshModels.isEye("caisse__body__bois"), false)
 	local copy = MeshModels.clone(manifest.caisse.parts[1], Vector3.new(2, 1, 3))
 	eq(copy.Size, Vector3.new(4, 4, 6))

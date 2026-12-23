@@ -185,7 +185,7 @@ def luau(models):
     path = ROOT + "/src/ReplicatedStorage/Config/Models.luau"
     types = re.search(r"export type Bone.*?export type Model = [^\n]*\n", open(path, encoding="utf-8").read(), re.S)[0]
     v = lambda t: "Vector3.new(%s)" % ", ".join("%g" % c for c in t)
-    out = ["--!strict", "-- Manifeste des maillages (ReplicatedStorage.HopModeles). Généré par assets/sculta/build.py : ne pas modifier.",
+    out = ["--!strict", "-- Manifeste des maillages (ReplicatedStorage.HopModeles). Généré par assets/sculta/couches/export.py : ne pas modifier.",
            "-- Axes Roblox, studs, origine au sol au centre, façade vers -Z.",
            "-- offset = centre de la boîte englobante ; pivot = articulation ; même repère.", "", types,
            "local Models: { [string]: Model } = {"]

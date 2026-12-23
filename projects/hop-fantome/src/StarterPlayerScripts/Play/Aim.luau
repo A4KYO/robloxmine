@@ -168,6 +168,11 @@ function Aim.start()
 	end)
 end
 
+-- Modèle déjà surligné par la visée (un seul Highlight s'affiche par modèle).
+function Aim.target(): Instance?
+	return highlight.Adornee
+end
+
 function Aim.update()
 	-- Bouton tactile maintenu : on retire dès que la recharge le permet.
 	if holding then

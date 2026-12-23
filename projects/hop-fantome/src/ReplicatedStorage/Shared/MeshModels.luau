@@ -69,10 +69,15 @@ function MeshModels.matter(partName: string): string
 	return string.match(partName, "^.-__.-__(.+)$") or ""
 end
 
--- Yeux et reflets : jamais recolorés.
+-- Lueurs (yeux, mais aussi griffes, lave, fenêtres) : jamais recolorées ni articulation principale.
 function MeshModels.isEye(partName: string): boolean
 	local matter = MeshModels.matter(partName)
-	return matter == "oeil_blanc" or matter == "oeil_noir" or matter == "reflet"
+	return matter == "lueur" or matter == "eclat"
+end
+
+-- Ne clignent que les yeux : lueurs de la tête, ou du corps du fantôme.
+function MeshModels.blinks(partName: string, bone: string): boolean
+	return MeshModels.isEye(partName) and (bone == "head" or string.match(partName, "^fantome__body__") ~= nil)
 end
 
 -- Boîte englobante du modèle entier, à l'échelle 1.

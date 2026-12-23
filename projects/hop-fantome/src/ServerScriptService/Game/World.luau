@@ -15,6 +15,10 @@ local World = {}
 local SEED = 4207
 local rgb = Color3.fromRGB
 local WIDTH = Zones.HALF_WIDTH * 2 + 120
+local MANOR_GROUND = rgb(130, 95, 210)
+local TILE = Vector3.new(100, 0, 85) -- maillage « dalle »
+local TILE_COLUMNS = 3
+local TILE_LIFT = 0.02 -- juste au-dessus du sol de collision
 
 local map: Folder
 local built: { BasePart } = {}
@@ -74,6 +78,15 @@ end
 
 local function ground(name: string, z0: number, z1: number, color: Color3)
 	box("Sol_" .. name, Vector3.new(WIDTH, 4, z1 - z0), Vector3.new(0, -2, (z0 + z1) / 2), color)
+	-- Dalles à plots par-dessus, étirées pour remplir exactement le rectangle.
+	local rows = math.max(1, math.ceil((z1 - z0) / TILE.Z - 0.01))
+	local width, depth = WIDTH / TILE_COLUMNS, (z1 - z0) / rows
+	for column = 0, TILE_COLUMNS - 1 do
+		for row = 0, rows - 1 do
+			local origin = CFrame.new(-WIDTH / 2 + (column + 0.5) * width, TILE_LIFT, z0 + (row + 0.5) * depth)
+			Decor.place("dalle", origin, Vector3.new(width / TILE.X, 1, depth / TILE.Z), { ground = color })
+		end
+	end
 end
 
 -- Les falaises du maillage regardent -X : demi-tour du côté gauche pour qu'elles donnent sur le couloir.
@@ -178,6 +191,8 @@ local function archway(zone: Zones.Zone)
 		label.Font = Enum.Font.FredokaOne
 		label.TextScaled = true
 		label.TextColor3 = rgb(255, 240, 200)
+		label.TextStrokeColor3 = rgb(20, 10, 35)
+		label.TextStrokeTransparency = 0
 		label.Text = zone.name
 		label.Parent = gui
 		gui.Parent = sign
@@ -278,7 +293,7 @@ end
 
 -- Bandes ondulées aux changements de zone et plaques de chemin : à des hauteurs distinctes, sans chevauchement.
 local function groundDetails(rng: Random)
-	local previous = rgb(80, 95, 100)
+	local previous = MANOR_GROUND
 	local segments = 16
 	local length = (Zones.HALF_WIDTH * 2) / segments
 	for _, zone in Zones.List do
@@ -303,7 +318,7 @@ local function groundDetails(rng: Random)
 			z += 14
 		end
 	end
-	path(-13, -4, rgb(80, 95, 100))
+	path(-13, -4, MANOR_GROUND)
 	for _, zone in Zones.List do
 		path(zone.z0 + 9, zone.z1 - 16, zone.ground)
 	end
@@ -323,11 +338,11 @@ local function dressing(spots: { Layout.Spot }, first: number, last: number)
 	if MeshModels.has("volcan") then
 		local low, high = MeshModels.bounds("volcan")
 		local center = last + (high.Z - low.Z) / 2 + 12
-		Decor.slab("Sol_fond", Vector3.new(WIDTH, 4, (center - last) * 2), CFrame.new(0, -2, center + 1), rgb(75, 60, 70))
+		Decor.slab("Sol_fond", Vector3.new(WIDTH, 4, (center - last) * 2), CFrame.new(0, -2, center + 1), rgb(100, 40, 52))
 		Decor.place("volcan", at(0, 0, center), Vector3.one, { shadow = true })
 	else
 		-- Sans maillage : une dalle de sol et un pan de roche ferment la vue (le mur invisible retient déjà).
-		local rock = rgb(75, 60, 70)
+		local rock = rgb(100, 40, 52)
 		Decor.slab("Sol_fond", Vector3.new(WIDTH, 4, 16), CFrame.new(0, -2, last + 8), rock)
 		Decor.slab("Paroi_fond", Vector3.new(WIDTH, 60, 4), CFrame.new(0, 28, last + 18), rock)
 	end
@@ -336,20 +351,33 @@ local function dressing(spots: { Layout.Spot }, first: number, last: number)
 	end
 end
 
+-- Plein jour vif (la pleine lune assombrit, voir Moon).
 local function ambiance()
-	Lighting.ClockTime = 15.5
-	Lighting.Brightness = 2.6
-	Lighting.Ambient = rgb(165, 155, 180)
-	Lighting.OutdoorAmbient = rgb(185, 180, 200)
-	Lighting.EnvironmentDiffuseScale = 0.4
+	Lighting.ClockTime = 14
+	Lighting.Brightness = 2.8
+	Lighting.Ambient = rgb(150, 150, 165)
+	Lighting.OutdoorAmbient = rgb(175, 180, 195)
+	Lighting.EnvironmentDiffuseScale = 0.5
+	Lighting.EnvironmentSpecularScale = 0.5
 	local atmosphere = Instance.new("Atmosphere")
-	atmosphere.Density = 0.22
+	atmosphere.Density = 0.18
 	atmosphere.Offset = 0.1
-	atmosphere.Color = rgb(225, 205, 245)
-	atmosphere.Decay = rgb(170, 140, 200)
-	atmosphere.Glare = 0.2
-	atmosphere.Haze = 1
+	atmosphere.Color = rgb(200, 225, 255)
+	atmosphere.Decay = rgb(140, 180, 235)
+	atmosphere.Glare = 0.1
+	atmosphere.Haze = 0.6
 	atmosphere.Parent = Lighting
+	local colors = Instance.new("ColorCorrectionEffect")
+	colors.Name = "HopJour"
+	colors.Saturation = 0.15
+	colors.Contrast = 0.05
+	colors.Parent = Lighting
+	local bloom = Instance.new("BloomEffect")
+	bloom.Name = "HopEclat"
+	bloom.Intensity = 0.3
+	bloom.Size = 16
+	bloom.Threshold = 1.6
+	bloom.Parent = Lighting
 end
 
 -- Renvoie le dossier du décor et les obstacles (pour les trajets du troupeau).
@@ -361,8 +389,8 @@ function World.build(): (Folder, { Layout.Spot })
 	local rng = Random.new(SEED)
 	local first, last = -Zones.MANOR_DEPTH, Zones.List[#Zones.List].z1
 
-	ground("manoir", first, 0, rgb(80, 95, 100))
-	hills(rng, first, 0, rgb(80, 95, 100))
+	ground("manoir", first, 0, MANOR_GROUND)
+	hills(rng, first, 0, MANOR_GROUND)
 	for _, zone in Zones.List do
 		ground(zone.id, zone.z0, zone.z1, zone.ground)
 		hills(rng, zone.z0, zone.z1, zone.ground)
@@ -377,7 +405,10 @@ function World.build(): (Folder, { Layout.Spot })
 	end
 	manor()
 	altar()
-	groundDetails(Random.new(SEED + 1))
+	-- Lisières et chemin se battraient avec les dalles : repli seulement.
+	if not MeshModels.has("dalle") then
+		groundDetails(Random.new(SEED + 1))
+	end
 	dressing(spots, first, last)
 	invisibleWalls(first, last)
 	ambiance()

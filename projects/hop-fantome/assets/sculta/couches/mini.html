@@ -1,0 +1,28 @@
+<!doctype html><meta charset=utf8><style>
+@font-face{font-family:LG;src:url(/node_modules/@fontsource/luckiest-guy/files/luckiest-guy-latin-400-normal.woff2)}
+body{margin:0;overflow:hidden}canvas{display:block}#t{position:absolute;left:0;width:100%;text-align:center;font-family:LG;line-height:1;letter-spacing:3px;filter:drop-shadow(0 9px 0 #14062c)}
+#t span{-webkit-text-stroke:30px #14062c;paint-order:stroke fill;display:inline-block;padding:0 14px}#t .a{color:#fff}#t .b{color:#ffd23a}</style><div id=t></div>
+<script type=importmap>{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<script type=module>
+import * as T from 'three';const k=new URLSearchParams(location.search).get('k'),W=innerWidth,H=innerHeight;
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);r.setPixelRatio(devicePixelRatio);document.body.prepend(r.domElement);r.shadowMap.enabled=true;
+const S=new T.Scene();{const c=document.createElement('canvas');c.width=4;c.height=512;const g=c.getContext('2d'),q=g.createLinearGradient(0,0,0,512);[[0,'#2f6bff'],[.5,'#7cc6ff'],[1,'#e8f8ff']].forEach(a=>q.addColorStop(...a));g.fillStyle=q;g.fillRect(0,0,4,512);S.background=new T.CanvasTexture(c);S.background.colorSpace=T.SRGBColorSpace}
+S.fog=new T.Fog(0xbfe4ff,60,190);S.add(new T.HemisphereLight(0xffffff,0xa8c890,2.1));const l=new T.DirectionalLight(0xfff0d6,2.9);l.position.set(-26,42,38);l.castShadow=true;l.shadow.mapSize.set(4096,4096);l.shadow.normalBias=.05;l.shadow.radius=3;Object.assign(l.shadow.camera,{left:-60,right:60,top:60,bottom:-60,far:170});S.add(l);const bk=new T.DirectionalLight(0xb48cff,1.6);bk.position.set(20,18,-30);S.add(bk);
+const C={};async function load(n){return C[n]??=await(await fetch('/couches/'+n+'.json')).json()}
+async function put(n,x,z,ry=0,s=1,o={}){const G=new T.Group();for(const m of await load(n)){const e=new T.BufferGeometry(),F=a=>{const v=new Float32Array(a.length);for(let i=0;i<a.length;i+=3){v[i]=a[i];v[i+1]=a[i+2];v[i+2]=-a[i+1]}return v};e.setAttribute('position',new T.BufferAttribute(F(m.p),3));e.setAttribute('normal',new T.BufferAttribute(F(m.n),3));const c=new Float32Array(m.c.length),K=new T.Color(),tn=o.t?new T.Color(o.t):null;for(let i=0;i<c.length;i+=3){K.setRGB(m.c[i]/255,m.c[i+1]/255,m.c[i+2]/255,T.SRGBColorSpace);if(tn)K.multiply(tn);c.set([K.r,K.g,K.b],i)}e.setAttribute('color',new T.BufferAttribute(c,3));e.setIndex(m.i);
+ const q=new T.Mesh(e,m.g?new T.MeshBasicMaterial({vertexColors:true}):new T.MeshStandardMaterial({vertexColors:true,roughness:.5}));q.castShadow=!m.g;q.receiveShadow=true;G.add(q);
+ if(!m.g&&!o.p)G.add(new T.Mesh(e,new T.ShaderMaterial({side:T.BackSide,vertexShader:'void main(){vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);vec3 n=normalMatrix*normal;p.xy+=normalize(n.xy+1e-5)*.0042*p.w*vec2('+(H/W).toFixed(3)+',1.);p.z+=.002*p.w;gl_Position=p;}',fragmentShader:'void main(){gl_FragColor=vec4(.05,.02,.09,1.);}'})))}
+ G.position.set(x,o.y||0,z);G.rotation.set(o.rx||0,ry,o.rz||0);G.scale.setScalar(s);S.add(G)}
+function arc(p,r0){const cu=new T.CatmullRomCurve3(p.map(a=>new T.Vector3(...a)));for(let i=0;i<40;i++){const t=i/40,m=new T.Mesh(new T.SphereGeometry(r0*(.15+.85*t),18,12),new T.MeshBasicMaterial({color:new T.Color().lerpColors(new T.Color(0x7a5cff),new T.Color(0x7af6ff),t),transparent:true,opacity:.2+.5*t,depthWrite:false}));m.position.copy(cu.getPoint(t));S.add(m)}}
+let cam;const g='#6be03a';for(const x of[-50,50])for(const z of[20,-65])await put('dalle',x,z,0,1,{t:g,p:1});
+if(k=='icone'){cam=new T.PerspectiveCamera(30,W/H,.1,400);cam.position.set(0,6.4,21);cam.lookAt(0,5.1,0);
+ await put('manoir',0,-50,0,1);await put('dragon',-3.3,-3.5,.45,8.2);await put('renard',3.5,2.2,-.5,4.4);await put('fantome',-1.9,6.6,.18,4.4,{y:1.3,rz:.1});}
+else{cam=new T.PerspectiveCamera(33,W/H,.1,400);cam.position.set(0,8.5,42);cam.lookAt(0,9.6,0);
+ await put('manoir',0,-48,0,1.12);
+ await put('dragon',14.2,-3,-.5,12.5);await put('elephant',-15.5,-3,.5,10.5);await put('girafe',-7,-7,.3,14.5);await put('aigle',6.4,-7,-.15,6.5,{y:8.2});
+ await put('renard',11.2,10.5,-.45,4.7);await put('lapin',-13.2,11.5,.45,4.3);await put('ours',-7,8.5,.4,5.6);
+ await put('fantome',1.2,14,-.12,6.6,{y:1.7,rz:-.1});arc([[-8,5,9.5],[-6,9.6,11],[-2.6,10.4,12.6],[.2,8.6,13.2]],.75);
+ for(const[n,x,z,s]of[['arbre_prairie',-30,-14,1.3],['arbre_foret',29,-14,1.3],['arbre_prairie',40,-26,1.4],['arbre_foret',-40,-24,1.4],['lampadaire',-23,1,1],['lampadaire',23.5,1,1],['citrouille',-20.5,14,.6]])await put(n,x,z,0,s);
+ const t=document.getElementById('t');t.innerHTML='<span class=a>HOP</span><span class=b>FANTÔME !</span>';t.style.fontSize=W*.1+'px';t.style.top=H*.075+'px'}
+await document.fonts.load('20px LG');r.render(S,cam);window.done=1;
+</script>

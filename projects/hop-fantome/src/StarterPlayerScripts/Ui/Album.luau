@@ -27,12 +27,12 @@ function Album.new(window: Window.Window)
 	local known: Types.PlayerState? = nil
 
 	local function row(order: number): Frame
-		local frame = Widgets.frame(window.list, UDim2.new(1, -10, 0, if order == 0 then 22 else 42))
+		local frame = Widgets.frame(window.list, UDim2.new(1, -10, 0, if order == 0 then 22 else 44))
 		frame.LayoutOrder = order
 		return frame
 	end
 	local function column(parent: Frame, index: number, color: Color3?): Frame
-		return Widgets.frame(parent, UDim2.new(0.18, -4, 1, 0), UDim2.fromScale(0.28 + (index - 1) * 0.18, 0), color)
+		return Widgets.frame(parent, UDim2.new(0.18, -6, 1, -8), UDim2.new(0.28 + (index - 1) * 0.18, 0, 0, 4), color)
 	end
 
 	local head = row(0)
@@ -44,10 +44,17 @@ function Album.new(window: Window.Window)
 	for order, species in Animals.List do
 		local line = row(order)
 		heads[species.id] = line
+		-- Carte à la couleur du rang.
+		local rank = Theme.tiers[species.tier]
+		line.BackgroundTransparency = 0
+		Widgets.corner(line, 10)
+		Widgets.gradient(line, rank, rank:Lerp(Theme.stroke, 0.35))
+		Widgets.stroke(line, Theme.stroke, 2.5)
 		Widgets.label(line, { text = species.name, size = UDim2.new(0.28, -44, 1, 0), position = UDim2.fromOffset(42, 0), maxSize = 16, alignX = Enum.TextXAlignment.Left })
 		for index, variant in Balance.Variants do
 			local cell = column(line, index, Theme.card)
 			Widgets.gloss(cell)
+			Widgets.stroke(cell, Theme.stroke, 2)
 			local label = Widgets.label(cell, { size = UDim2.fromScale(1, 1), maxSize = 20 })
 			label.ZIndex = 2
 			-- Marque de variante en texte : pas de vignette 3D.
@@ -91,7 +98,7 @@ function Album.new(window: Window.Window)
 		cell.label.Position = if corner then UDim2.new(1, -18, 1, -18) else UDim2.new()
 		cell.label.Size = if corner then UDim2.fromOffset(16, 16) else UDim2.fromScale(1, 1)
 		cell.label.TextColor3 = if owned then Icons.variants[cell.variant] else Theme.text
-		cell.frame.BackgroundColor3 = if owned then Theme.violet else Theme.card
+		cell.frame.BackgroundColor3 = if owned then Theme.violet else Theme.panel
 	end
 
 	local function apply()

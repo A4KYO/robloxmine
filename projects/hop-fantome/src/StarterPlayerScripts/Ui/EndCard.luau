@@ -31,29 +31,36 @@ function EndCard.new(root: Frame)
 	card.AutoButtonColor = false
 	card.AnchorPoint = Vector2.new(0.5, 0)
 	card.Position = UDim2.new(0.5, 0, 0, 4)
-	card.Size = UDim2.fromOffset(320, 164)
+	card.Size = UDim2.fromOffset(320, 180)
 	card.BackgroundColor3 = Theme.panel
 	card.Visible = false
 	card.ZIndex = 5
 	card.Parent = root
 	Widgets.corner(card, 14)
-	Widgets.stroke(card, Theme.gold, 4)
+	Widgets.stroke(card, Theme.stroke, 5)
 	Widgets.gloss(card, 14, false)
 	local scale = Widgets.scale(card)
 
 	local function line(y: number, height: number, size: number, color: Color3?): TextLabel
 		return Widgets.label(card, { size = UDim2.new(1, -16, 0, height), position = UDim2.fromOffset(8, y), maxSize = size, color = color })
 	end
-	local reason = Widgets.label(card, { size = UDim2.new(1, -44, 0, 24), position = UDim2.fromOffset(36, 6), maxSize = 18 })
-	local reasonIcon = Icon3D.new(card, "fantome", { size = UDim2.fromOffset(30, 30), position = UDim2.fromOffset(6, 3), emoji = "👻" })
-	local souls = line(30, 40, 36, Theme.mint)
-	Icon3D.new(card, "fantome", { size = UDim2.fromOffset(40, 40), position = UDim2.fromOffset(12, 30), emoji = "👻" })
-	local chain = line(72, 22, 18, Theme.gold)
-	local trophy = Icon3D.new(card, "icone_trophee", { size = UDim2.fromOffset(26, 26), position = UDim2.fromOffset(12, 70), emoji = "🏆" })
-	local hint = line(130, 26, 13, Theme.muted)
+	local header = Widgets.frame(card, UDim2.new(1, 0, 0, 40), nil, Theme.violet)
+	Widgets.gradient(header, Color3.fromRGB(195, 130, 255), Color3.fromRGB(115, 55, 220))
+	Widgets.stroke(header, Theme.stroke, 3)
+	local reason = Widgets.label(header, { size = UDim2.new(1, -84, 1, -6), position = UDim2.fromOffset(42, 3), maxSize = 20 })
+	local reasonIcon = Icon3D.new(header, "fantome", { size = UDim2.fromOffset(42, 42), position = UDim2.fromOffset(0, -4), emoji = "👻" })
+	-- Croix rouge : la carte entière ferme aussi au toucher.
+	local cross = Widgets.button(card, "X", Theme.red, UDim2.fromOffset(34, 34), UDim2.new(1, -37, 0, 3), function() end)
+	local souls = line(44, 40, 36)
+	Widgets.tint(souls, Theme.cyan)
+	Icon3D.new(card, "fantome", { size = UDim2.fromOffset(40, 40), position = UDim2.fromOffset(12, 44), emoji = "👻" })
+	local chain = line(86, 22, 18)
+	Widgets.tint(chain, Theme.gold)
+	local trophy = Icon3D.new(card, "icone_trophee", { size = UDim2.fromOffset(26, 26), position = UDim2.fromOffset(12, 84), emoji = "🏆" })
+	local hint = line(146, 26, 13, Theme.muted)
 
 	-- Rangée des corps traversés : les vignettes sont réutilisées d'une série à l'autre.
-	local strip = Widgets.frame(card, UDim2.new(1, -16, 0, 30), UDim2.fromOffset(8, 96))
+	local strip = Widgets.frame(card, UDim2.new(1, -16, 0, 30), UDim2.fromOffset(8, 112))
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Horizontal
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
@@ -90,6 +97,7 @@ function EndCard.new(root: Frame)
 		card.Visible = false
 	end
 	card.Activated:Connect(close)
+	cross.instance.Activated:Connect(close)
 
 	return {
 		close = close,

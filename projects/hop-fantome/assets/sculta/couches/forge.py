@@ -1,19 +1,21 @@
 """Sculpture en couches : masses faites par Sculta, mèches/plumes (modèle Sculta) posées en rangs, couleurs peintes en dégradé."""
-import json, re, struct, subprocess, sys
+import json, os, re, struct, subprocess, sys, tempfile
 import numpy as np
-sys.path.insert(0, '/home/user/robloxmine/projects/hop-fantome/assets/sculta')
+ICI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(ICI))
+SORTIE = os.environ.get('SORTIE', '/tmp/couches'); os.makedirs(SORTIE, exist_ok=True)
 sys.dont_write_bytecode = True
 from build import read_glb
 V = lambda *a: np.array(a, float)
 def unit(v): return v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-9)
 def sculta(src):
-    r = subprocess.run(['sculta', 'eval', '--strict', '--scene', '--no-fs', '--out', '/tmp/f.glb', '-'], input=src, capture_output=True, text=True)
+    glb = tempfile.mktemp(suffix='.glb')
+    r = subprocess.run(['sculta', 'eval', '--strict', '--scene', '--no-fs', '--out', glb, '-'], input=src, capture_output=True, text=True)
     if r.returncode: sys.exit((r.stdout + r.stderr)[-900:])
     out = {}
-    for k, (p, n, i) in read_glb('/tmp/f.glb').items():
+    for k, (p, n, i) in read_glb(glb).items():
         f = lambda a: np.array([list(v) for v in a], float)[:, [0, 2, 1]] * [1, -1, 1]
         out[k] = (f(p), f(n), np.array(i).reshape(-1, 3))
-    return out
+    os.remove(glb); return out
 AIDES = '''
 def B(x, y, z, a, b, c, n=24) = sphere(0.5, segs=n) | scale(a, b, c) | move(x, y, z)
 def BR(x, y, z, a, b, c, rx, ry, rz, n=24) = sphere(0.5, segs=n) | scale(a, b, c) | rot(rx, ry, rz) | move(x, y, z)
@@ -74,11 +76,11 @@ class Modele:
             p, n = h; m = 1 + var * np.sin(j * 2.4 + len(s.parts))
             s.meche(os, p - n * enf, tomb(a), n, L * m, W, E, col, plie, **k)
     def tris(s): return sum(len(x[3]) for x in s.parts)
-    def json(s, path):
+    def json(s, nom):
         G = {}
-        for os, p, n, i, c, g in s.parts: G.setdefault((os, g), []).append((p, n, i, c))
+        for o_, p, n, i, c, g in s.parts: G.setdefault((o_, g), []).append((p, n, i, c))
         out = []
-        for (os, g), L in G.items():
-            off = np.cumsum([0] + [len(l[0]) for l in L]); out.append(dict(os=os, g=g, p=np.round(np.concatenate([l[0] for l in L]), 4).ravel().tolist(),
+        for (o_, g), L in G.items():
+            off = np.cumsum([0] + [len(l[0]) for l in L]); out.append(dict(os=o_, g=g, p=np.round(np.concatenate([l[0] for l in L]), 4).ravel().tolist(),
               n=np.round(np.concatenate([l[1] for l in L]), 3).ravel().tolist(), i=np.concatenate([l[2] + o for l, o in zip(L, off)]).ravel().tolist(), c=np.round(np.concatenate([l[3] for l in L])).astype(int).ravel().tolist()))
-        json.dump(out, open(path, 'w'))
+        json.dump(out, open(os.path.join(SORTIE, nom), 'w'))

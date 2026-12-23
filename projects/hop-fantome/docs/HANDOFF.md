@@ -177,3 +177,20 @@ Les MeshPart doivent garder leurs noms `modele__os__matiere` (n'importe quelle p
 - Popups : icône sous le texte. Messages : à droite (y = 190) pendant une série. Texte de pouvoir : 290 x 36, deux lignes.
 - Décor : sans maillage `volcan`, dalle et paroi au fond (le mur invisible retenait déjà les joueurs ; seul le visuel manquait).
 - À vérifier dans Studio (non testé) : ouverture de l'album sur téléphone, chevauchements à 844x390 et 667x375, lisibilité du pouvoir du dragon.
+
+## ui-ux-designer (2026-12-23) : interface façon « simulateur » (capture du propriétaire)
+- Style : Montserrat Heavy, contours noirs épais, bordures presque noires, dégradés vifs, picots sur les grands boutons (`Theme`, `Widgets.gradient/tint/studs`).
+- À gauche : tuiles « Améliorer » et « Album » (cachées en série). En bas à gauche : âmes, record, couronnes sans panneau (au-dessus du joystick en tactile).
+- En bas au centre : bouton doré « SAUTE ! » sur toutes les plateformes (nouveau : clic maintenu ou touche E ; tactile : maintenu comme avant, mais plus à côté du saut) et barre des 7 rangs, qui remplace l'échelle de gauche.
+- Panneaux et bilan : bandeau coloré, croix rouge, cartes en dégradé. Messages et popups : texte contouré sans boîte.
+- Mises en page calculées (pas vues) pour 844x390, 1366x768, 1920x1080. `check.sh` : types=0, tests=0, build=0.
+- À vérifier dans Studio : rendu de Montserrat et des contours (petits textes), débordement des icônes 3D des tuiles, confort du bouton « SAUTE ! » au pouce, joystick et saut sur vrai téléphone, touche E.
+
+## tech-developer (2026-12-23) : maillages peints, sol à plots, contours, plein jour
+- Matières : `lueur`/`eclat` jamais recolorées ; seuls les yeux (tête, corps du fantôme) clignent. `sol` teinté par zone.
+- Doré / cristal : teinte multipliée sur les couleurs de sommet, SmoothPlastic + reflet (+ petite lumière dorée).
+- Sol : dalles `dalle` 3 colonnes (320 studs de large, collines comprises), 2 rangées par zone, 1 au manoir ; lisières et chemin seulement si `dalle` manque. Couleurs de zone vives, manoir violet.
+- `Play/Outline.luau` : contour sombre sur mon corps, mon fantôme et 8 proies possédables proches (< 160 studs).
+- Lumière : 14 h, ColorCorrection `HopJour`, Bloom `HopEclat`, atmosphère bleue légère. Contour noir sur les noms d'arche et pseudos.
+- Hitbox inchangées. Girafe : vignette cadrée sur le haut de la tête.
+- `check.sh` : types=0, tests=0, build=0. Rien vu dans Studio. À vérifier : couleurs de sommet importées, rendu doré/cristal, scintillement du sol, contours (fantôme translucide), bloom sur les yeux, fluidité sur téléphone (~39 dalles à plots).

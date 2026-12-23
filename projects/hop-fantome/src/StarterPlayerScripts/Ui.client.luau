@@ -62,17 +62,15 @@ local popups = Popups.new(hud)
 Moon.new(hud)
 local endCard = EndCard.new(cards)
 local toasts = Toasts.new(messages)
-local fire = if touch
-	then FireButton.new(playerGui, function(down)
-		Signals.FireButton:Fire(down)
-	end)
-	else nil
+local fire = FireButton.new(hud, touch, function(down: boolean)
+	Signals.FireButton:Fire(down)
+end)
 
 local function onWindowChanged()
 	refreshRun()
 end
-local upgradeWindow = Window.new(panels, "Améliorations", onWindowChanged, "icone_fleche", "⬆")
-local albumWindow = Window.new(panels, "Album", onWindowChanged, "icone_album", "📖")
+local upgradeWindow = Window.new(panels, "Améliorations", onWindowChanged, "icone_fleche", "⬆", Theme.orange)
+local albumWindow = Window.new(panels, "Album", onWindowChanged, "icone_album", "📖", Theme.blue)
 local upgrades = Upgrades.new(upgradeWindow, function(id)
 	return Net.BuyUpgrade:InvokeServer(id)
 end, function(kind, text)
@@ -81,7 +79,7 @@ end, function(kind, text)
 	end
 end)
 local album = Album.new(albumWindow)
-local menu = MenuHud.new(hud, function()
+local menu = MenuHud.new(hud, touch, function()
 	endCard.close()
 	upgradeWindow.open()
 end, function()
@@ -90,8 +88,8 @@ end, function()
 end)
 
 local unsaved = Widgets.label(hud, {
-	text = "Sauvegarde inactive", size = UDim2.fromOffset(150, 14), position = UDim2.new(0.5, 0, 1, -2),
-	anchor = Vector2.new(0.5, 1), maxSize = 12, body = true, color = Theme.muted,
+	text = "Sauvegarde inactive", size = UDim2.fromOffset(150, 16), position = UDim2.new(1, -8, 1, -110),
+	anchor = Vector2.new(1, 1), maxSize = 13, body = true, color = Theme.muted,
 })
 unsaved.Visible = false
 
@@ -115,11 +113,9 @@ function refreshRun()
 	runHud.refresh()
 	toasts.setInRun(inRun)
 	menu.setVisible(not inRun)
-	ladder.setTier(if species then species.tier else 0)
+	ladder.setTier(if species then species.tier else 0, bodyId)
 	ladder.setVisible(not panelOpen)
-	if fire then
-		fire.setVisible(not panelOpen)
-	end
+	fire.setVisible(not panelOpen)
 	guide.update(
 		state ~= nil and state.runs == 0 and not panelOpen,
 		inRun,
@@ -165,9 +161,7 @@ onViewport()
 
 Signals.AimTarget.Event:Connect(aim.set)
 Signals.Fired.Event:Connect(function(cooldown: number)
-	if fire then
-		fire.cooldown(cooldown)
-	end
+	fire.cooldown(cooldown)
 	endCard.onShot()
 end)
 Net.ShotEnd.OnClientEvent:Connect(function(result: Types.ShotResult)

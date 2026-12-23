@@ -16,7 +16,7 @@ export type Window = {
 	onFirstOpen: (() -> ()) -> (), -- pour ne construire les vignettes qu'à la première ouverture
 }
 
-function Window.new(root: Frame, title: string, onChanged: () -> (), model: string, emoji: string): Window
+function Window.new(root: Frame, title: string, onChanged: () -> (), model: string, emoji: string, color: Color3?): Window
 	local veil = Instance.new("TextButton")
 	veil.Text = ""
 	veil.AutoButtonColor = false
@@ -27,22 +27,29 @@ function Window.new(root: Frame, title: string, onChanged: () -> (), model: stri
 	veil.Visible = false
 	veil.Parent = root
 
-	local panel = Widgets.frame(veil, UDim2.new(0.92, 0, 0.94, 0), UDim2.fromScale(0.5, 0.5), Theme.panel)
-	panel.AnchorPoint = Vector2.new(0.5, 0.5)
+	-- Ancré en bas, sous les boutons de Roblox.
+	local panel = Widgets.frame(veil, UDim2.new(0.92, 0, 1, -68), UDim2.new(0.5, 0, 1, -6), Theme.panel)
+	panel.AnchorPoint = Vector2.new(0.5, 1)
 	panel.Active = true
-	Widgets.stroke(panel, Theme.violet, 4)
+	Widgets.stroke(panel, Theme.stroke, 5)
 	Widgets.gloss(panel, 14, false)
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(520, 420)
 	limit.Parent = panel
 
-	Widgets.label(panel, { text = title, size = UDim2.new(1, -116, 0, 32), position = UDim2.fromOffset(58, 6), maxSize = 26 })
-	Icon3D.new(panel, model, { size = UDim2.fromOffset(44, 44), position = UDim2.fromOffset(10, 6), emoji = emoji })
-	local subtitle = Widgets.label(panel, { size = UDim2.new(1, -24, 0, 20), position = UDim2.fromOffset(12, 42), maxSize = 15, color = Theme.gold })
+	local header = Widgets.frame(panel, UDim2.new(1, 0, 0, 50), nil, Theme.violet)
+	local base = color or Theme.violet
+	Widgets.gradient(header, base:Lerp(Color3.new(1, 1, 1), 0.3), base)
+	Widgets.stroke(header, Theme.stroke, 3)
+	Widgets.studs(header, 14, 2)
+	Widgets.label(header, { text = title, size = UDim2.new(1, -120, 0, 36), position = UDim2.fromOffset(60, 7), maxSize = 28 })
+	Icon3D.new(header, model, { size = UDim2.fromOffset(56, 56), position = UDim2.fromOffset(2, -8), emoji = emoji })
+	local subtitle = Widgets.label(panel, { size = UDim2.new(1, -24, 0, 20), position = UDim2.fromOffset(12, 54), maxSize = 16 })
+	Widgets.tint(subtitle, Theme.gold)
 
 	local list = Instance.new("ScrollingFrame")
-	list.Position = UDim2.fromOffset(10, 66)
-	list.Size = UDim2.new(1, -20, 1, -76)
+	list.Position = UDim2.fromOffset(10, 78)
+	list.Size = UDim2.new(1, -20, 1, -86)
 	list.BackgroundTransparency = 1
 	list.BorderSizePixel = 0
 	list.ScrollBarThickness = 8
@@ -51,9 +58,15 @@ function Window.new(root: Frame, title: string, onChanged: () -> (), model: stri
 	list.ScrollingDirection = Enum.ScrollingDirection.Y
 	list.Parent = panel
 	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 6)
+	layout.Padding = UDim.new(0, 8)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = list
+	-- Marge pour que les bordures des cartes ne soient pas rognées.
+	local margin = Instance.new("UIPadding")
+	margin.PaddingLeft = UDim.new(0, 3)
+	margin.PaddingTop = UDim.new(0, 3)
+	margin.PaddingBottom = UDim.new(0, 3)
+	margin.Parent = list
 
 	local pending: (() -> ())? = nil
 	local function set(open: boolean)
@@ -67,7 +80,7 @@ function Window.new(root: Frame, title: string, onChanged: () -> (), model: stri
 			onChanged()
 		end
 	end
-	Widgets.button(panel, "X", Theme.red, UDim2.fromOffset(46, 46), UDim2.new(1, -52, 0, 6), function()
+	Widgets.button(panel, "X", Theme.red, UDim2.fromOffset(44, 44), UDim2.new(1, -48, 0, 3), function()
 		set(false)
 	end)
 

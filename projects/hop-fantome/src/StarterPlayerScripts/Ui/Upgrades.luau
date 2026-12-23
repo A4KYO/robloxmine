@@ -14,6 +14,8 @@ local Window = require(script.Parent.Window)
 
 local Upgrades = {}
 
+local CARDS = { Theme.blue, Theme.violet, Color3.fromRGB(20, 165, 185), Color3.fromRGB(225, 60, 120), Color3.fromRGB(55, 160, 60) }
+
 local function effect(id: string, level: number, max: number): string
 	local after = if level >= max then level else level + 1
 	local function step(before: string, afterText: string): string
@@ -39,17 +41,19 @@ function Upgrades.new(window: Window.Window, buy: (Types.UpgradeId) -> (boolean,
 	local refresh: () -> ()
 
 	for index, upgrade in Balance.Upgrades do
-		local row = Widgets.frame(window.list, UDim2.new(1, -10, 0, 66), nil, Theme.card)
+		local row = Widgets.frame(window.list, UDim2.new(1, -10, 0, 68), nil, Theme.card)
 		row.LayoutOrder = index
-		Widgets.gloss(row)
-		Widgets.stroke(row, Theme.violet, 2)
+		local color = CARDS[(index - 1) % #CARDS + 1]
+		Widgets.gradient(row, color, color:Lerp(Theme.stroke, 0.45))
+		Widgets.stroke(row, Theme.stroke, 3)
 		local function line(y: number, height: number, size: number, color: Color3?): TextLabel
 			return Widgets.label(row, { size = UDim2.new(1, -174, 0, height), position = UDim2.fromOffset(58, y), maxSize = size, color = color, alignX = Enum.TextXAlignment.Left })
 		end
 		local title = line(3, 22, 18)
-		local info = line(25, 18, 13, Theme.muted)
+		local info = line(25, 18, 13)
 		info.Text = upgrade.info
-		local next = line(44, 18, 14, Theme.mint)
+		local next = line(44, 18, 14)
+		Widgets.tint(next, Theme.gold)
 		local button = Widgets.button(row, "", Theme.mintDark, UDim2.fromOffset(104, 50), UDim2.new(1, -110, 0, 8), function()
 			if pending then
 				return

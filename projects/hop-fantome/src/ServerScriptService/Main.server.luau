@@ -20,6 +20,29 @@ local World = require(Game.World)
 
 Players.RespawnTime = 1.5
 
+-- Modèles importés à la main dans Studio : rangés dans ReplicatedStorage, où qu'ils soient tombés.
+if not ReplicatedStorage:FindFirstChild("HopModeles") then
+	local sample = workspace:FindFirstChild("souris__body__peint", true)
+	local import = sample and sample.Parent
+	while import and import ~= workspace and import.Parent ~= workspace do
+		import = import.Parent
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "HopModeles"
+	if import == workspace then
+		for _, child in workspace:GetChildren() do
+			if child:IsA("MeshPart") and string.find(child.Name, "__", 1, true) then
+				child.Parent = folder
+			end
+		end
+	elseif import then
+		import.Parent = folder
+	end
+	if import then
+		folder.Parent = ReplicatedStorage
+	end
+end
+
 local map, spots = World.build()
 Herd.start(spots, function()
 	local levels: { number } = {}

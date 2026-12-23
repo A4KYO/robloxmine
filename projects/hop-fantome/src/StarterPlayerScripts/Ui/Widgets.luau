@@ -7,7 +7,7 @@ local Theme = require(script.Parent.Theme)
 
 local Widgets = {}
 
-local LIP = 4
+local LIP = 5
 
 export type Button = {
 	instance: TextButton,
@@ -48,19 +48,56 @@ end
 function Widgets.gloss(target: GuiObject, radius: number?, band: boolean?)
 	local gradient = Instance.new("UIGradient")
 	gradient.Rotation = 90
-	gradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(178, 168, 205))
+	gradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(190, 182, 200))
 	gradient.Parent = target
 	if band ~= false then
 		local shine = Instance.new("Frame")
 		shine.Name = "Reflet"
 		shine.BackgroundColor3 = Color3.new(1, 1, 1)
-		shine.BackgroundTransparency = 0.84
+		shine.BackgroundTransparency = 0.8
 		shine.BorderSizePixel = 0
 		shine.Position = UDim2.fromOffset(4, 2)
 		shine.Size = UDim2.new(1, -8, 0.36, 0)
 		shine.ZIndex = 0
 		Widgets.corner(shine, radius or 14)
 		shine.Parent = target
+	end
+end
+
+-- Dégradé vertical vif : le fond (ou le texte) passe en blanc pour garder les vraies couleurs.
+function Widgets.gradient(target: GuiObject, top: Color3, bottom: Color3): UIGradient
+	if target:IsA("TextLabel") then
+		target.TextColor3 = Color3.new(1, 1, 1)
+	else
+		target.BackgroundColor3 = Color3.new(1, 1, 1)
+	end
+	local gradient = Instance.new("UIGradient")
+	gradient.Rotation = 90
+	gradient.Color = ColorSequence.new(top, bottom)
+	gradient.Parent = target
+	return gradient
+end
+
+-- Chiffre coloré : clair en haut, saturé en bas.
+function Widgets.tint(label: TextLabel, color: Color3): UIGradient
+	return Widgets.gradient(label, color:Lerp(Color3.new(1, 1, 1), 0.5), color)
+end
+
+-- Picots discrets, réservés aux gros boutons (aucune image).
+function Widgets.studs(parent: GuiObject, columns: number, rows: number)
+	for x = 1, columns do
+		for y = 1, rows do
+			local stud = Instance.new("Frame")
+			stud.Name = "Picot"
+			stud.BackgroundColor3 = Color3.new(1, 1, 1)
+			stud.BackgroundTransparency = 0.86
+			stud.BorderSizePixel = 0
+			stud.AnchorPoint = Vector2.new(0.5, 0.5)
+			stud.Position = UDim2.fromScale((x - 0.5) / columns, (y - 0.5) / rows)
+			stud.Size = UDim2.fromOffset(9, 9)
+			Widgets.corner(stud, 3)
+			stud.Parent = parent
+		end
 	end
 end
 
@@ -85,7 +122,7 @@ function Widgets.label(parent: Instance, props: LabelProps): TextLabel
 	label.Size = props.size
 	label.Position = props.position or UDim2.new()
 	label.AnchorPoint = props.anchor or Vector2.zero
-	label.Font = if props.body then Theme.bodyFont else Theme.font
+	label.FontFace = if props.body then Theme.bodyFace else Theme.face
 	label.TextColor3 = props.color or Theme.text
 	label.TextXAlignment = props.alignX or Enum.TextXAlignment.Center
 	label.Text = props.text or ""
@@ -99,7 +136,9 @@ function Widgets.label(parent: Instance, props: LabelProps): TextLabel
 	-- Contour du texte (mode contextuel : n'affecte pas la bordure du fond).
 	local outline = Instance.new("UIStroke")
 	outline.Color = Theme.stroke
-	outline.Thickness = if props.body then 1 elseif maxSize < 18 then 1.5 else 2
+	-- Contour épais, affiné sur les petits textes pour rester lisible.
+	outline.Thickness = if props.body then 1.5 elseif maxSize < 15 then 2 elseif maxSize < 20 then 2.5 else 3
+	outline.LineJoinMode = Enum.LineJoinMode.Round
 	outline.Parent = label
 	label.Parent = parent
 	return label
@@ -132,7 +171,7 @@ function Widgets.button(
 	button.AutoButtonColor = false
 	button.Text = ""
 	Widgets.corner(button, 16)
-	Widgets.stroke(button, Theme.stroke, 3)
+	Widgets.stroke(button, Theme.stroke, 3.5)
 	-- Le fond sombre du bouton dépasse sous le dessus : c'est la lèvre.
 	local face = Widgets.frame(button, UDim2.new(1, 0, 1, -LIP), nil, color)
 	Widgets.corner(face, 16)

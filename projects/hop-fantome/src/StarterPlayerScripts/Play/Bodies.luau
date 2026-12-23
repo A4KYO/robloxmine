@@ -102,7 +102,7 @@ local function nameTag(player: Player, offset: number): BillboardGui
 	label.Font = Enum.Font.FredokaOne
 	label.TextScaled = true
 	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextStrokeTransparency = 0.3
+	label.TextStrokeTransparency = 0
 	label.Text = player.DisplayName
 	label.Parent = gui
 	return gui

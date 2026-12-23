@@ -32,26 +32,27 @@ function Popups.new(root: Frame)
 			live:Destroy()
 		end
 		local label = Widgets.label(root, {
-			text = text, color = color, maxSize = 30,
-			size = UDim2.fromOffset(340, 64), position = UDim2.fromScale(0.5, 0.3), anchor = Vector2.new(0.5, 0.5),
+			text = text, maxSize = 34,
+			size = UDim2.fromOffset(340, 64), position = UDim2.fromScale(0.5, 0.44), anchor = Vector2.new(0.5, 0.5),
 		})
+		Widgets.tint(label, color)
 		live = label
 		icon.setVisible(model ~= nil)
 		if model then
 			icon.set(model, emoji)
 			icon.fade(nil)
-			icon.instance.Position = UDim2.new(0.5, 0, 0.3, 32)
+			icon.instance.Position = UDim2.new(0.5, 0, 0.44, 32)
 		end
 		Widgets.pop(Widgets.scale(label), 1.6)
 		local info = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.8)
-		TweenService:Create(label, info, { Position = UDim2.fromScale(0.5, 0.26), TextTransparency = 1 }):Play()
+		TweenService:Create(label, info, { Position = UDim2.fromScale(0.5, 0.4), TextTransparency = 1 }):Play()
 		local outline = label:FindFirstChildOfClass("UIStroke")
 		if outline then
 			TweenService:Create(outline, info, { Transparency = 1 }):Play()
 		end
 		if model then
 			icon.fade(info)
-			TweenService:Create(icon.instance, info, { Position = UDim2.new(0.5, 0, 0.26, 32) }):Play()
+			TweenService:Create(icon.instance, info, { Position = UDim2.new(0.5, 0, 0.4, 32) }):Play()
 		end
 		task.delay(1.2, function()
 			if live == label then
