@@ -13,9 +13,9 @@ local rgb = Color3.fromRGB
 local STONE = rgb(74, 50, 126)
 local STONE_DARK = rgb(50, 32, 88)
 local FLOOR = rgb(98, 66, 164)
-local AISLE = rgb(196, 172, 244)
-local AISLE_LIGHT = rgb(224, 208, 255)
-local PEDESTAL = rgb(240, 232, 255)
+local AISLE = rgb(136, 106, 204) -- les teintes claires éblouissent en plein jour
+local AISLE_LIGHT = rgb(166, 138, 224)
+local PEDESTAL = rgb(172, 156, 210)
 local GOLD = rgb(255, 196, 50)
 local GLOW = rgb(255, 214, 90)
 
@@ -26,7 +26,7 @@ local ACCENTS = {
 	rgb(255, 92, 168),
 	rgb(98, 218, 72),
 	rgb(242, 66, 72),
-	rgb(56, 140, 255),
+	rgb(255, 112, 84),
 	rgb(236, 226, 70),
 	rgb(204, 112, 255),
 }
@@ -150,21 +150,25 @@ local function build(index: number, parent: Instance)
 		local x = side * (HALF - 1)
 		box("Base_colonne", x, 1, 2.3, 2.3, 0.1, 2.1, STONE_DARK, true)
 		disc("Colonne", x, 1, 1.6, 2, BEAM, accent, true)
-		box("Chapiteau", x, 1, 2.2, 2.2, BEAM - 0.7, BEAM, GOLD)
+		box("Chapiteau", x, 1, 2.2, 2.2, BEAM - 0.7, BEAM + 0.68, GOLD) -- porte la citrouille quand la poutre s'efface
 		local top = origin * CFrame.new(side * 8.6, BEAM + 0.7, -1) * TO_ALTAR
 		if not Decor.place("citrouille", top, Vector3.one * 0.42) then
 			ball(side * 8.6, BEAM + 1.6, 1, 2, rgb(255, 130, 40))
 		end
 	end
+	-- Rangé à part : le client l'efface quand il passe entre la caméra et le joueur.
+	local lintel = Instance.new("Folder")
+	lintel.Name = "Fronton"
 	local signY = BEAM + 0.7 + SIGN.Y / 2
-	box("Poutre", 0, 1, Base.WIDTH + 1, 1.6, BEAM, BEAM + 0.7, STONE_DARK).CastShadow = true
-	part("Cadre", Vector3.new(SIGN.X + 0.8, SIGN.Y + 0.4, 0.7), CFrame.new(0, signY + 0.2, -1), GOLD)
-	part("Pancarte", SIGN, CFrame.new(0, signY, -1) * TO_ALTAR, STONE_DARK).CastShadow = true
+	box("Poutre", 0, 1, Base.WIDTH + 1, 1.6, BEAM, BEAM + 0.7, STONE_DARK).Parent = lintel
+	part("Cadre", Vector3.new(SIGN.X + 0.8, SIGN.Y + 0.4, 0.7), CFrame.new(0, signY + 0.2, -1), GOLD).Parent = lintel
+	part("Pancarte", SIGN, CFrame.new(0, signY, -1) * TO_ALTAR, STONE_DARK).Parent = lintel
 	local crest = signY + SIGN.Y / 2 + 0.5
-	roll("Bourrelet", SIGN.X + 0.8, 1.2, CFrame.new(0, crest, -1), accent)
+	roll("Bourrelet", SIGN.X + 0.8, 1.2, CFrame.new(0, crest, -1), accent).Parent = lintel
 	for _, side in { -1, 1 } do
-		ball(side * (SIGN.X / 2 + 0.4), crest, 1, 1.5, GOLD)
+		ball(side * (SIGN.X / 2 + 0.4), crest, 1, 1.5, GOLD).Parent = lintel
 	end
+	lintel.Parent = folder
 
 	folder.Parent = parent
 end

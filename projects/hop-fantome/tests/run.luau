@@ -315,7 +315,12 @@ test("Bases construites : repères, passage libre et voisinage", function()
 	for index = 1, Base.COUNT do
 		local folder = world:FindFirstChild("Base_" .. index)
 		local origin = Base.origin(index)
-		local parts = folder:GetChildren()
+		local parts = {}
+		for _, item in folder:GetDescendants() do
+			if item:IsA("BasePart") then
+				table.insert(parts, item)
+			end
+		end
 		assert(#parts <= 90, "trop de pièces : " .. #parts)
 		for slot = 1, Base.MAX_SLOTS do
 			local top = folder:FindFirstChild("Socle_" .. slot)
@@ -323,7 +328,7 @@ test("Bases construites : repères, passage libre et voisinage", function()
 			local spot = (origin * Base.pedestal(slot)).Position
 			near((Vector3.new(top.CFrame.X, 0, top.CFrame.Z) - spot).Magnitude, 0)
 		end
-		local sign = folder:FindFirstChild("Pancarte")
+		local sign = folder:FindFirstChild("Fronton"):FindFirstChild("Pancarte")
 		assert(sign.CFrame.LookVector:Dot(origin.LookVector) < -0.99, "pancarte à l'envers")
 		assert(folder:FindFirstChild("Collecte"))
 		for _, part in parts do

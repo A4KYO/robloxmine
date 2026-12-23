@@ -33,11 +33,11 @@ local Widgets = load(ui:WaitForChild("Widgets"))
 
 export type Owner = { player: Player, index: number, slots: number }
 
-type Pot = { gui: BillboardGui, amount: TextLabel, rate: TextLabel }
 type Site = {
 	index: number,
 	names: { TextLabel },
-	pot: Pot?,
+	pots: { TextLabel }, -- réserve, sous le nom
+	open: boolean, -- fronton effacé : je suis dans cette base
 	locks: { [number]: Instance },
 	colors: { [BasePart]: Color3 }, -- couleur d'origine des socles assombris
 }
@@ -126,17 +126,12 @@ local function nameSign(site: Site, sign: BasePart)
 		gui.PixelsPerStud = 30
 		gui.LightInfluence = 0
 		gui.MaxDistance = 160
-		local label: TextLabel = Widgets.label(gui, { size = UDim2.fromScale(0.92, 0.84), position = UDim2.fromScale(0.04, 0.08), maxSize = 100 })
+		local label: TextLabel = Widgets.label(gui, { size = UDim2.fromScale(0.92, 0.54), position = UDim2.fromScale(0.04, 0.04), maxSize = 100 })
 		table.insert(site.names, label)
+		local pot: TextLabel = Widgets.label(gui, { size = UDim2.fromScale(0.92, 0.34), position = UDim2.fromScale(0.04, 0.6), maxSize = 100, body = true, color = Theme.gold })
+		table.insert(site.pots, pot)
 		gui.Parent = sign
 	end
-end
-
-local function potSign(site: Site)
-	-- Sous la poutre du portail, pour rester lisible depuis l'entrée.
-	local gui = billboard("Reserve", UDim2.new(7, 40, 2.2, 16), 0, 80)
-	site.pot = { gui = gui, amount = line(gui, 0, 0.56, Theme.gold), rate = line(gui, 0.54, 0.46, Theme.text) }
-	gui.Parent = anchor("Reserve", Base.origin(site.index) * CFrame.new(0, 6.2, -Base.PAD_OFFSET))
 end
 
 local function socleFrame(index: number, slot: number): CFrame
@@ -213,22 +208,20 @@ local function drawLocks(site: Site, base: Instance, owner: Owner?)
 end
 
 local function drawPot(site: Site, owner: Owner?)
-	local pot = site.pot
-	if not pot then
-		return
+	local text = ""
+	if owner then
+		local amount, rate, full = BaseSigns.pot(owner.player)
+		if rate <= 0 then
+			text = if owner.player == Players.LocalPlayer then "Possède des animaux !" else "Pas encore d'animal"
+		elseif full then
+			text = `Réserve pleine : {Format.number(amount)}`
+		else
+			text = `{Format.number(amount)} âme{if amount >= 2 then "s" else ""}  •  {perMinute(rate)}`
+		end
 	end
-	local shown = owner ~= nil
-	if pot.gui.Enabled ~= shown then
-		pot.gui.Enabled = shown
+	for _, label in site.pots do
+		write(label, text)
 	end
-	if not owner then
-		return
-	end
-	local amount, rate, full = BaseSigns.pot(owner.player)
-	write(pot.amount, if full then "Réserve pleine !" else `{Format.number(amount)} âme{if amount >= 2 then "s" else ""}`)
-	local mine = owner.player == Players.LocalPlayer
-	local empty = if mine then "Possède des animaux !" else "Pas encore d'animal"
-	write(pot.rate, if rate <= 0 then empty elseif full then `{Format.number(amount)} âmes` else perMinute(rate))
 end
 
 -- Réserve d'un joueur : âmes, âmes par minute, pleine ou non.
@@ -305,8 +298,28 @@ function BaseSigns.start()
 	end)
 end
 
+-- Dans une base, son fronton passerait entre la caméra et moi : il s'efface, chez moi seulement.
+local function clearView(site: Site, lintel: Instance, position: Vector3?)
+	local open = false
+	if position then
+		local at = Base.origin(site.index):PointToObjectSpace(position)
+		open = math.abs(at.X) <= Base.WIDTH / 2 and -at.Z > 1 and -at.Z <= Base.DEPTH + 2
+	end
+	if open == site.open then
+		return
+	end
+	site.open = open
+	for _, item in lintel:GetDescendants() do
+		if item:IsA("BasePart") then
+			item.LocalTransparencyModifier = if open then 1 else 0
+		elseif item:IsA("SurfaceGui") then
+			item.Enabled = not open
+		end
+	end
+end
+
 -- Appelé quelques fois par seconde : chaque pièce est habillée dès qu'elle arrive.
-function BaseSigns.refresh(owners: { [number]: Owner }, mine: Owner?)
+function BaseSigns.refresh(owners: { [number]: Owner }, mine: Owner?, position: Vector3?)
 	local bases = workspace:FindFirstChild("Bases")
 	if not bases then
 		return
@@ -317,14 +330,15 @@ function BaseSigns.refresh(owners: { [number]: Owner }, mine: Owner?)
 		if not base then
 			continue
 		end
-		local site: Site = sites[index] or { index = index, names = {}, pot = nil :: Pot?, locks = {}, colors = {} }
+		local site: Site = sites[index] or { index = index, names = {}, pots = {}, open = false, locks = {}, colors = {} }
 		sites[index] = site
-		local sign = base:FindFirstChild("Pancarte")
+		local lintel = base:FindFirstChild("Fronton")
+		local sign = if lintel then lintel:FindFirstChild("Pancarte") else nil
 		if #site.names == 0 and sign and sign:IsA("BasePart") then
 			nameSign(site, sign)
 		end
-		if not site.pot then
-			potSign(site)
+		if lintel then
+			clearView(site, lintel, position)
 		end
 		local owner = owners[index]
 		local title = if not owner then "Base libre" elseif owner == mine then "Ta base" else `Base de {owner.player.DisplayName}`

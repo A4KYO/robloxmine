@@ -104,6 +104,7 @@ local unsaved = Widgets.label(hud, {
 unsaved.Visible = false
 
 local wasInRun = false
+local inBase = false
 function refreshRun()
 	local inRun = player:GetAttribute("InRun") == true
 	local started = inRun and not wasInRun
@@ -128,7 +129,7 @@ function refreshRun()
 	ladder.setVisible(not panelOpen)
 	fire.setVisible(not panelOpen)
 	guide.update(
-		state ~= nil and state.runs == 0 and not panelOpen,
+		state ~= nil and state.runs == 0 and not panelOpen and not inBase,
 		inRun,
 		bodyId,
 		if type(chain) == "number" then chain else 0
@@ -172,7 +173,11 @@ end
 onViewport()
 
 Signals.AimTarget.Event:Connect(aim.set)
-Signals.InBase.Event:Connect(base.setInside)
+Signals.InBase.Event:Connect(function(inside: boolean)
+	inBase = inside
+	base.setInside(inside)
+	refreshRun()
+end)
 Signals.Toast.Event:Connect(toasts.show)
 Signals.Fired.Event:Connect(function(cooldown: number)
 	fire.cooldown(cooldown)

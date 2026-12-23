@@ -325,7 +325,7 @@ function BaseView.update(dt: number)
 		for _, view in views do
 			owners[view.index] = view
 		end
-		BaseSigns.refresh(owners, views[Players.LocalPlayer])
+		BaseSigns.refresh(owners, views[Players.LocalPlayer], position)
 	end
 end
 

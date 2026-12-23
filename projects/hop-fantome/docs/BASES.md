@@ -23,4 +23,4 @@ Remotes ajoutés à `Shared/Net` :
 - `GoBase` (RemoteEvent, client -> serveur) : (toBase: boolean). Refusé pendant une série ou un tir ; une fois par seconde au plus.
 - `BaseCollected` (RemoteEvent, serveur -> client) : (amount: number).
 
-Monde : `workspace.Bases`, hors de `Carte` pour que les tirs passent à travers. Un dossier `Base_<index>` par emplacement, avec les pièces nommées `Socle_<slot>`, `Collecte`, `Pancarte`. Construit par le serveur ; les animaux exposés, textes, prompts et cadenas sont faits par le client.
+Monde : `workspace.Bases`, hors de `Carte` pour que les tirs passent à travers. Un dossier `Base_<index>` par emplacement, avec les pièces nommées `Socle_<slot>`, `Collecte`, et un sous-dossier `Fronton` (poutre et `Pancarte`) que le client efface quand le joueur est dans la base, sinon il bouche la caméra. Construit par le serveur ; les animaux exposés, textes, prompts et cadenas sont faits par le client.

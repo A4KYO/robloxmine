@@ -69,7 +69,7 @@ function MenuHud.new(root: Frame, touch: boolean, onUpgrades: () -> (), onAlbum:
 	local wasInside = false
 
 	-- Chiffres sans panneau ; sur tactile, au-dessus du joystick et à droite des tuiles.
-	local stats = Widgets.frame(root, UDim2.fromOffset(if touch then 110 else 180, LINE * 3)) -- tactile : ne touche pas la cible au centre
+	local stats = Widgets.frame(root, UDim2.fromOffset(if touch then 102 else 180, LINE * 3)) -- tactile : ne touche pas la cible au centre
 	stats.AnchorPoint = Vector2.new(0, 1)
 	local function place()
 		local gui = root:FindFirstAncestorOfClass("ScreenGui")
